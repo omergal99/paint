@@ -43,8 +43,11 @@ test('HTML report escapes test text and highlights failure details', () => {
   assert.match(html, /Failed step:<\/strong> Open app/);
   assert.doesNotMatch(html, /<img src=x onerror=alert\(1\)>/);
   assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(html, /href="screenshots\/draw\.png">Screenshot/);
-  assert.match(html, /href="screenshots\/failure\.png"/);
+  assert.match(html, /<figure class="screenshot"><a href="screenshots\/draw\.png"/);
+  assert.match(html, /<img loading="lazy" src="screenshots\/draw\.png" alt="Screenshot of &lt;img src=x onerror=alert\(1\)&gt; after Draw">/);
+  const failedStep = html.match(/<li class="failed">[\s\S]*?<\/li>/)?.[0];
+  assert.match(failedStep, /<figure class="screenshot"><a href="screenshots\/failure\.png"/);
+  assert.match(failedStep, /Failure screenshot after Draw/);
   assert.match(html, /href="logs\/stderr\.log">stderrPath/);
 });
 
@@ -56,6 +59,23 @@ test('HTML report links only to safe relative artifact paths', () => {
   const html = renderHtmlReport(report);
   assert.doesNotMatch(html, /href="(?:\.\.\/|javascript:|\/etc)/);
   assert.doesNotMatch(html, /src="(?:\.\.\/|javascript:)/);
+});
+
+test('HTML report omits screenshot markup when screenshot paths are absent or unsupported', () => {
+  const report = structuredClone(sampleReport);
+  report.tests[0].screenshot = null;
+  report.tests[0].steps[0].screenshot = 'screenshots/draw.html';
+  const html = renderHtmlReport(report);
+  assert.doesNotMatch(html, /<figure class="screenshot"/);
+  assert.match(html, /<strong>Draw<\/strong>/);
+});
+
+test('HTML report retains a test-level failure screenshot when there is no failed step', () => {
+  const report = structuredClone(sampleReport);
+  report.tests[0].steps = [];
+  const html = renderHtmlReport(report);
+  assert.match(html, /<figure class="screenshot"><a href="screenshots\/failure\.png"/);
+  assert.match(html, /Failure screenshot for &lt;img src=x onerror=alert\(1\)&gt;/);
 });
 
 test('report writer creates versioned JSON, standalone HTML, and latest pointer', async () => {

@@ -10,7 +10,9 @@
   .passed .badge{background:#dcf6e8;color:#146b38}.failed,.test.failed{border-color:#d23d4b}
   .failed .badge{background:#ffe0e3;color:#9b1424}.muted{color:#5d687c;font-size:.9em;margin-left:.5rem}
   summary{cursor:pointer;font-weight:650} pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6fa;padding:.8rem;border-radius:8px}
-  img{display:block;max-width:100%;height:auto;border:1px solid #d8deea;border-radius:8px}
+  .screenshot{margin:.75rem 0}.screenshot a{display:inline-block;cursor:zoom-in}
+  .screenshot img{display:block;max-width:100%;height:auto;border:1px solid #d8deea;border-radius:8px}
+  .screenshot figcaption{color:#5d687c;font-size:.85em;margin-top:.25rem}
 </style>
 <body>
 <header class="failed"><h1>Local E2E test report</h1>
@@ -20,7 +22,7 @@
 <section><h2>Browser tests</h2><details class="test failed" open>
     <summary><span class="badge">FAIL</span> example-controlled-failure — Example only: intentional canvas assertion failure <span class="muted">Desktop · 3088 ms</span></summary>
     <p><strong>Failed step:</strong> Example only: fail an intentionally incorrect canvas-size assertion</p>
-    <pre>Intentional example failure: expected 801x600; actual canvas is 800x600.
+<pre>Intentional example failure: expected 801x600; actual canvas is 800x600.
 + actual - expected
 
   [
@@ -28,7 +30,8 @@
 -   801,
     600
   ]
-</pre><ol><li class=""><strong>Open Paint and verify the clean canvas dimensions</strong> — passed (2904 ms) </li><li class=""><strong>Draw a reference stroke for the failure screenshot</strong> — passed (115 ms) </li><li class="failed"><strong>Example only: fail an intentionally incorrect canvas-size assertion</strong> — failed (3 ms) </li></ol><a href="screenshots/controlled-failure.png"><img src="screenshots/controlled-failure.png" alt="Failure screenshot for Example only: intentional canvas assertion failure"></a>
+</pre>
+<ol><li class=""><strong>Open Paint and verify the clean canvas dimensions</strong> — passed (2904 ms)</li><li class=""><strong>Draw a reference stroke for the failure screenshot</strong> — passed (115 ms)</li><li class="failed"><strong>Example only: fail an intentionally incorrect canvas-size assertion</strong> — failed (3 ms)<figure class="screenshot"><a href="screenshots/controlled-failure.png" aria-label="Open full-size screenshot: Failure screenshot for Example only: intentional canvas assertion failure after Example only: fail an intentionally incorrect canvas-size assertion"><img loading="lazy" src="screenshots/controlled-failure.png" alt="Failure screenshot for Example only: intentional canvas assertion failure after Example only: fail an intentionally incorrect canvas-size assertion"></a><figcaption>Failure screenshot after Example only: fail an intentionally incorrect canvas-size assertion</figcaption></figure></li></ol>
   </details></section>
 <section><h2>Environment</h2><pre>{
   &quot;node&quot;: &quot;v24.11.1&quot;,

@@ -57,10 +57,13 @@ output/test-artifacts/
 `latest.json` is a small portable pointer to the most recent report; it is not
 a symlink. Open the standalone `report.html` directly or consume `report.json`
 from tools. The JSON is the source of truth; HTML has no external assets or
-runtime dependencies. JSON/HTML reports and `latest.json` are atomically
-replaced, and report links are limited to safe relative artifact paths. Run
-directories are currently retained without automatic pruning so failure
-evidence is not deleted unexpectedly; a bounded retention policy remains open.
+runtime dependencies. Available screenshots are displayed inline beneath
+their test or named step, with a link to the full-size image; missing,
+unsupported, or unsafe screenshot paths are omitted. JSON/HTML reports and
+`latest.json` are atomically replaced, and report links are limited to safe
+relative artifact paths. Run directories are currently retained without
+automatic pruning so failure evidence is not deleted unexpectedly; a bounded
+retention policy remains open.
 `--rerun-failed latest` (or an explicit prior run ID)
 executes only browser test IDs marked failed in that report; infrastructure-only
 failures without test failures must be diagnosed and rerun through normal

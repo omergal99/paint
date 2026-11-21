@@ -59,10 +59,13 @@ mobile selection, moving/resizing a selection, lasso, or broader edit history.
 
 Each browser run writes JSON and standalone HTML under
 `output/test-artifacts/runs/<run-id>/`. The JSON is canonical; the HTML is a
-human-readable view of the same result. `output/test-artifacts/latest.json`
-points to the latest report. Failure screenshots and logs are retained with
-the run; successful journeys do not produce screenshots unless diagnostics
-were requested.
+human-readable view of the same result. Available screenshots appear inline
+under their test or named step; selecting an image opens its full-size,
+same-run artifact. Missing or unsafe screenshot paths are omitted without
+changing the JSON result. `output/test-artifacts/latest.json` points to the
+latest report. Failure screenshots and logs are retained with the run;
+successful journeys do not produce screenshots unless diagnostics were
+requested.
 
 - [Successful-run HTML example](./examples/successful-browser-run.html)
 - [Successful-run JSON example](./examples/successful-browser-run.json)

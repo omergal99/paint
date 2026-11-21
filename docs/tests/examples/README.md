@@ -24,6 +24,8 @@ path relative to `output/test-artifacts/` to view the newest HTML report.
 
 [Open the successful HTML example](./successful-browser-run.html) or inspect
 its [JSON source](./successful-browser-run.json).
+Screenshots are shown directly beneath the matching test step in the HTML
+report; select an image to open its full-size artifact.
 
 ![Successful browser report overview](./screenshots/report-overview.png)
 
@@ -54,6 +56,8 @@ runs; they are not mockups.
 
 [Open the controlled-failure HTML example](./controlled-failure-browser-run.html)
 or inspect its [JSON source](./controlled-failure-browser-run.json).
+The failure report keeps the screenshot beneath the failed step as well as the
+overall failure evidence.
 
 ![Controlled failure screenshot showing the valid 800×600 canvas and reference stroke](./screenshots/controlled-failure.png)
 

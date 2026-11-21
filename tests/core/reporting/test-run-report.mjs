@@ -15,6 +15,13 @@ const safeArtifactPath = (value) => {
   return value;
 };
 
+const safeScreenshotPath = (value) => {
+  const screenshotPath = safeArtifactPath(value);
+  return screenshotPath?.startsWith('screenshots/') && /\.png$/i.test(screenshotPath)
+    ? screenshotPath
+    : null;
+};
+
 const writeAtomically = async (filePath, contents) => {
   const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
   try {
@@ -40,19 +47,41 @@ const escapeHtml = (value) => String(value ?? '')
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&#39;');
 
+const renderScreenshot = (screenshotPath, alt, caption) => {
+  if (!screenshotPath) return '';
+  const safePath = escapeHtml(screenshotPath);
+  const safeAlt = escapeHtml(alt);
+  return `<figure class="screenshot"><a href="${safePath}" aria-label="Open full-size screenshot: ${safeAlt}"><img loading="lazy" src="${safePath}" alt="${safeAlt}"></a><figcaption>${escapeHtml(caption)}</figcaption></figure>`;
+};
+
 const renderTest = (test) => {
   const failed = test.status === 'failed';
-  const screenshotPath = safeArtifactPath(test.screenshot);
+  const screenshotPath = safeScreenshotPath(test.screenshot);
+  const failedStep = test.steps?.find((step) => step.status === 'failed');
   const error = test.error
     ? `<pre>${escapeHtml(test.error.stack || test.error.message || test.error)}</pre>`
     : '';
-  const screenshot = screenshotPath
-    ? `<a href="${escapeHtml(screenshotPath)}"><img src="${escapeHtml(screenshotPath)}" alt="Failure screenshot for ${escapeHtml(test.name)}"></a>`
-    : '';
+  const screenshot = failedStep ? '' : renderScreenshot(
+    screenshotPath,
+    `${failed ? 'Failure' : 'Test'} screenshot for ${test.name}`,
+    failed ? 'Failure screenshot' : 'Test screenshot',
+  );
   const steps = test.steps?.length
     ? `<ol>${test.steps.map((step) => {
-      const stepScreenshot = safeArtifactPath(step.screenshot);
-      return `<li class="${step.status === 'failed' ? 'failed' : ''}"><strong>${escapeHtml(step.name)}</strong> — ${escapeHtml(step.status)} (${escapeHtml(step.durationMs)} ms) ${stepScreenshot ? `<a href="${escapeHtml(stepScreenshot)}">Screenshot</a>` : ''}</li>`;
+      const stepScreenshotPath = safeScreenshotPath(step.screenshot);
+      const stepScreenshot = renderScreenshot(
+        stepScreenshotPath,
+        `Screenshot of ${test.name} after ${step.name}`,
+        `Screenshot after ${step.name}`,
+      );
+      const failureScreenshot = failed && step.status === 'failed' && screenshotPath && screenshotPath !== stepScreenshotPath
+        ? renderScreenshot(
+          screenshotPath,
+          `Failure screenshot for ${test.name} after ${step.name}`,
+          `Failure screenshot after ${step.name}`,
+        )
+        : '';
+      return `<li class="${step.status === 'failed' ? 'failed' : ''}"><strong>${escapeHtml(step.name)}</strong> — ${escapeHtml(step.status)} (${escapeHtml(step.durationMs)} ms)${stepScreenshot}${failureScreenshot}</li>`;
     }).join('')}</ol>`
     : '';
   const browserDiagnostics = Object.entries(test.browserDiagnostics || {})
@@ -60,11 +89,13 @@ const renderTest = (test) => {
     .map(([name, values]) => `<li><strong>${escapeHtml(name)}:</strong> ${values.map(escapeHtml).join('<br>')}</li>`)
     .join('');
   const diagnostics = browserDiagnostics ? `<ul>${browserDiagnostics}</ul>` : '';
-  return `<details class="test ${failed ? 'failed' : 'passed'}" ${failed ? 'open' : ''}>
+  const failedStepMessage = test.failedStep
+    ? `<p><strong>Failed step:</strong> ${escapeHtml(test.failedStep)}</p>`
+    : '';
+  const content = [failedStepMessage, error, diagnostics, steps, screenshot].filter(Boolean).join('\n');
+  return `<details class="test ${failed ? 'failed' : 'passed'}"${failed ? ' open' : ''}>
     <summary><span class="badge">${failed ? 'FAIL' : test.status.toUpperCase()}</span> ${escapeHtml(test.id)} — ${escapeHtml(test.name)} <span class="muted">${escapeHtml(test.device)} · ${escapeHtml(test.durationMs)} ms</span></summary>
-    ${test.failedStep ? `<p><strong>Failed step:</strong> ${escapeHtml(test.failedStep)}</p>` : ''}
-    ${error}${diagnostics}${steps}${screenshot}
-  </details>`;
+${content ? `    ${content}\n` : ''}  </details>`;
 };
 
 export const renderHtmlReport = (report) => {
@@ -92,7 +123,9 @@ export const renderHtmlReport = (report) => {
   .passed .badge{background:#dcf6e8;color:#146b38}.failed,.test.failed{border-color:#d23d4b}
   .failed .badge{background:#ffe0e3;color:#9b1424}.muted{color:#5d687c;font-size:.9em;margin-left:.5rem}
   summary{cursor:pointer;font-weight:650} pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6fa;padding:.8rem;border-radius:8px}
-  img{display:block;max-width:100%;height:auto;border:1px solid #d8deea;border-radius:8px}
+  .screenshot{margin:.75rem 0}.screenshot a{display:inline-block;cursor:zoom-in}
+  .screenshot img{display:block;max-width:100%;height:auto;border:1px solid #d8deea;border-radius:8px}
+  .screenshot figcaption{color:#5d687c;font-size:.85em;margin-top:.25rem}
 </style>
 <body>
 <header class="${statusClass}"><h1>Local E2E test report</h1>
