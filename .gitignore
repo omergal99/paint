@@ -13,5 +13,5 @@ output/playwright/phase-2/playwright-cli/page-*
 output/quality/lighthouse-round*.json
 output/**
 
-/.agent/
+/.temp/
 
