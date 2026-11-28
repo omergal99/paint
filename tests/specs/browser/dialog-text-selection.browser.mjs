@@ -29,12 +29,28 @@ const controlPoint = (selector) => browser.waitForFunction(`(() => {
 
 const clickControl = async (selector) => browser.mouseClick(await controlPoint(selector));
 
+const partialTextBounds = (selector) => browser.waitForFunction(`(() => {
+	const element = document.querySelector(${JSON.stringify(selector)});
+	if (!element) return false;
+	const range = document.createRange();
+	range.selectNodeContents(element);
+	const rect = range.getBoundingClientRect();
+	return rect.width > 0 && rect.height > 0
+		? {
+			fromX: rect.left + rect.width * 0.04,
+			fromY: rect.top + rect.height / 2,
+			toX: rect.left + rect.width * 0.72,
+			toY: rect.top + rect.height / 2,
+		}
+		: false;
+})()`);
+
 browserTest({
 	id: 'dialog-text-selection',
-	name: 'Settings dialog remains responsive while selecting text',
+	name: 'Dialogs remain responsive with text selection disabled',
 	category: 'e2e-feature',
 	device: 'Desktop',
-	viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
+	viewport: { width: 1073, height: 806, deviceScaleFactor: 1 },
 }, async ({ browser: session, step }) => {
 	await step('Open the reported Settings History route in a clean browser context', async () => {
 		const url = new URL(process.env.LOCAL_BROWSER_BASE_URL);
@@ -47,27 +63,16 @@ browserTest({
 		);
 	});
 
-	await step('Select the History heading and continue using the dialog', async () => {
-		const bounds = await session.waitForFunction(`(() => {
-			const heading = document.querySelector(
-				'#settings-dialog [data-settings-panel="history"] h3[data-i18n="history.title"]',
-			);
-			if (!heading) return false;
-			const rect = heading.getBoundingClientRect();
-			return rect.width > 0 && rect.height > 0
-				? {
-					fromX: rect.left + 4,
-					fromY: rect.top + rect.height / 2,
-					toX: rect.right - 2,
-					toY: rect.top + rect.height / 2,
-				}
-				: false;
-		})()`);
-		await session.mouseDrag(bounds);
-		const selectedText = await session.waitForFunction(
-			'document.getSelection()?.toString().trim() || false',
+	await step('Attempt text selection in Settings and continue using the dialog', async () => {
+		const bounds = await partialTextBounds(
+			'#settings-dialog [data-settings-panel="history"] h3[data-i18n="history.title"]',
 		);
-		assert.match(selectedText, /Hist/i);
+		assert.equal(
+			await session.evaluate('getComputedStyle(document.querySelector("#settings-dialog")).userSelect'),
+			'none',
+		);
+		await session.mouseDrag(bounds);
+		assert.equal(await session.evaluate('document.getSelection()?.toString().trim() || ""'), '');
 
 		await clickControl('[data-settings-tab="general"]');
 		await session.waitForFunction(
@@ -79,28 +84,25 @@ browserTest({
 		assert.equal(await session.evaluate('document.querySelector("#paint-canvas")?.width > 0'), true);
 	});
 
-	await step('Select the Custom Actions heading and continue using the dialog', async () => {
+	await step('Attempt text selection in Custom Actions and continue using the dialog', async () => {
 		await clickControl('#custom-actions-manage');
 		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === true');
 
-		const bounds = await session.waitForFunction(`(() => {
-			const heading = document.querySelector('#custom-actions-title');
-			if (!heading) return false;
-			const rect = heading.getBoundingClientRect();
-			return rect.width > 0 && rect.height > 0
-				? {
-					fromX: rect.left + 4,
-					fromY: rect.top + rect.height / 2,
-					toX: rect.right - 2,
-					toY: rect.top + rect.height / 2,
-				}
-				: false;
-		})()`);
-		await session.mouseDrag(bounds);
-		assert.match(
-			await session.waitForFunction('document.getSelection()?.toString().trim() || false'),
-			/Custom actions/i,
+		await clickControl('[data-custom-action-add="brushTool"]');
+		await clickControl('[data-custom-action-add="fillTool"]');
+		await clickControl('[data-custom-action-add="selectTool"]');
+		await clickControl('#custom-actions-save');
+		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === false');
+		await clickControl('#custom-actions-manage');
+		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === true');
+
+		const bounds = await partialTextBounds('#custom-actions-title');
+		assert.equal(
+			await session.evaluate('getComputedStyle(document.querySelector("#custom-actions-dialog")).userSelect'),
+			'none',
 		);
+		await session.mouseDrag(bounds);
+		assert.equal(await session.evaluate('document.getSelection()?.toString().trim() || ""'), '');
 
 		await clickControl('[data-custom-action-add="newFile"]');
 		await session.waitForFunction(

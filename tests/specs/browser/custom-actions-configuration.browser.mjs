@@ -44,8 +44,30 @@ const saveManager = async () => {
 	await browser.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === false');
 };
 
+const ribbonGroupOrder = () => browser.evaluate(`Array.from(
+	document.querySelectorAll('#ribbon > .ribbon-group[data-ribbon-key]'),
+	(group) => ({ key: group.dataset.ribbonKey, order: Number(group.dataset.ribbonOrder) }),
+).sort((left, right) => left.order - right.order).map(({ key }) => key)`);
+
 const rightClickControl = async (selector) => {
 	const { x, y } = await controlPoint(selector);
+	await rightClickPoint({ x, y });
+};
+
+const rightClickEvenIfDisabled = async (selector) => {
+	const point = await browser.waitForFunction(`(() => {
+		const control = document.querySelector(${JSON.stringify(selector)});
+		if (!control) return false;
+		control.scrollIntoView({ block: 'center', inline: 'center' });
+		const rect = control.getBoundingClientRect();
+		return rect.width > 0 && rect.height > 0
+			? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+			: false;
+	})()`);
+	await rightClickPoint(point);
+};
+
+const rightClickPoint = async ({ x, y }) => {
 	await browser.send('Input.dispatchMouseEvent', {
 		type: 'mouseMoved',
 		x,
@@ -108,18 +130,26 @@ browserTest({
 	device: 'Desktop',
 	viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
 }, async ({ browser: session, step }) => {
+	let expectedRibbonGroupOrder = null;
 	await step('Verify the compact empty state, icons, and default layout', async () => {
 		await paint.open({ width: 1280, height: 800, deviceScaleFactor: 1 });
 		const emptyState = await session.evaluate(`(() => ({
 			toolbarHidden: document.querySelector('#custom-actions-toolbar').hidden,
 			toolbarWidth: document.querySelector('#custom-actions-toolbar').getBoundingClientRect().width,
-			manageLabel: document.querySelector('#custom-actions-manage span').textContent.trim(),
+			manageLabel: document.querySelector('#custom-actions-manage').getAttribute('aria-label'),
+			dragHandleCount: document.querySelectorAll('#ribbon [data-ribbon-drag-handle]').length,
+			titleCount: document.querySelectorAll('#ribbon .ribbon-group[data-ribbon-key] .ribbon-group-title').length,
+			historyDragLabel: document.querySelector(
+				'[data-ribbon-drag-handle][data-ribbon-group-key="history"]',
+			)?.getAttribute('aria-label'),
 			panDesktopDisplay: getComputedStyle(document.querySelector('#tool-pan')).display,
 			panMenuItem: Boolean(document.querySelector('.tools-menu .tool-menu-item[data-tool="pan"]')),
 		}))()`);
 		assert.equal(emptyState.toolbarHidden, true);
 		assert.equal(emptyState.toolbarWidth, 0);
-		assert.equal(emptyState.manageLabel, 'Manage');
+		assert.match(emptyState.manageLabel, /Manage custom actions/i);
+		assert.equal(emptyState.dragHandleCount, emptyState.titleCount + 1);
+		assert.match(emptyState.historyDragLabel, /History/i);
 		assert.equal(emptyState.panDesktopDisplay, 'none');
 		assert.equal(emptyState.panMenuItem, true);
 
@@ -129,12 +159,15 @@ browserTest({
 			return {
 				count: buttons.length,
 				withoutIcons: buttons.filter((button) => !button.querySelector('svg.icon')).map((button) => button.dataset.customActionAdd),
-				defaultLayout: document.querySelector('input[name="custom-actions-layout"]:checked')?.value,
+				defaultLayout: document.querySelector('#custom-actions-layout')?.value,
+				layoutPreviews: [...document.querySelectorAll('.custom-actions-layout-choice [data-choice-preview]')]
+					.map((button) => button.dataset.choicePreview),
 			};
 		})()`);
 		assert.ok(available.count > 0);
 		assert.deepEqual(available.withoutIcons, []);
 		assert.equal(available.defaultLayout, 'grid');
+		assert.deepEqual(available.layoutPreviews, ['single', 'grid']);
 
 		await clickControl('[data-custom-action-add="brushTool"]');
 		await clickControl('[data-custom-action-add="pencilTool"]');
@@ -144,6 +177,54 @@ browserTest({
 			await session.evaluate('document.querySelector("#custom-actions-toolbar").dataset.layout'),
 			'grid',
 		);
+
+		await openManager();
+		await clickControl('.custom-actions-display-choice [data-choice="icons"]');
+		await clickControl('[data-custom-action-add="crop"]');
+		await clickControl('[data-custom-action-add="removeBackground"]');
+		await saveManager();
+		const iconMode = await session.evaluate(`(() => {
+			const toolbar = document.querySelector('#custom-actions-toolbar');
+			return {
+				display: toolbar.dataset.display,
+				labels: toolbar.querySelectorAll('.custom-action-label').length,
+				cropDisabled: toolbar.querySelector('[data-custom-action-id="crop"]')?.disabled,
+				backgroundEnabled: !toolbar.querySelector('[data-custom-action-id="removeBackground"]')?.disabled,
+			};
+		})()`);
+		assert.equal(iconMode.display, 'icons');
+		assert.equal(iconMode.labels, 0);
+		assert.equal(iconMode.cropDisabled, true);
+		assert.equal(iconMode.backgroundEnabled, true);
+		const iconSize = await session.evaluate(`(() => {
+			const bounds = document.querySelector('#custom-actions-toolbar [data-custom-action-id="crop"]').getBoundingClientRect();
+			return { width: bounds.width, height: bounds.height };
+		})()`);
+		assert.deepEqual(iconSize, { width: 24, height: 24 });
+
+		await rightClickEvenIfDisabled('#custom-actions-toolbar [data-custom-action-id="crop"]');
+		await session.waitForFunction(
+			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true',
+		);
+		assert.match(
+			await session.evaluate('document.querySelector("#custom-actions-context-label").textContent'),
+			/Remove.*Crop|Crop.*Remove/i,
+		);
+		await clickControl('#custom-actions-context-manage');
+		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === true');
+		assert.equal(
+			await session.evaluate('document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true'),
+			false,
+		);
+		await clickControl('#custom-actions-cancel');
+		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === false');
+
+		await openManager();
+		await clickControl('[data-custom-action-add="crop"]');
+		await clickControl('[data-custom-action-add="removeBackground"]');
+		await clickControl('.custom-actions-display-choice [data-choice="labels"]');
+		await saveManager();
+		assert.deepEqual(await readToolbarActions(), ['brushTool', 'pencilTool']);
 	});
 
 	await step('Add with a right-click menu and a drag from the Pan tool', async () => {
@@ -223,10 +304,39 @@ browserTest({
 		await session.waitForFunction(
 			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true',
 		);
+		assert.equal(await session.evaluate(
+			'document.querySelector(".tools-menu")?.classList.contains("open") === true',
+		), true);
+		await session.send('Input.dispatchKeyEvent', {
+			type: 'keyDown',
+			key: 'Escape',
+			code: 'Escape',
+			windowsVirtualKeyCode: 27,
+		});
+		await session.send('Input.dispatchKeyEvent', {
+			type: 'keyUp',
+			key: 'Escape',
+			code: 'Escape',
+			windowsVirtualKeyCode: 27,
+		});
+		await session.waitForFunction(
+			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === false',
+		);
+		assert.equal(await session.evaluate(
+			'document.querySelector(".tools-menu")?.classList.contains("open") === true',
+		), true);
+
+		await rightClickControl('.tools-menu.open .tool-menu-item[data-tool="pan"]');
+		await session.waitForFunction(
+			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true',
+		);
 		await clickControl('#custom-actions-context-toggle');
 		await session.waitForFunction(
 			'document.querySelector("#custom-actions-toolbar [data-custom-action-id=\\"panTool\\"]") !== null',
 		);
+		assert.equal(await session.evaluate(
+			'document.querySelector(".tools-menu")?.classList.contains("open") === true',
+		), true);
 		assert.deepEqual(await readToolbarActions(), ['brushTool', 'pencilTool', 'newFile', 'panTool']);
 
 		await rightClickControl('#custom-actions-toolbar [data-custom-action-id="brushTool"]');
@@ -242,6 +352,28 @@ browserTest({
 			`document.querySelector('#custom-actions-toolbar [data-custom-action-id="brushTool"]') === null`,
 		);
 		assert.deepEqual(await readToolbarActions(), ['pencilTool', 'newFile', 'panTool']);
+
+		const ribbonDragBounds = await session.evaluate(`(() => {
+			const handle = document.querySelector('[data-ribbon-drag-handle][data-ribbon-group-key="custom-actions"]');
+			const target = document.querySelector('#ribbon > [data-ribbon-key="extras"]');
+			handle.scrollIntoView({ block: 'center', inline: 'center' });
+			const source = handle.getBoundingClientRect();
+			const destination = target.getBoundingClientRect();
+			return {
+				fromX: source.left + source.width / 2,
+				fromY: source.top + source.height / 2,
+				toX: destination.left + 4,
+				toY: destination.top + destination.height / 2,
+			};
+		})()`);
+		await session.mouseDrag(ribbonDragBounds);
+		await session.waitForFunction(`(() => {
+			const order = Array.from(document.querySelectorAll('#ribbon > .ribbon-group[data-ribbon-key]'))
+				.sort((left, right) => Number(left.dataset.ribbonOrder) - Number(right.dataset.ribbonOrder))
+				.map((group) => group.dataset.ribbonKey);
+			return order.indexOf('custom-actions') < order.indexOf('extras');
+		})()`);
+
 	});
 
 	await step('Verify two-per-line and one-per-line layouts on left and right ribbons', async () => {
@@ -252,11 +384,53 @@ browserTest({
 		for (const position of ['top', 'left', 'right', 'bottom']) {
 			await checkRibbonLayout(position, 'grid');
 		}
+		await clickControl('#ribbon-settings-list [data-tag="ribbon-group-manage-custom-actions"]');
+		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === true');
+		await clickControl('#custom-actions-cancel');
+		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === false');
+
+		const beforeOrder = await ribbonGroupOrder();
+		await session.evaluate(`document.querySelector(
+			'#ribbon-settings-list [data-ribbon-group-key="custom-actions"][data-ribbon-order-control="up"]',
+		)?.focus()`);
+		await session.waitForFunction(
+			'document.activeElement?.dataset.ribbonOrderControl === "up"',
+		);
+		await session.send('Input.dispatchKeyEvent', {
+			type: 'keyDown',
+			key: 'Enter',
+			code: 'Enter',
+			text: '\r',
+			windowsVirtualKeyCode: 13,
+		});
+		await session.send('Input.dispatchKeyEvent', {
+			type: 'keyUp',
+			key: 'Enter',
+			code: 'Enter',
+			windowsVirtualKeyCode: 13,
+		});
+		expectedRibbonGroupOrder = await ribbonGroupOrder();
+		assert.equal(
+			expectedRibbonGroupOrder.indexOf('custom-actions'),
+			beforeOrder.indexOf('custom-actions') - 1,
+		);
 
 		await clickControl('#settings-close');
 		await session.waitForFunction('document.querySelector("#settings-dialog")?.open === false');
+
+		await clickControl('#ribbon .ribbon-group-custom-actions .ribbon-group-title [data-i18n="ui.custom"]');
+		await session.waitForFunction(
+			'document.querySelector("#right-sidebar")?.style.display === "flex"'
+				+ ' && document.querySelector("[data-tag=\\"sidebar-custom-actions-manage\\"]") !== null',
+		);
+		await clickControl('[data-tag="sidebar-custom-actions-manage"]');
+		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === true');
+		await clickControl('#custom-actions-cancel');
+		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === false');
+		await clickControl('#sidebar-close');
+
 		await openManager();
-		await clickControl('input[name="custom-actions-layout"][value="single"]');
+		await clickControl('.custom-actions-layout-choice [data-choice="single"]');
 		await saveManager();
 		assert.equal(
 			await session.evaluate('document.querySelector("#custom-actions-toolbar").dataset.layout'),
@@ -271,14 +445,39 @@ browserTest({
 		}
 		await clickControl('#settings-close');
 		await session.waitForFunction('document.querySelector("#settings-dialog")?.open === false');
+
+		const historyDragBounds = await session.evaluate(`(() => {
+			const handle = document.querySelector('[data-ribbon-drag-handle][data-ribbon-group-key="history"]');
+			const target = document.querySelector('#ribbon > [data-ribbon-key="extras"]');
+			handle.scrollIntoView({ block: 'center', inline: 'center' });
+			const source = handle.getBoundingClientRect();
+			const destination = target.getBoundingClientRect();
+			return {
+				fromX: source.left + source.width / 2,
+				fromY: source.top + source.height / 2,
+				toX: destination.left + 4,
+				toY: destination.top + destination.height / 2,
+			};
+		})()`);
+		await session.mouseDrag(historyDragBounds);
+		await session.waitForFunction(`(() => {
+			const order = Array.from(document.querySelectorAll('#ribbon > .ribbon-group[data-ribbon-key]'))
+				.sort((left, right) => Number(left.dataset.ribbonOrder) - Number(right.dataset.ribbonOrder))
+				.map((group) => group.dataset.ribbonKey);
+			return order.indexOf('history') < order.indexOf('extras');
+		})()`);
+		expectedRibbonGroupOrder = await ribbonGroupOrder();
 	});
 
 	await step('Reload and verify the saved actions and layout', async () => {
 		await browser.navigate(process.env.LOCAL_BROWSER_BASE_URL);
 		await browser.waitForApplication(
-			'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0',
+			'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0'
+				+ ' && document.querySelector("#ribbon")?.classList.contains("ribbon-loading") === false',
 		);
+		await browser.evaluate('new Promise((resolve) => requestAnimationFrame(() => resolve(true)))');
 		assert.deepEqual(await readToolbarActions(), ['pencilTool', 'newFile', 'panTool']);
+		assert.deepEqual(await ribbonGroupOrder(), expectedRibbonGroupOrder);
 		assert.equal(
 			await session.evaluate('document.querySelector("#custom-actions-toolbar").dataset.layout'),
 			'single',

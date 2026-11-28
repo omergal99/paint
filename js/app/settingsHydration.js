@@ -5,6 +5,7 @@
 import { renderSegmentedChoices } from '../ui/segmentedChoices.js';
 import { appState } from './appState.js';
 import { DEFAULT_SETTINGS, STATUS_FLASH_DURATION } from '../core/constants.js';
+import { applyRibbonGroupOrder } from './ribbonGroupOrder.js';
 
 const byId = (id) => document.getElementById(id);
 
@@ -72,6 +73,7 @@ export const initSettingsHydration = ({
   };
 const applySavedSettings = () => {
     const saved = readSettings();
+    applyRibbonGroupOrder(saved.ribbonGroupOrder);
     const setChecked = (id, value) => {
       const node = byId(id);
       if (node) node.checked = value;

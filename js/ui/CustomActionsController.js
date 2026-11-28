@@ -1,5 +1,5 @@
 import { CUSTOM_ACTION_DEFINITIONS, normalizeCustomActionIds } from '../app/customActionCatalog.js';
-import { CUSTOM_ACTION_LAYOUTS } from '../core/constants.js';
+import { CUSTOM_ACTION_DISPLAY_MODES, CUSTOM_ACTION_LAYOUTS } from '../core/constants.js';
 import { t } from '../i18n/messages.js';
 
 const findAction = (actionId) => CUSTOM_ACTION_DEFINITIONS.find(({ id }) => id === actionId);
@@ -14,23 +14,30 @@ export const createCustomActionsController = ({
 	const dialog = documentRef?.getElementById('custom-actions-dialog');
 	const availableList = documentRef?.getElementById('custom-actions-available');
 	const selectedList = documentRef?.getElementById('custom-actions-selected');
-	const layoutInputs = dialog?.querySelectorAll('input[name="custom-actions-layout"]');
+	const layoutSelect = documentRef?.getElementById('custom-actions-layout');
+	const displaySelect = documentRef?.getElementById('custom-actions-display');
 	const emptyMessage = documentRef?.getElementById('custom-actions-empty');
 	const manageButton = documentRef?.getElementById('custom-actions-manage');
 	const saveButton = documentRef?.getElementById('custom-actions-save');
 	const cancelButton = documentRef?.getElementById('custom-actions-cancel');
 
-	if (!toolbar || !dialog || !availableList || !selectedList || !emptyMessage
+	if (!toolbar || !dialog || !availableList || !selectedList || !layoutSelect || !displaySelect || !emptyMessage
 		|| !manageButton || !saveButton || !cancelButton || !commandRegistry?.has
 		|| !settingsStore || !statusBar?.flash) {
 		throw new TypeError('Custom Actions requires its toolbar, dialog, lists, settings store, and status bar.');
 	}
 
 	const eventController = new AbortController();
+	const MutationObserverCtor = documentRef.defaultView?.MutationObserver || globalThis.MutationObserver;
+	const availabilityObserver = typeof MutationObserverCtor === 'function'
+		? new MutationObserverCtor(() => syncToolbarAvailability())
+		: null;
 	let draft = null;
 	let draftLayout = null;
+	let draftDisplay = null;
 	let currentIds = normalizeCustomActionIds(settingsStore.get().customActions);
 	let currentLayout = settingsStore.get().customActionsLayout;
+	let currentDisplay = settingsStore.get().customActionsDisplay;
 
 	const availableDefinitions = () => CUSTOM_ACTION_DEFINITIONS
 		.filter(({ id }) => commandRegistry?.has(id));
@@ -48,19 +55,35 @@ export const createCustomActionsController = ({
 		return icon;
 	};
 
-	const createActionLabel = (definition, className = 'custom-action-label') => {
+	const createActionLabel = (definition, className = 'custom-action-label', labelKey = definition.labelKey) => {
 		const label = documentRef.createElement('span');
 		label.className = className;
-		label.textContent = t(definition.labelKey);
-		label.setAttribute('data-i18n-runtime', definition.labelKey);
+		label.textContent = t(labelKey);
+		label.setAttribute('data-i18n-runtime', labelKey);
 		return label;
+	};
+
+	const syncToolbarAvailability = () => {
+		toolbar.querySelectorAll('[data-custom-action-id]').forEach((button) => {
+			const definition = findAction(button.dataset.customActionId);
+			const sources = definition
+				? [...documentRef.querySelectorAll(definition.sourceSelector)]
+				: [];
+			const disabled = sources.length > 0 && sources.every((source) => (
+				source.disabled || source.getAttribute('aria-disabled') === 'true'
+			));
+			button.disabled = disabled;
+			button.setAttribute('aria-disabled', String(disabled));
+		});
 	};
 
 	const renderToolbar = () => {
 		const settings = settingsStore.get();
 		currentIds = normalizeCustomActionIds(settings.customActions);
 		currentLayout = settings.customActionsLayout;
+		currentDisplay = settings.customActionsDisplay;
 		toolbar.dataset.layout = currentLayout;
+		toolbar.dataset.display = currentDisplay;
 		toolbar.hidden = currentIds.length === 0;
 		const fragment = documentRef.createDocumentFragment();
 		currentIds.forEach((id) => {
@@ -75,13 +98,21 @@ export const createCustomActionsController = ({
 			button.dataset.customActionId = id;
 			button.dataset.tag = `custom-action-${id}`;
 			button.title = t(definition.labelKey);
+			button.setAttribute('aria-label', t(definition.labelKey));
 			const icon = createIcon(definition);
 			if (icon) button.append(icon);
-			button.append(createActionLabel(definition));
+			if (currentDisplay === CUSTOM_ACTION_DISPLAY_MODES.labels) {
+				button.append(createActionLabel(
+					definition,
+					'custom-action-label',
+					definition.toolbarLabelKey || definition.labelKey,
+				));
+			}
 			item.append(button);
 			fragment.append(item);
 		});
 		toolbar.replaceChildren(fragment);
+		syncToolbarAvailability();
 	};
 
 	const createControl = ({ actionId, type, messageKey, text, disabled = false }) => {
@@ -103,27 +134,38 @@ export const createCustomActionsController = ({
 		const selected = normalizeCustomActionIds(draft)
 			.filter((id) => allowed.some((definition) => definition.id === id));
 		draft = selected;
-		layoutInputs?.forEach((input) => {
-			input.checked = input.value === draftLayout;
-		});
+		layoutSelect.value = draftLayout;
+		displaySelect.value = draftDisplay;
+		layoutSelect.dispatchEvent(new Event('change', { bubbles: true }));
+		displaySelect.dispatchEvent(new Event('change', { bubbles: true }));
 
 		const availableFragment = documentRef.createDocumentFragment();
-		allowed.filter(({ id }) => !selected.includes(id)).forEach((definition) => {
+		allowed.forEach((definition) => {
+			const isSelected = selected.includes(definition.id);
 			const item = documentRef.createElement('li');
 			item.className = 'custom-action-available-item';
 			const button = documentRef.createElement('button');
 			button.type = 'button';
 			button.className = 'custom-action-add';
+			button.classList.toggle('is-selected', isSelected);
 			button.dataset.customActionAdd = definition.id;
 			button.dataset.customActionId = definition.id;
 			button.dataset.tag = `custom-action-add-${definition.id}`;
 			button.draggable = true;
-			button.setAttribute('aria-label', t('ui.customActionAdd', {
+			button.setAttribute('aria-pressed', String(isSelected));
+			button.setAttribute('aria-label', t(isSelected ? 'ui.customActionRemove' : 'ui.customActionAdd', {
 				action: t(definition.labelKey),
 			}));
 			const icon = createIcon(definition);
 			if (icon) button.append(icon);
 			button.append(createActionLabel(definition));
+			if (isSelected) {
+				const indicator = documentRef.createElement('span');
+				indicator.className = 'custom-action-added-indicator';
+				indicator.textContent = '✓';
+				indicator.setAttribute('aria-hidden', 'true');
+				button.append(indicator);
+			}
 			item.append(button);
 			availableFragment.append(item);
 		});
@@ -180,9 +222,10 @@ export const createCustomActionsController = ({
 		if (dialog.open) return;
 		draft = [...currentIds];
 		draftLayout = currentLayout;
+		draftDisplay = currentDisplay;
 		renderManager();
 		dialog.showModal();
-		[...dialog.querySelectorAll('button:not(.settings-close):not(:disabled)')][0]?.focus();
+		availableList.querySelector('[data-custom-action-add]:not(:disabled)')?.focus();
 	};
 
 	const addAction = (actionId) => {
@@ -207,7 +250,8 @@ export const createCustomActionsController = ({
 	const handleDialogClick = (event) => {
 		const addButton = event.target.closest?.('[data-custom-action-add]');
 		if (addButton) {
-			addAction(addButton.dataset.customActionAdd);
+			if (draft.includes(addButton.dataset.customActionAdd)) removeAction(addButton.dataset.customActionAdd);
+			else addAction(addButton.dataset.customActionAdd);
 			return;
 		}
 		const control = event.target.closest?.('[data-custom-action-control]');
@@ -255,15 +299,18 @@ export const createCustomActionsController = ({
 	const saveDraft = () => {
 		const previousIds = currentIds;
 		const previousLayout = currentLayout;
+		const previousDisplay = currentDisplay;
 		const nextIds = normalizeCustomActionIds(draft);
 		const result = settingsStore.set({
 			customActions: nextIds,
 			customActionsLayout: draftLayout,
+			customActionsDisplay: draftDisplay,
 		});
 		if (!result.persisted) {
 			settingsStore.set({
 				customActions: previousIds,
 				customActionsLayout: previousLayout,
+				customActionsDisplay: previousDisplay,
 			});
 			draft = nextIds;
 			renderManager();
@@ -294,12 +341,17 @@ export const createCustomActionsController = ({
 		return persistActionIds(current.filter((id) => id !== actionId));
 	};
 
-	manageButton?.addEventListener('click', openManager, { signal: eventController.signal });
+	manageButton?.addEventListener('click', (event) => {
+		event.stopPropagation();
+		openManager();
+	}, { signal: eventController.signal });
 	dialog.addEventListener('click', handleDialogClick, { signal: eventController.signal });
 	dialog.addEventListener('change', (event) => {
-		const input = event.target.closest?.('input[name="custom-actions-layout"]');
-		if (input && Object.values(CUSTOM_ACTION_LAYOUTS).includes(input.value)) {
-			draftLayout = input.value;
+		if (event.target === layoutSelect && Object.values(CUSTOM_ACTION_LAYOUTS).includes(layoutSelect.value)) {
+			draftLayout = layoutSelect.value;
+		}
+		if (event.target === displaySelect && Object.values(CUSTOM_ACTION_DISPLAY_MODES).includes(displaySelect.value)) {
+			draftDisplay = displaySelect.value;
 		}
 	}, { signal: eventController.signal });
 	dialog.addEventListener('dragstart', handleDragStart, { signal: eventController.signal });
@@ -310,6 +362,7 @@ export const createCustomActionsController = ({
 	dialog.addEventListener('close', () => {
 		draft = null;
 		draftLayout = null;
+		draftDisplay = null;
 	}, { signal: eventController.signal });
 	documentRef.documentElement?.addEventListener('paint:locale-change', () => {
 		renderToolbar();
@@ -321,15 +374,30 @@ export const createCustomActionsController = ({
 		const actionsChanged = nextIds.length !== currentIds.length
 			|| nextIds.some((id, index) => id !== currentIds[index]);
 		const layoutChanged = settings.customActionsLayout !== currentLayout;
-		if (!actionsChanged && !layoutChanged) return;
+		const displayChanged = settings.customActionsDisplay !== currentDisplay;
+		if (!actionsChanged && !layoutChanged && !displayChanged) return;
 		currentIds = nextIds;
 		currentLayout = settings.customActionsLayout;
+		currentDisplay = settings.customActionsDisplay;
 		renderToolbar();
 		if (Array.isArray(draft)) {
 			draft = [...nextIds];
 			draftLayout = currentLayout;
+			draftDisplay = currentDisplay;
 			renderManager();
 		}
+	});
+
+	const observedSources = new Set();
+	CUSTOM_ACTION_DEFINITIONS.forEach(({ sourceSelector }) => {
+		documentRef.querySelectorAll(sourceSelector).forEach((source) => {
+			if (observedSources.has(source)) return;
+			observedSources.add(source);
+			availabilityObserver?.observe(source, {
+				attributes: true,
+				attributeFilter: ['disabled', 'aria-disabled'],
+			});
+		});
 	});
 	renderToolbar();
 
@@ -342,6 +410,7 @@ export const createCustomActionsController = ({
 		).includes(actionId),
 		destroy() {
 			unsubscribe();
+			availabilityObserver?.disconnect();
 			eventController.abort();
 			if (dialog.open) dialog.close();
 		},

@@ -1,24 +1,13 @@
 // js/app/ribbonSettings.js
-// Settings ▸ Ribbon rows: one visibility checkbox per ribbon group plus the
-// Details shortcut into the group panel. Phase 3 modularisation.
+// Settings ▸ Ribbon rows: visibility, order, and Details for each group.
 import { t } from '../i18n/messages.js';
 import { appendDialogIndicator } from '../ui/DialogIndicator.js';
-
-// Stable render order, so the rows do not shuffle when a group is missing.
-const RIBBON_GROUP_ORDER = Object.freeze([
-  'ribbon-group-file',
-  'ribbon-group-clipboard',
-  'ribbon-group-image',
-  'ribbon-group-tools',
-  'ribbon-group-shapes',
-  'ribbon-group-colors',
-  'ribbon-group-history',
-  'ribbon-group-custom-actions',
-  'ribbon-group-extras',
-]);
+import { applyRibbonGroupOrder, readRibbonGroupOrder } from './ribbonGroupOrder.js';
 
 /** @param {object} deps collaborators owned by main.js */
 export const initRibbonSettings = ({ sidebar, saveSettings }) => {
+  const eventController = new AbortController();
+
   const syncRibbonSettingsControls = () => {
     document.querySelectorAll('[data-ribbon-group-setting]').forEach((checkbox) => {
       const group = document.querySelector(`.${checkbox.dataset.ribbonGroupSetting}`);
@@ -33,13 +22,13 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
     const container = document.getElementById('ribbon-settings-list');
     if (!container) return;
     container.innerHTML = '';
-    const groups = RIBBON_GROUP_ORDER.map((className) => document.querySelector(`.${className}`)).filter(Boolean);
-    document.querySelectorAll('.ribbon-group').forEach((groupSection) => {
-      if (!groups.includes(groupSection)) groups.push(groupSection);
-    });
+    const groups = readRibbonGroupOrder()
+      .map((key) => document.querySelector(`[data-ribbon-key="${key}"]`))
+      .filter(Boolean);
     groups.forEach((groupSection) => {
       const title = groupSection.querySelector('.ribbon-group-title');
       if (!title) return;
+      const titleText = title.querySelector('[data-i18n]')?.textContent.trim() || title.textContent.trim();
       const groupKey = [...groupSection.classList]
         .find((name) => name.startsWith('ribbon-group-') && name !== 'ribbon-group')
         ?.slice('ribbon-group-'.length);
@@ -75,8 +64,47 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
         if (separator?.classList.contains('separator')) separator.style.display = checkbox.checked ? '' : 'none';
         saveSettings();
       });
-      checkboxLabel.textContent = isExtras ? t('ui.settingsAlwaysVisible', { group: title.textContent }) : title.textContent;
+      checkboxLabel.textContent = isExtras ? t('ui.settingsAlwaysVisible', { group: titleText }) : titleText;
       label.append(checkbox, checkboxLabel);
+      const orderControls = document.createElement('div');
+      orderControls.className = 'ribbon-group-order-controls';
+      const groupOrder = readRibbonGroupOrder();
+      const groupIndex = groupOrder.indexOf(groupKey);
+      const createOrderButton = (direction) => {
+        const button = document.createElement('button');
+        const moveUp = direction === 'up';
+        const messageKey = moveUp ? 'ui.customActionMoveUp' : 'ui.customActionMoveDown';
+        button.type = 'button';
+        button.className = 'ribbon-group-order-control';
+        button.dataset.ribbonOrderControl = direction;
+        button.dataset.ribbonGroupKey = groupKey;
+        button.textContent = moveUp ? '↑' : '↓';
+        button.disabled = moveUp ? groupIndex <= 0 : groupIndex >= groupOrder.length - 1;
+        button.title = t(messageKey, { action: titleText });
+        button.setAttribute('aria-label', button.title);
+        button.addEventListener('click', () => {
+          const nextOrder = readRibbonGroupOrder();
+          const index = nextOrder.indexOf(groupKey);
+          const nextIndex = index + (moveUp ? -1 : 1);
+          if (index < 0 || nextIndex < 0 || nextIndex >= nextOrder.length) return;
+          [nextOrder[index], nextOrder[nextIndex]] = [nextOrder[nextIndex], nextOrder[index]];
+          const previousOrder = readRibbonGroupOrder();
+          applyRibbonGroupOrder(nextOrder);
+          if (saveSettings() === false) {
+            applyRibbonGroupOrder(previousOrder);
+            saveSettings();
+          }
+          populateRibbonSettings();
+          syncRibbonSettingsControls();
+          const movedRow = container.querySelector(`[data-ribbon-group-key="${groupKey}"]`)
+            ?.closest('.ribbon-setting-row');
+          const preferredControl = movedRow?.querySelector(`[data-ribbon-order-control="${direction}"]`);
+          const fallbackControl = movedRow?.querySelector(`[data-ribbon-order-control="${moveUp ? 'down' : 'up'}"]`);
+          (preferredControl?.disabled ? fallbackControl : preferredControl)?.focus();
+        });
+        return button;
+      };
+      orderControls.append(createOrderButton('up'), createOrderButton('down'));
       const details = document.createElement('button');
       details.type = 'button';
       details.className = 'ribbon-setting-details';
@@ -84,12 +112,30 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
       details.textContent = t('ui.details');
       appendDialogIndicator(details);
       details.addEventListener('click', () => sidebar.openGroupSettings(groupSection));
-      row.append(label, details);
+      if (groupKey === 'custom-actions') {
+        const manage = document.createElement('button');
+        manage.type = 'button';
+        manage.className = 'ribbon-setting-details';
+        manage.dataset.tag = 'ribbon-group-manage-custom-actions';
+        manage.textContent = t('ui.customActionsManage');
+        manage.setAttribute('aria-label', t('ui.customActionsManageAria'));
+        manage.addEventListener('click', () => sidebar.openCustomActionsManager());
+        row.append(label, orderControls, manage, details);
+      } else {
+        row.append(label, orderControls, details);
+      }
       container.appendChild(row);
     });
   };
 
   populateRibbonSettings();
+  document.documentElement?.addEventListener('paint:locale-change', populateRibbonSettings, {
+    signal: eventController.signal,
+  });
 
-  return Object.freeze({ populateRibbonSettings, syncRibbonSettingsControls });
+  return Object.freeze({
+    populateRibbonSettings,
+    syncRibbonSettingsControls,
+    destroy: () => eventController.abort(),
+  });
 };

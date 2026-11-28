@@ -90,8 +90,10 @@ const saveManager = async (tap = false) => {
 const reloadPaint = async () => {
   await browser.navigate(process.env.LOCAL_BROWSER_BASE_URL);
   await browser.waitForApplication(
-    'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0',
+    'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0'
+      + ' && document.querySelector("#ribbon")?.classList.contains("ribbon-loading") === false',
   );
+  await browser.evaluate('new Promise((resolve) => requestAnimationFrame(() => resolve(true)))');
 };
 
 const closeSidebarIfOpen = async (tap = false) => {
@@ -116,6 +118,22 @@ browserTest({
   let baselineHash;
   await step('Open Paint and add, reorder, and save Desktop actions', async () => {
     await paint.open({ width: 1280, height: 800, deviceScaleFactor: 1 });
+    assert.equal(
+      await session.evaluate('document.querySelector(".ribbon-group-custom-actions .ribbon-group-title [data-i18n=\\"ui.custom\\"]")?.textContent.trim()'),
+      'Custom',
+    );
+    assert.equal(await session.evaluate('document.querySelector("#custom-actions-title")?.textContent'), 'Custom actions');
+    assert.equal(
+      await session.evaluate(`(() => {
+        const manage = document.querySelector('#custom-actions-manage').getBoundingClientRect();
+        const settings = document.querySelector('#btn-settings').getBoundingClientRect();
+        return manage.top === settings.top
+          && manage.height === settings.height
+          && document.querySelector('#custom-actions-manage svg path')?.getAttribute('d')
+            !== document.querySelector('#btn-settings svg path')?.getAttribute('d');
+      })()`),
+      true,
+    );
     baselineHash = await paint.sampleHash();
     await openManager();
     await clickControl('[data-custom-action-add="brushTool"]');
@@ -260,11 +278,18 @@ browserTest({
     assert.equal(await session.evaluate('document.documentElement.dir'), 'rtl');
     const layout = await session.evaluate(`(() => {
       const ribbon = document.querySelector('.ribbon');
+      const group = document.querySelector('.ribbon-group-custom-actions');
       const toolbar = document.querySelector('#custom-actions-toolbar');
+      group.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const rect = toolbar.getBoundingClientRect();
+      const groupRect = group.getBoundingClientRect();
+      const ribbonRect = ribbon.getBoundingClientRect();
       return {
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
+        ribbonRect: { left: ribbonRect.left, right: ribbonRect.right },
+        ribbonScroll: { left: ribbon.scrollLeft, width: ribbon.scrollWidth, clientWidth: ribbon.clientWidth },
+        groupRect: { left: groupRect.left, right: groupRect.right, width: groupRect.width },
         toolbarWidth: toolbar.clientWidth,
         toolbarContentWidth: toolbar.scrollWidth,
         toolbarLeft: rect.left,
@@ -273,7 +298,10 @@ browserTest({
     })()`);
     assert.ok(layout.toolbarContentWidth > layout.toolbarWidth);
     assert.ok(layout.documentWidth <= layout.viewportWidth);
-    assert.ok(layout.toolbarLeft >= 0 && layout.toolbarRight <= layout.viewportWidth);
+    assert.ok(
+      layout.toolbarLeft >= 0 && layout.toolbarRight <= layout.viewportWidth,
+      `Custom Actions toolbar escaped the viewport: ${JSON.stringify(layout)}`,
+    );
     assert.ok(await session.evaluate('Boolean(document.querySelector(".ribbon") && !document.querySelector(".ribbon").hidden)'));
     await touchTap('#custom-actions-toolbar [data-custom-action-id="pencilTool"]');
     await session.waitForFunction(

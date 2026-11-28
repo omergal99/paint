@@ -592,6 +592,63 @@ test('action menus place fixed popups on the RTL inline-end side', () => {
 	}
 });
 
+test('opening a context menu can preserve its originating action menu', () => {
+	const previousDocument = globalThis.document;
+	const previousWindow = globalThis.window;
+	const createMenu = ({ open = false } = {}) => {
+		const classes = new Set(['action-menu', ...(open ? ['open'] : [])]);
+		const items = {
+			style: { removeProperty() {} },
+			dataset: {},
+			getBoundingClientRect: () => ({ width: 140, height: 60 }),
+		};
+		return {
+			hidden: !open,
+			dataset: {},
+			classList: {
+				add: (name) => classes.add(name),
+				remove: (name) => classes.delete(name),
+				contains: (name) => classes.has(name),
+			},
+			querySelector: (selector) => selector === '.action-menu-items' ? items : null,
+		};
+	};
+	const sourceMenu = createMenu({ open: true });
+	const contextMenu = createMenu();
+	const root = {
+		documentElement: { dir: 'ltr' },
+		querySelectorAll: (selector) => {
+			if (selector === '.action-menu.open') {
+				return [sourceMenu, contextMenu].filter((menu) => menu.classList.contains('open'));
+			}
+			return [];
+		},
+		addEventListener() {},
+		removeEventListener() {},
+	};
+	globalThis.document = root;
+	globalThis.window = { innerWidth: 1000, innerHeight: 700 };
+
+	try {
+		const menus = createActionMenuController({ root });
+		assert.equal(menus.openAt(contextMenu, {
+			x: 180,
+			y: 100,
+			keepOpen: [sourceMenu],
+		}), true);
+		assert.equal(sourceMenu.classList.contains('open'), true);
+		assert.equal(contextMenu.classList.contains('open'), true);
+		menus.closeAll([sourceMenu]);
+		assert.equal(sourceMenu.classList.contains('open'), true);
+		assert.equal(contextMenu.classList.contains('open'), false);
+	} finally {
+		if (previousDocument === undefined) delete globalThis.document;
+		else globalThis.document = previousDocument;
+		if (previousWindow === undefined) delete globalThis.window;
+		else globalThis.window = previousWindow;
+	}
+});
+
 test('PanelLayoutManager releases ribbon pointer and control listeners', () => {
 	const handle = eventTarget();
 	const restoreButton = eventTarget();

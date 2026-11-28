@@ -33,6 +33,12 @@ import { createPaintSettingsRegistry } from "./app/settingsRegistry.js";
 import { initAboutPanel } from "./app/aboutPanel.js";
 import { initShortcutSettings } from "./app/shortcutSettings.js";
 import { initRibbonSettings } from "./app/ribbonSettings.js";
+import { createRibbonGroupDragController } from "./ui/RibbonGroupDragController.js";
+import { CUSTOM_ACTION_DEFINITIONS } from "./app/customActionCatalog.js";
+import {
+  applyRibbonGroupOrder,
+  readRibbonGroupOrder,
+} from "./app/ribbonGroupOrder.js";
 import {
   initCanvasViewportSettings,
   getCanvasViewportPadding,
@@ -85,6 +91,7 @@ import {
 import { APP_VERSION } from "./version.js";
 import {
   DEFAULT_SETTINGS,
+  CUSTOM_ACTION_COMMANDS,
   EVENTS,
   HISTORY_LIMIT_OPTIONS,
   HISTORY_VIEWS,
@@ -305,6 +312,7 @@ const { shortcutManager, renderShortcutSettings } = initShortcutSettings({
 // exists. The fallback mirrors the manager's own defaults for the case where
 // settings are saved during startup.
 let readRibbonLayout = () => ({ visible: true, position: "top" });
+let reportSettingsSaveFailure = (message) => console.warn(message);
 
 const getStatusFlashDuration = () => {
   const duration = statusFlashDurationSelect?.value === "custom"
@@ -342,7 +350,7 @@ const saveSettings = () => {
       true;
     const historyAutoSaveMode =
       document.getElementById("setting-history-auto-save-mode")?.value || "all";
-    settingsStore.set({
+    const result = settingsStore.set({
       darkMode: dmCheckbox.checked,
       showStatusBar: sbCheckbox.checked,
       statusFlashDuration: getStatusFlashDuration(),
@@ -375,14 +383,19 @@ const saveSettings = () => {
       restoreLastImage:
         document.getElementById("setting-restore-last-image")?.checked === true,
       ribbonLayout: readRibbonLayout(),
+      ribbonGroupOrder: readRibbonGroupOrder(),
       ribbonVisibility,
       buttonVisibility,
       showRotateInSelection:
         document.getElementById("rotate-selection-toggle")?.checked === true,
       shortcuts: shortcutManager.get(),
     });
+    if (!result.persisted) reportSettingsSaveFailure(t("ui.settingsSaveFailed"));
+    return result.persisted;
   } catch (error) {
     console.warn("Unable to save settings:", error);
+    reportSettingsSaveFailure(t("ui.settingsSaveFailed"));
+    return false;
   }
 };
 
@@ -518,6 +531,7 @@ const statusBar = createStatusBar({
   showZoomSlider: readSettings().showStatusCanvasSize,
   onStatus: recordStatusHistory,
 });
+reportSettingsSaveFailure = (message) => statusBar.flash(message);
 
 // Step 13 keeps the parent session as the pane-assignment source of truth.
 // Split panes render isolated full Paint app instances so each raster/editor
@@ -1026,7 +1040,9 @@ const syncSelectionActions = () => {
     // panel can still be opened on hover, so disable every action inside it
     // and explain the gate on the trigger itself.
     if (!enabled) {
-      const submenu = control.closest(".action-submenu");
+      const submenu = control.classList.contains("action-submenu-trigger")
+        ? control.closest(".action-submenu")
+        : null;
       const panel = submenu?.querySelector(".action-submenu-items");
       panel?.querySelectorAll("button").forEach((item) => {
         item.disabled = true;
@@ -1036,7 +1052,9 @@ const syncSelectionActions = () => {
         control.title = t("ui.noSelectionSaveAs");
       }
     } else {
-      const submenu = control.closest(".action-submenu");
+      const submenu = control.classList.contains("action-submenu-trigger")
+        ? control.closest(".action-submenu")
+        : null;
       const panel = submenu?.querySelector(".action-submenu-items");
       panel?.querySelectorAll("button").forEach((item) => {
         item.disabled = false;
@@ -1660,6 +1678,16 @@ const selectAll = () => {
   selectAllCanvas();
 };
 
+const runCustomActionSource = (actionId) => {
+  const definition = CUSTOM_ACTION_DEFINITIONS.find(({ id }) => id === actionId);
+  const source = definition
+    ? [...document.querySelectorAll(definition.sourceSelector)].find((button) => !button.disabled)
+    : null;
+  if (!source) return false;
+  source.click();
+  return true;
+};
+
 const deselectSelection = () => {
   if (toolManager.active?.name === "select") {
     toolManager.setActive(lastNonSelectToolName);
@@ -1692,6 +1720,18 @@ const commandRegistry = createCommandRegistry({
       toolManager.setActive("eyedropper"),
     [SHORTCUT_ACTIONS.zoomTool]: () => toolManager.setActive("zoom"),
     [SHORTCUT_ACTIONS.panTool]: () => toolManager.setActive("pan"),
+    [CUSTOM_ACTION_COMMANDS.resizeCanvas]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.resizeCanvas),
+    [CUSTOM_ACTION_COMMANDS.crop]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.crop),
+    [CUSTOM_ACTION_COMMANDS.removeBackground]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.removeBackground),
+    [CUSTOM_ACTION_COMMANDS.rotate90]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.rotate90),
+    [CUSTOM_ACTION_COMMANDS.rotate180]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.rotate180),
+    [CUSTOM_ACTION_COMMANDS.rotate270]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.rotate270),
+    [CUSTOM_ACTION_COMMANDS.rotateFree]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.rotateFree),
+    [CUSTOM_ACTION_COMMANDS.flipHorizontal]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.flipHorizontal),
+    [CUSTOM_ACTION_COMMANDS.flipVertical]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.flipVertical),
+    [CUSTOM_ACTION_COMMANDS.adjustments]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.adjustments),
+    [CUSTOM_ACTION_COMMANDS.selectRectangle]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.selectRectangle),
+    [CUSTOM_ACTION_COMMANDS.selectLasso]: () => runCustomActionSource(CUSTOM_ACTION_COMMANDS.selectLasso),
     [SHORTCUT_ACTIONS.nudgeUp]: ({ event } = {}) =>
       nudgeSelection(0, event?.shiftKey ? -10 : -1),
     [SHORTCUT_ACTIONS.nudgeDown]: ({ event } = {}) =>
@@ -1711,6 +1751,12 @@ const customActionsController = createCustomActionsController({
   commandRegistry,
   settingsStore,
   statusBar,
+});
+sidebar.setCustomActionsManager(() => customActionsController.open());
+const ribbonGroupDragController = createRibbonGroupDragController({
+  readOrder: readRibbonGroupOrder,
+  applyOrder: (order) => applyRibbonGroupOrder(order),
+  saveSettings,
 });
 const globalShortcutController = createGlobalShortcutController({
   commandRegistry,
@@ -1983,10 +2029,11 @@ settingsRibbonPositionButtons.forEach((button, index) => {
 
 const aboutPanel = initAboutPanel();
 const { updateAboutStats } = aboutPanel;
-const { syncRibbonSettingsControls } = initRibbonSettings({
+const ribbonSettingsController = initRibbonSettings({
   sidebar,
   saveSettings,
 });
+const { syncRibbonSettingsControls } = ribbonSettingsController;
 // Canvas viewport padding slider: the module owns its hydration and wiring.
 initCanvasViewportSettings({ settingsStore });
 
@@ -2590,6 +2637,7 @@ const destroyEditor = () => {
   window.removeEventListener(EVENTS.openAdjustments, openAdjustments);
   window.removeEventListener("resize", onWindowResizeMeasureAutoScrollRect);
   ribbonLayoutManager.destroy();
+  ribbonSettingsController.destroy();
   settingsContextMenu.destroy();
   actionMenuController.destroy();
   canvasContextMenu.destroy();

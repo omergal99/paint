@@ -21,6 +21,7 @@ export const createSegmentedChoice = ({ root, select, selectedLabel } = {}) => {
       button.dataset.choice = option.value;
       button.textContent = option.textContent;
       button.className = 'segmented-choice-option';
+      if (option.dataset?.choicePreview) button.dataset.choicePreview = option.dataset.choicePreview;
       button.classList.toggle('selected', option.value === select.value);
       button.setAttribute('aria-pressed', String(option.value === select.value));
       button.addEventListener('click', () => {

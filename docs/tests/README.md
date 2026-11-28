@@ -45,8 +45,8 @@ the current IDs are listed with `npm run test:browser -- --list`.
 | `selection-deselect` | Deselect clears selection handles and restores the explicitly selected previous Brush tool |
 | `canvas-resize` | A 50% whole-canvas resize updates dimensions and pixels; Undo and Redo restore the expected states |
 | `custom-actions` | Add/remove, drag reorder, local persistence, keyboard/touch alternatives, RTL, scroll overflow, and supported ribbon layouts |
-| `custom-actions-configuration` | Empty-state sizing, action icons, right-click add/remove, drag-to-pin, saved layout, and left/right ribbon arrangements |
-| `dialog-text-selection` | Text remains selectable and Settings stays responsive on the reported deep-linked History tab |
+| `custom-actions-configuration` | Empty-state sizing, action icons/display modes, action availability, right-click source-menu retention, drag-to-pin, saved layout, and Ribbon group order |
+| `dialog-text-selection` | Text selection is blocked in dialogs as a safety workaround; Settings and Custom Actions remain interactive after selection attempts |
 
 These are focused Chromium checks, not full product, physical-device, or
 cross-browser certification. The Clipboard browser journey currently sends
@@ -63,9 +63,12 @@ left, right, bottom, floating), plus a 390×844 RTL mobile-emulated flow. It ver
 drag reordering, keyboard add, touch reorder/activation, cancel/remove,
 reload persistence, bounded viewport width, unchanged canvas pixels, and
 browser diagnostics. A separate configuration journey verifies compact empty
-state, complete icons, context-menu add/remove, drag-to-pin, both saved
-layouts, and left/right Ribbon orientation. The dialog selection journey
-replays the reported Settings History route in a fresh browser context. These
+state, complete icons, label modes, disabled Crop and enabled no-selection
+Remove Background, context-menu source retention, drag-to-pin, both saved
+layouts, and Ribbon group-order persistence. The dialog selection journey
+replays the reported Settings History route in a fresh browser context and
+also checks Custom Actions. The reported freeze cause is unconfirmed; selection
+must remain blocked until a reproduced fix has a regression journey. These
 checks do not certify physical mobile devices or other browsers.
 
 ## Reports

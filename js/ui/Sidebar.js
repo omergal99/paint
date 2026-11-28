@@ -81,6 +81,7 @@ export class Sidebar {
 		this.historyRedoBtn = document.getElementById('history-redo-btn');
 		this._returnFocusTo = null;
 		this._openHistoryPreferences = null;
+		this._openCustomActionsManager = null;
 		this.clearBtn = document.getElementById('history-clear-btn');
 		this.saveToHistoryBtn = document.getElementById('history-save-current-btn');
 
@@ -559,6 +560,15 @@ export class Sidebar {
 			|| { key: mirrorKey, layout: 'sections', sections: [], visibility: false };
 		this.ribbonMirror = createRibbonMirror({ descriptor: mirrorDescriptor });
 		this.groupSettingsContainer.appendChild(this.ribbonMirror.element);
+		if (mirrorKey === 'custom-actions') {
+			const manageActions = document.createElement('button');
+			manageActions.type = 'button';
+			manageActions.className = 'ribbon-setting-details custom-actions-sidebar-manage';
+			manageActions.dataset.tag = 'sidebar-custom-actions-manage';
+			manageActions.textContent = t('ui.customActionsManageAria');
+			manageActions.addEventListener('click', () => this.openCustomActionsManager());
+			this.groupSettingsContainer.appendChild(manageActions);
+		}
 
 		// Everything that controls the header ribbon lives in one disclosure so
 		// the narrow sidebar stays scannable: "Toolbar view" everywhere, except
@@ -616,6 +626,7 @@ export class Sidebar {
 			if (nextSibling && nextSibling.classList.contains('separator')) {
 				nextSibling.style.display = e.target.checked ? 'block' : 'none';
 			}
+
 			this._saveRibbonButtonState();
 			window.dispatchEvent(new CustomEvent('paint:ribbon-change'));
 		});
@@ -702,6 +713,14 @@ export class Sidebar {
 	// link for Preferences is injected instead of duplicated here.
 	setHistoryDeepLinks({ openPreferences = null } = {}) {
 		this._openHistoryPreferences = openPreferences;
+	}
+
+	setCustomActionsManager(openManager) {
+		this._openCustomActionsManager = typeof openManager === 'function' ? openManager : null;
+	}
+
+	openCustomActionsManager() {
+		this._openCustomActionsManager?.();
 	}
 
 	// Deep link used by the Extras mirror entries: open the History panel on the

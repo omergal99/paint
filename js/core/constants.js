@@ -175,6 +175,57 @@ export const CUSTOM_ACTION_LAYOUTS = Object.freeze({
 	grid: 'grid',
 });
 
+export const CUSTOM_ACTION_DISPLAY_MODES = Object.freeze({
+	labels: 'labels',
+	icons: 'icons',
+});
+
+export const CUSTOM_ACTION_COMMANDS = Object.freeze({
+	resizeCanvas: 'resizeCanvas',
+	crop: 'crop',
+	removeBackground: 'removeBackground',
+	rotate90: 'rotate90',
+	rotate180: 'rotate180',
+	rotate270: 'rotate270',
+	rotateFree: 'rotateFree',
+	flipHorizontal: 'flipHorizontal',
+	flipVertical: 'flipVertical',
+	adjustments: 'adjustments',
+	selectRectangle: 'selectRectangle',
+	selectLasso: 'selectLasso',
+});
+
+export const RIBBON_GROUP_KEYS = Object.freeze([
+	'file',
+	'clipboard',
+	'image',
+	'tools',
+	'shapes',
+	'colors',
+	'history',
+	'custom-actions',
+	'extras',
+]);
+
+export const DEFAULT_RIBBON_GROUP_ORDER = Object.freeze([
+	'file',
+	'clipboard',
+	'image',
+	'tools',
+	'shapes',
+	'colors',
+	'history',
+	'extras',
+	'custom-actions',
+]);
+
+export const isValidRibbonGroupOrder = (value) => (
+	Array.isArray(value)
+	&& value.length === RIBBON_GROUP_KEYS.length
+	&& value.every((key) => RIBBON_GROUP_KEYS.includes(key))
+	&& new Set(value).size === value.length
+);
+
 // Split right-click gesture: a right press becomes a tool stroke only after
 // the pointer moves this many pixels, so a clean right-click can open the
 // canvas context menu while right-drag painting keeps working. Shared by
@@ -242,6 +293,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	favoriteShapes: [],
 	customActions: [],
 	customActionsLayout: CUSTOM_ACTION_LAYOUTS.grid,
+	customActionsDisplay: CUSTOM_ACTION_DISPLAY_MODES.labels,
+	ribbonGroupOrder: DEFAULT_RIBBON_GROUP_ORDER,
 	showRotateInSelection: true,
 	shortcuts: DEFAULT_SHORTCUT_BINDINGS,
 	adjustParams: {},

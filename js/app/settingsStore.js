@@ -6,8 +6,10 @@
 import { createSettingsStore } from '../settings/SettingsStore.js';
 import {
   DEFAULT_SETTINGS,
+  CUSTOM_ACTION_DISPLAY_MODES,
   CUSTOM_ACTION_LAYOUTS,
   HISTORY_LIMIT_OPTIONS,
+  isValidRibbonGroupOrder,
   isValidStatusFlashDuration,
   STORAGE_KEYS,
 } from '../core/constants.js';
@@ -47,6 +49,8 @@ const SETTINGS_VALIDATORS = Object.freeze({
   favoriteShapes: (value) => Array.isArray(value) && value.every((item) => typeof item === 'string' && item),
   customActions: isValidCustomActionList,
   customActionsLayout: (value) => Object.values(CUSTOM_ACTION_LAYOUTS).includes(value),
+  customActionsDisplay: (value) => Object.values(CUSTOM_ACTION_DISPLAY_MODES).includes(value),
+  ribbonGroupOrder: isValidRibbonGroupOrder,
   adjustParams: isAdjustmentParams,
 });
 

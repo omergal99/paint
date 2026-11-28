@@ -33,8 +33,10 @@ export const createPaintAdapter = async ({ browser, baseUrl } = {}) => {
     try {
       await browser.navigate(baseUrl);
       await browser.waitForApplication(
-        'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0',
+        'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0'
+          + ' && document.querySelector("#ribbon")?.classList.contains("ribbon-loading") === false',
       );
+      await browser.evaluate('new Promise((resolve) => requestAnimationFrame(() => resolve(true)))');
     } finally {
       await browser.removeScriptOnNewDocument(sessionResetScript.identifier);
     }

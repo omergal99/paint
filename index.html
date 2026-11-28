@@ -1061,13 +1061,15 @@
 							</svg>
 							<span>Redo</span></button>
 					</div>
-					<button class="rbtn small history-panel-button" id="btn-history-panel" data-tag="btn-history-panel"
-						title="Global History">
-						<svg class="icon size4" viewBox="0 0 20 20">
-							<path d="M10 2a8 8 0 1 0 8 8" fill="none" stroke-linecap="round" />
-							<path d="M10 5v5l3 3" fill="none" stroke-linecap="round" />
-						</svg>
-						<span>History</span></button>
+					<div class="history-ribbon-row" data-ribbon-drag-anchor>
+						<button class="rbtn small history-panel-button" id="btn-history-panel" data-tag="btn-history-panel"
+							title="Global History">
+							<svg class="icon size4" viewBox="0 0 20 20">
+								<path d="M10 2a8 8 0 1 0 8 8" fill="none" stroke-linecap="round" />
+								<path d="M10 5v5l3 3" fill="none" stroke-linecap="round" />
+							</svg>
+							<span>History</span></button>
+					</div>
 				</div>
 			</section>
 
@@ -1077,18 +1079,20 @@
 				<div class="rbtn-row custom-actions-ribbon-row">
 					<ul id="custom-actions-toolbar" class="custom-actions-toolbar"
 						aria-label="Custom actions" data-i18n-attr="aria-label:ribbon.groups.customActions"></ul>
-					<button type="button" class="rbtn custom-actions-manage" id="custom-actions-manage"
+				</div>
+				<div class="ribbon-group-title">
+					<button type="button" class="custom-actions-manage" id="custom-actions-manage"
 						data-tag="custom-actions-manage" aria-label="Manage custom actions"
 						data-i18n-attr="aria-label:ui.customActionsManageAria">
-						<svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
-							<path d="M8.2 2.4h3.6l.5 2a6.1 6.1 0 0 1 1.4.8l1.9-.8 1.8 3.1-1.5 1.4c.1.5.2 1 .2 1.5s-.1 1-.2 1.5l1.5 1.4-1.8 3.1-1.9-.8a6.1 6.1 0 0 1-1.4.8l-.5 2H8.2l-.5-2a6.1 6.1 0 0 1-1.4-.8l-1.9.8-1.8-3.1 1.5-1.4a6.1 6.1 0 0 1-.2-1.5c0-.5.1-1 .2-1.5L2.6 7.5l1.8-3.1 1.9.8a6.1 6.1 0 0 1 1.4-.8l.5-2Z"
-								fill="none" stroke="currentColor" stroke-linejoin="round" />
-							<circle cx="10" cy="10.4" r="2.1" fill="none" />
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+							<rect x="3" y="3" width="3.5" height="3.5" rx=".5" fill="none" stroke="currentColor" />
+							<rect x="3" y="8.25" width="3.5" height="3.5" rx=".5" fill="none" stroke="currentColor" />
+							<rect x="3" y="13.5" width="3.5" height="3.5" rx=".5" fill="none" stroke="currentColor" />
+							<path d="M9 4.75h8M9 10h8M9 15.25h8" fill="none" stroke="currentColor" stroke-linecap="round" />
 						</svg>
-						<span data-i18n="ui.customActionsManage">Manage</span>
 					</button>
+					<span data-i18n="ui.custom">Custom</span>
 				</div>
-				<div class="ribbon-group-title" data-i18n="ribbon.groups.customActions">Custom actions</div>
 			</section>
 
 			<div class="separator separator-after-custom-actions"></div>
@@ -1096,14 +1100,6 @@
 			<!-- AI & Settings -->
 			<section class="ribbon-group ribbon-group-extras" data-ribbon-key="extras">
 				<div class="rbtn-row">
-					<!-- AI Chat is opt-in; keep the first paint aligned with DEFAULT_SETTINGS. -->
-					<button class="rbtn" id="btn-ai-chat" data-tag="btn-ai-chat" title="AI Chat" style="display: none;">
-						<svg class="icon size4" viewBox="0 0 20 20">
-							<path d="M2 10a8 8 0 1 1 16 0c0 4.418-4 8-8 8H4l1.5-3A8 8 0 0 1 2 10z" fill="none" />
-							<circle cx="7" cy="9" r="1" fill="currentColor" />
-							<circle cx="13" cy="9" r="1" fill="currentColor" />
-						</svg>
-						<span>AI Chat</span></button>
 					<button class="rbtn" id="btn-settings" data-tag="btn-settings" title="Settings">
 						<svg class="icon size4" viewBox="0 0 20 20">
 							<path
@@ -1112,6 +1108,14 @@
 							<circle cx="10" cy="10.4" r="2.1" fill="none" />
 						</svg>
 						<span>Settings</span></button>
+					<!-- AI Chat is opt-in; keep the first paint aligned with DEFAULT_SETTINGS. -->
+					<button class="rbtn" id="btn-ai-chat" data-tag="btn-ai-chat" title="AI Chat" style="display: none;">
+						<svg class="icon size4" viewBox="0 0 20 20">
+							<path d="M2 10a8 8 0 1 1 16 0c0 4.418-4 8-8 8H4l1.5-3A8 8 0 0 1 2 10z" fill="none" />
+							<circle cx="7" cy="9" r="1" fill="currentColor" />
+							<circle cx="13" cy="9" r="1" fill="currentColor" />
+						</svg>
+						<span>AI Chat</span></button>
 				</div>
 				<div class="ribbon-group-title">Extras</div>
 			</section>
@@ -2003,17 +2007,32 @@
 			<p class="custom-actions-instructions" data-i18n="ui.customActionsInstructions">
 				Right-click or drag ribbon actions here. Drag to reorder, or use the move controls.
 			</p>
-			<fieldset class="custom-actions-layout">
-				<legend data-i18n="ui.customActionsLayout">Actions per line</legend>
-				<label>
-					<input type="radio" name="custom-actions-layout" value="single" />
-					<span data-i18n="ui.customActionsLayoutSingle">One per line</span>
-				</label>
-				<label>
-					<input type="radio" name="custom-actions-layout" value="grid" />
-					<span data-i18n="ui.customActionsLayoutGrid">Two per line</span>
-				</label>
-			</fieldset>
+			<div class="custom-actions-preferences">
+				<div class="settings-field choice-field">
+					<label for="custom-actions-layout" data-i18n="ui.customActionsLayout">Actions per line</label>
+					<select id="custom-actions-layout">
+						<option value="single" data-choice-preview="single" data-i18n="ui.customActionsLayoutSingle">One per line</option>
+						<option value="grid" data-choice-preview="grid" data-i18n="ui.customActionsLayoutGrid">Two per line</option>
+					</select>
+					<div class="choice-summary custom-actions-layout-choice" data-select-id="custom-actions-layout">
+						<span class="choice-summary-label" data-choice-summary-label>
+							<span data-i18n="ui.selected">Selected:</span> <strong data-selected-label></strong>
+						</span>
+					</div>
+				</div>
+				<div class="settings-field choice-field">
+					<label for="custom-actions-display" data-i18n="ui.customActionsDisplay">Action labels</label>
+					<select id="custom-actions-display">
+						<option value="labels" data-i18n="ui.customActionsDisplayLabels">Icons and labels</option>
+						<option value="icons" data-i18n="ui.customActionsDisplayIcons">Icons only</option>
+					</select>
+					<div class="choice-summary custom-actions-display-choice" data-select-id="custom-actions-display">
+						<span class="choice-summary-label" data-choice-summary-label>
+							<span data-i18n="ui.selected">Selected:</span> <strong data-selected-label></strong>
+						</span>
+					</div>
+				</div>
+			</div>
 			<div class="custom-actions-columns">
 				<section class="custom-actions-section" aria-labelledby="custom-actions-available-heading">
 					<h3 id="custom-actions-available-heading" data-i18n="ui.customActionsAvailable">Available actions</h3>
@@ -2226,7 +2245,7 @@
 		</div>
 	</div>
 	<div class="action-menu custom-actions-context-menu" id="custom-actions-context-menu" hidden>
-		<div class="action-menu-items" role="menu" aria-label="Custom actions"
+		<div class="action-menu-items menu-stay-open" role="menu" aria-label="Custom actions"
 			data-i18n-attr="aria-label:ribbon.groups.customActions">
 			<button type="button" id="custom-actions-context-toggle" role="menuitem">
 				<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
@@ -2236,6 +2255,14 @@
 						stroke-width="1.5" stroke-linecap="round" />
 				</svg>
 				<span id="custom-actions-context-label"></span>
+			</button>
+			<button type="button" id="custom-actions-context-manage" role="menuitem"
+				aria-label="Manage custom actions" data-i18n-attr="aria-label:ui.customActionsManageAria">
+				<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+					<path d="M8.2 2.5h3.6l.5 2a6 6 0 0 1 1.3.8l1.9-.7 1.8 3.1-1.5 1.4a6 6 0 0 1 0 1.7l1.5 1.4-1.8 3.1-1.9-.7a6 6 0 0 1-1.3.8l-.5 2H8.2l-.5-2a6 6 0 0 1-1.3-.8l-1.9.7-1.8-3.1 1.5-1.4a6 6 0 0 1 0-1.7L2.7 7.7l1.8-3.1 1.9.7a6 6 0 0 1 1.3-.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+					<circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3" />
+				</svg>
+				<span data-i18n="ui.customActionsManageAria">Manage custom actions</span>
 			</button>
 		</div>
 	</div>

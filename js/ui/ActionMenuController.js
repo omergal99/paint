@@ -167,11 +167,12 @@ export const createActionMenuController = ({ root = document } = {}) => {
   const openMenuAt = (menu, point = {}) => {
     const menuItems = menu?.querySelector('.action-menu-items');
     if (!menu || !menuItems) return false;
+    const { keepOpen = [], ...position } = point;
     closePersistentDropdowns();
-    closeAll([menu]);
+    closeAll([menu, ...keepOpen]);
     menu.hidden = false;
     menu.classList.add('open');
-    positionMenu(menu, menuItems, { ...point, placement: 'context' });
+    positionMenu(menu, menuItems, { ...position, placement: 'context' });
     return true;
   };
 

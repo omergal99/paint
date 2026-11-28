@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paint-shell-v1-9-1-083d9438';
+const CACHE_NAME = 'paint-shell-v1-9-1-1c98e863';
 const CACHE_PREFIX = 'paint-shell-';
 const SHELL = [
   './index.html',
@@ -151,6 +151,9 @@ const SHELL = [
   './js/app/customActionCatalog.js',
   './js/ui/CustomActionsController.js',
   './js/ui/CustomActionsSourceController.js',
+  './js/app/ribbonGroupOrder.js',
+  './js/ui/ActionTransferController.js',
+  './js/ui/RibbonGroupDragController.js',
   './css/assets/icon.svg',
   './css/assets/icon-192.png',
   './css/assets/icon-512.png',

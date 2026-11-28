@@ -557,9 +557,11 @@ test('main.js stays a composition root as feature sections move into js/app/', (
   assert.match(aboutPanel, /const destroy = \(\) => \{/);
   assert.match(aboutPanel, /return Object\.freeze\(\{ updateAboutStats, renderReleaseNotes, destroy \}\);/);
   const ribbonSettings = read('js/app/ribbonSettings.js');
-  assert.match(main, /const \{ syncRibbonSettingsControls \} = initRibbonSettings\(\{\s*sidebar,\s*saveSettings,?\s*\}\);/);
+  assert.match(main, /const ribbonSettingsController = initRibbonSettings\(\{\s*sidebar,\s*saveSettings,?\s*\}\);/);
+  assert.match(main, /ribbonGroupOrder: readRibbonGroupOrder\(\)/);
   assert.match(ribbonSettings, /import \{ t \} from '\.\.\/i18n\/messages\.js';/);
-  assert.match(ribbonSettings, /const RIBBON_GROUP_ORDER = Object\.freeze\(\[/);
+  assert.match(ribbonSettings, /readRibbonGroupOrder\(\)/);
+  assert.match(ribbonSettings, /data-ribbon-order-control/);
   assert.doesNotMatch(main, /const RIBBON_GROUP_ORDER/);
   assert.match(settingsRegistry, /registry\.registerResetHandler\(\(\) => colorPalette\.resetToDefaults\(\)\);/);
   assert.match(settingsRegistry, /registry\.registerStorageKey\(STORAGE_KEYS\.settingsTab\);/);
