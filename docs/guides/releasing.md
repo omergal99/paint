@@ -33,6 +33,10 @@ their main command; do not edit `CACHE_NAME` by hand. The convention is:
 | `js/version.js` | `APP_VERSION = '1.9.1'` |
 | `sw.js` | `CACHE_NAME = 'paint-shell-v1-9-1-<shell-hash>'` |
 
+Keep the newest entry in `js/releaseNotes.js` aligned with `APP_VERSION`.
+Release-note highlights are authored in English there and deliberately are not
+duplicated in the UI translation catalogs.
+
 The hash changes whenever a precached source changes. A hand-written cache name
 is unsupported; use the lifecycle hooks or `npm run sw:sync` for a standalone
 development sync.

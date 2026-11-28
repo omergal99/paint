@@ -33,6 +33,10 @@ const controlPoint = (selector) => browser.waitForFunction(`(() => {
 })()`);
 
 const clickControl = async (selector) => browser.mouseClick(await controlPoint(selector));
+const hoverControl = async (selector) => {
+	const { x, y } = await controlPoint(selector);
+	await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+};
 
 const openManager = async () => {
 	await clickControl('#custom-actions-manage');
@@ -166,6 +170,20 @@ browserTest({
 		assert.match(emptyState.historyDragLabel, /History/i);
 		assert.equal(emptyState.panDesktopDisplay, 'none');
 		assert.equal(emptyState.panMenuItem, true);
+		assert.equal(await session.evaluate(
+			'document.querySelectorAll("#image-adjustment-actions button").length',
+		), 10);
+		assert.deepEqual(await session.evaluate(`(() => {
+			const group = document.querySelector('.selection-mode-group');
+			return {
+				role: group?.getAttribute('role'),
+				items: [...group.querySelectorAll('[role="menuitemradio"]')]
+					.map((button) => ({ label: button.textContent.trim(), checked: button.getAttribute('aria-checked') })),
+			};
+		})()`), {
+			role: 'group',
+			items: [{ label: 'Rectangle', checked: 'true' }, { label: 'Free', checked: 'false' }],
+		});
 
 		await openManager();
 		const available = await session.evaluate(`(() => {
@@ -246,6 +264,9 @@ browserTest({
 		await session.waitForFunction(
 			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true',
 		);
+		assert.equal(await session.evaluate(
+			'document.querySelector("#btn-new")?.getAttribute("data-custom-action-context-active")',
+		), 'true');
 		assert.match(
 			await session.evaluate('document.querySelector("#custom-actions-context-label").textContent'),
 			/Add.*New|New.*Add/i,
@@ -265,6 +286,9 @@ browserTest({
 		await session.waitForFunction(
 			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === false',
 		);
+		assert.equal(await session.evaluate(
+			'document.querySelector("#btn-new")?.hasAttribute("data-custom-action-context-active")',
+		), false);
 		assert.equal(await session.evaluate('document.activeElement?.id'), 'btn-new');
 		assert.equal(await session.evaluate(
 			'document.querySelector("#custom-actions-toolbar [data-custom-action-id=\\"newFile\\"]") === null',
@@ -394,10 +418,27 @@ browserTest({
 		await clickControl('#btn-settings');
 		await session.waitForFunction('document.querySelector("#settings-dialog")?.open === true');
 		await clickControl('[data-settings-tab="ribbon"]');
+		assert.equal(await session.evaluate('document.querySelector("#ribbon-position-label")?.textContent'), 'Position');
 
 		for (const position of ['top', 'left', 'right', 'bottom']) {
 			await checkRibbonLayout(position, 'grid');
 		}
+		await clickControl('#ribbon-settings-list [data-tag="ribbon-group-tab-custom-actions"]');
+		await session.waitForFunction(
+			'getComputedStyle(document.querySelector("#right-sidebar")).display === "flex"',
+		);
+		assert.equal(await session.evaluate(
+			'document.querySelector("#custom-actions-dialog")?.open === true',
+		), false);
+		await clickControl('#settings-close');
+		await session.waitForFunction('document.querySelector("#settings-dialog")?.open === false');
+		await clickControl('#sidebar-close');
+		await session.waitForFunction(
+			'getComputedStyle(document.querySelector("#right-sidebar")).display === "none"',
+		);
+		await clickControl('#btn-settings');
+		await session.waitForFunction('document.querySelector("#settings-dialog")?.open === true');
+		await clickControl('[data-settings-tab="ribbon"]');
 		await clickControl('#ribbon-settings-list [data-tag="ribbon-group-manage-custom-actions"]');
 		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === true');
 		await clickControl('#custom-actions-cancel');
@@ -431,10 +472,13 @@ browserTest({
 
 		await clickControl('#settings-close');
 		await session.waitForFunction('document.querySelector("#settings-dialog")?.open === false');
+		await session.waitForFunction(
+			'getComputedStyle(document.querySelector("#right-sidebar")).display === "none"',
+		);
 
 		await clickControl('#ribbon .ribbon-group-custom-actions .ribbon-group-title [data-i18n="ui.custom"]');
 		await session.waitForFunction(
-			'document.querySelector("#right-sidebar")?.style.display === "flex"'
+			'getComputedStyle(document.querySelector("#right-sidebar")).display === "flex"'
 				+ ' && document.querySelector("[data-tag=\\"sidebar-custom-actions-manage\\"]") !== null',
 		);
 		await clickControl('[data-tag="sidebar-custom-actions-manage"]');
@@ -496,5 +540,45 @@ browserTest({
 			await session.evaluate('document.querySelector("#custom-actions-toolbar").dataset.layout'),
 			'single',
 		);
+	});
+
+	await step('Choose a selection mode and open an individual quick adjustment', async () => {
+		await clickControl('#btn-image-more');
+		await session.waitForFunction(
+			'document.querySelector("#btn-image-more")?.closest(".action-menu")?.classList.contains("open") === true',
+		);
+		await hoverControl('[data-tag="image-selection-trigger"]');
+		const selectionLayout = await session.evaluate(`(() => {
+			const rectangle = document.querySelector('#btn-select-rectangle').getBoundingClientRect();
+			const free = document.querySelector('#btn-select-lasso').getBoundingClientRect();
+			return {
+				sameRow: Math.abs(rectangle.top - free.top) < 2,
+				groupWidth: document.querySelector('.selection-mode-group').getBoundingClientRect().width,
+				left: rectangle.left,
+				right: free.right,
+			};
+		})()`);
+		assert.equal(selectionLayout.sameRow, true);
+		assert.ok(selectionLayout.groupWidth > 0);
+		assert.ok(selectionLayout.right > selectionLayout.left);
+		await clickControl('#btn-select-lasso');
+		await session.waitForFunction(
+			'document.querySelector("#btn-select-lasso")?.getAttribute("aria-checked") === "true"',
+		);
+
+		await clickControl('#btn-image-more');
+		await hoverControl('[data-tag="image-selection-trigger"]');
+		await clickControl('#btn-select-rectangle');
+		await session.waitForFunction(
+			'document.querySelector("#btn-select-rectangle")?.getAttribute("aria-checked") === "true"',
+		);
+
+		await clickControl('#btn-image-more');
+		await hoverControl('[data-tag="image-quick-adjustments-trigger"]');
+		await clickControl('[data-tag="ribbon-image-open-adjustment-brightness"]');
+		await session.waitForFunction('document.querySelector("#adjustments-dialog")?.open === true');
+		assert.equal(await session.evaluate('document.querySelector("#adjustment-select")?.value'), 'brightness');
+		await clickControl('#adjustment-cancel');
+		await session.waitForFunction('document.querySelector("#adjustments-dialog")?.open === false');
 	});
 });

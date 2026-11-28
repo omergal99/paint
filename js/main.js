@@ -120,6 +120,7 @@ import { createActionMenuController } from "./ui/ActionMenuController.js";
 import { createFontFamilyPicker } from "./ui/FontFamilyPicker.js";
 import { createBrushCursorOverlay } from "./ui/BrushCursorOverlay.js";
 import { initializeDialogIndicators } from "./ui/DialogIndicator.js";
+import { mountAdjustmentEntries } from "./ui/AdjustmentEntries.js";
 import { createBrushState } from "./tools/BrushState.js";
 import { createPersistentDropdown } from "./ui/PersistentDropdown.js";
 import {
@@ -192,6 +193,10 @@ const ensureDataTags = (root = document) => {
 };
 ensureDataTags();
 initializeDialogIndicators();
+mountAdjustmentEntries(document.getElementById("image-adjustment-actions"), {
+  buttonClass: "action-menu-item",
+  tagNamespace: "ribbon-image",
+});
 const dataTagObserver = globalThis.MutationObserver
   ? new MutationObserver((records) => {
       records

@@ -231,6 +231,9 @@ browserTest({
   });
   await step('Use keyboard and touch controls in a narrow RTL layout with scrollable overflow', async () => {
     await session.setViewport({ width: 390, height: 844, mobile: true, deviceScaleFactor: 1 });
+    await session.waitForFunction(
+      'window.innerWidth === 390 && window.matchMedia("(max-width: 768px)").matches',
+    );
     assert.equal(await session.evaluate('document.documentElement.dir'), 'rtl');
     const panControl = await session.evaluate(`(() => {
       const button = document.querySelector('#tool-pan');
@@ -320,6 +323,9 @@ browserTest({
     );
     assert.ok(await session.evaluate('Boolean(document.querySelector(".ribbon") && !document.querySelector(".ribbon").hidden)'));
     await session.setViewport({ width: 320, height: 844, mobile: true, deviceScaleFactor: 1 });
+    await session.waitForFunction(
+      'window.innerWidth === 320 && window.matchMedia("(max-width: 768px)").matches',
+    );
     assert.equal(await session.evaluate(
       'getComputedStyle(document.querySelector("#canvas-viewport")).paddingInlineStart',
     ), '0px');

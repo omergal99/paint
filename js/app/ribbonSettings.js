@@ -105,13 +105,15 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
         return button;
       };
       orderControls.append(createOrderButton('up'), createOrderButton('down'));
-      const details = document.createElement('button');
-      details.type = 'button';
-      details.className = 'ribbon-setting-details';
-      details.dataset.tag = `ribbon-group-details-${groupKey}`;
-      details.textContent = t('ui.details');
-      appendDialogIndicator(details);
-      details.addEventListener('click', () => sidebar.openGroupSettings(groupSection));
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'ribbon-setting-details';
+      tab.dataset.tag = `ribbon-group-tab-${groupKey}`;
+      tab.textContent = t('ui.tab');
+      tab.title = t('ui.openGroupSettingsTab', { group: titleText });
+      tab.setAttribute('aria-label', tab.title);
+      appendDialogIndicator(tab);
+      tab.addEventListener('click', () => sidebar.openGroupSettings(groupSection));
       if (groupKey === 'custom-actions') {
         const manage = document.createElement('button');
         manage.type = 'button';
@@ -120,9 +122,9 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
         manage.textContent = t('ui.customActionsManage');
         manage.setAttribute('aria-label', t('ui.customActionsManageAria'));
         manage.addEventListener('click', () => sidebar.openCustomActionsManager());
-        row.append(label, orderControls, manage, details);
+        row.append(label, orderControls, manage, tab);
       } else {
-        row.append(label, orderControls, details);
+        row.append(label, orderControls, tab);
       }
       container.appendChild(row);
     });

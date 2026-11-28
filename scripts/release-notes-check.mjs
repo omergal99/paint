@@ -2,15 +2,14 @@
 //
 // Bumping package.json is easy and writing the notes is not, so without this
 // check a release can silently ship with yesterday's highlights (or a dangling
-// "unreleased" placeholder). Every highlight key must also resolve to real text
-// in the English catalog, so a renamed key cannot pass unnoticed either.
+// "unreleased" placeholder). Highlights are plain English strings so the
+// release-notes copy stays independent from the localized UI catalogs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { APP_VERSION } from '../js/version.js';
 import { RELEASE_NOTES } from '../js/releaseNotes.js';
-import { EN_MESSAGES, getMessageTemplate, listMessageKeys } from '../js/i18n/messages.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -25,17 +24,12 @@ if (!newest) {
   if (/unreleased/i.test(newest.version)) {
     errors.push('Newest release note is still an unreleased placeholder.');
   }
-  if (!Array.isArray(newest.highlightKeys) || newest.highlightKeys.length === 0) {
+  if (!Array.isArray(newest.highlights) || newest.highlights.length === 0) {
     errors.push('Newest release note has no highlights.');
   }
-  const known = new Set(listMessageKeys(EN_MESSAGES));
-  for (const key of newest.highlightKeys || []) {
-    if (!known.has(key)) {
-      errors.push(`Release note highlight has no English text: ${key}`);
-      continue;
-    }
-    if (!String(getMessageTemplate(EN_MESSAGES, key) || '').trim()) {
-      errors.push(`Release note highlight is empty: ${key}`);
+  for (const highlight of newest.highlights || []) {
+    if (typeof highlight !== 'string' || !highlight.trim()) {
+      errors.push('Release note highlight must be a non-empty English string.');
     }
   }
 }
@@ -71,11 +65,12 @@ for (let i = 1; i < RELEASE_NOTES.length; i += 1) {
 }
 
 // Every highlight key referenced by any entry must still resolve, so a renamed
-// key cannot blank out past releases either.
-const knownKeys = new Set(listMessageKeys(EN_MESSAGES));
+// the English-only copy cannot blank out past releases either.
 for (const entry of RELEASE_NOTES) {
-  for (const key of entry.highlightKeys || []) {
-    if (!knownKeys.has(key)) errors.push(`${entry.version}: highlight has no English text: ${key}`);
+  for (const highlight of entry.highlights || []) {
+    if (typeof highlight !== 'string' || !highlight.trim()) {
+      errors.push(`${entry.version}: release note highlight must be a non-empty English string.`);
+    }
   }
 }
 
@@ -84,7 +79,7 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log(`Release notes check: PASS (${APP_VERSION}, ${newest?.highlightKeys?.length || 0} highlights)`);
+console.log(`Release notes check: PASS (${APP_VERSION}, ${newest?.highlights?.length || 0} English highlights)`);
 
 // Keep the file's own version in sync for the docs tooling that reads it.
 const packageVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;

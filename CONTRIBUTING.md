@@ -84,6 +84,27 @@ maintainer judgment or CI:
    CI and a human maintainer decide whether it is ready; do not grant an agent
    merge or deployment authority by default.
 
+Use these bounded work roles when the change needs them; one assistant may
+perform more than one role, but implementation and independent review must not
+be treated as the same evidence:
+
+| Phase / role | Expected output | Human checkpoint |
+|---|---|---|
+| Triage agent | Reproduction, affected scope, acceptance criteria, and issue readiness | Product owner accepts scope and priority |
+| Architect agent | Small design proposal covering module boundaries, data/storage impact, risks, and verification | Tech lead approves consequential design or migration choices |
+| Coding agent | Focused patch plus targeted tests and documentation | Engineer owns the diff and preserves user data |
+| QA agent | Deterministic test results and relevant browser, keyboard, RTL, and responsive evidence | Product owner/QA confirms the observed behavior |
+| Review agent | Independent findings against the diff and stated acceptance criteria | Tech lead resolves findings before merge |
+| Release agent | Version, English release notes, release checks, and deployment readiness evidence | Maintainer approves and merges; the existing Pages workflow deploys from `main` |
+| SRE / on-call role | Post-deploy smoke check, issue triage, and rollback recommendation from available evidence | On-call human decides and performs operational changes |
+
+These are workflow responsibilities, not configured privileged bots. The
+repository has CI and a Pages deployment workflow, but branch protection,
+required human approvals, and deployment-environment gates are GitHub settings
+that must be verified by a maintainer. Paint has no first-party production
+telemetry; operate from CI/deployment results and user-reported evidence rather
+than assuming monitoring data exists.
+
 ## Optional references for review
 
 These are references, not additional project requirements. Review the

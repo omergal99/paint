@@ -112,9 +112,9 @@ export const initAboutPanel = () => {
         head.appendChild(date);
       }
       const list = document.createElement('ul');
-      for (const key of note.highlightKeys) {
+      for (const highlight of note.highlights) {
         const li = document.createElement('li');
-        li.textContent = t(key);
+        li.textContent = highlight;
         list.appendChild(li);
       }
       card.append(head, list);

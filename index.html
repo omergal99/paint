@@ -328,6 +328,7 @@
 								<div class="action-menu action-submenu">
 									<button class="action-menu-trigger action-submenu-trigger" type="button" role="menuitem"
 										aria-haspopup="menu" aria-expanded="false" aria-label="Selection"
+										data-tag="image-selection-trigger"
 										data-i18n-attr="aria-label:ui.selectionMenu">
 										<span class="submenu-label"><svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
 												<rect x="3" y="3" width="14" height="14" fill="none" stroke="currentColor"
@@ -337,16 +338,19 @@
 									</button>
 									<div class="action-menu-items action-submenu-items" role="menu"
 										data-i18n-attr="aria-label:ui.selectionMenu">
-										<button type="button" id="btn-select-rectangle" role="menuitemradio" aria-checked="true"
-											data-selection-mode="rect"><svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
-												<rect x="3" y="3" width="14" height="14" rx="1" fill="none" stroke="currentColor"
-													stroke-dasharray="2.5 2" />
-											</svg><span data-i18n="ui.selectRectangle">Rectangular Selection</span></button>
-										<button type="button" id="btn-select-lasso" role="menuitemradio" aria-checked="false"
-											data-selection-mode="lasso"><svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
-												<path d="M4 10c0-4 3-7 7-7s6 2 6 6-3 8-7 8c-3 0-5-2-5-4 0-1 1-2 2-2" fill="none"
-													stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
-											</svg><span data-i18n="ui.selectLasso">Free-form Selection</span></button>
+										<div class="selection-mode-group" role="group" aria-label="Selection mode"
+											data-i18n-attr="aria-label:ui.selectionMode">
+											<button type="button" id="btn-select-rectangle" role="menuitemradio" aria-checked="true"
+												data-selection-mode="rect"><svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
+													<rect x="3" y="3" width="14" height="14" rx="1" fill="none" stroke="currentColor"
+														stroke-dasharray="2.5 2" />
+												</svg><span data-i18n="ui.selectionRectangle">Rectangle</span></button>
+											<button type="button" id="btn-select-lasso" role="menuitemradio" aria-checked="false"
+												data-selection-mode="lasso"><svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
+													<path d="M4 10c0-4 3-7 7-7s6 2 6 6-3 8-7 8c-3 0-5-2-5-4 0-1 1-2 2-2" fill="none"
+														stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
+												</svg><span data-i18n="ui.selectionFree">Free</span></button>
+										</div>
 										<div class="menu-checkbox">
 											<input type="checkbox" id="selection-keep-aspect-toggle" checked>
 											<svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
@@ -355,12 +359,12 @@
 											</svg>
 											<label for="selection-keep-aspect-toggle" data-i18n="ui.keepAspect">Maintain aspect ratio</label>
 										</div>
-										<div class="menu-checkbox" title="Auto-scroll at viewport edges during selection drag">
+										<div class="menu-checkbox" data-i18n-attr="title:ui.autoScrollHint">
 											<input type="checkbox" id="selection-auto-scroll" />
 											<label for="selection-auto-scroll" data-i18n="ui.autoScroll">Auto-scroll at edges</label>
 										</div>
-										<span class="menu-option-note" id="selection-auto-scroll-note" data-i18n="ui.autoScrollHint">When
-											dragging a selection, scroll the viewport if the pointer reaches an edge.</span>
+										<span class="menu-option-note" id="selection-auto-scroll-note"
+											data-i18n="ui.autoScrollShort">Scroll while dragging near an edge.</span>
 										<button type="button" id="btn-select-all" role="menuitem" title="Select All" data-action="selectAll"
 											data-i18n-attr="title:ui.selectAll">
 											<svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
@@ -487,6 +491,21 @@
 									</svg>
 									<span data-i18n="ribbon.image.resize">Resize</span>
 								</button>
+								<div class="action-menu action-submenu">
+									<button class="action-menu-trigger action-submenu-trigger" type="button" role="menuitem"
+										aria-haspopup="menu" aria-expanded="false" data-tag="image-quick-adjustments-trigger"
+										data-i18n-attr="aria-label:ui.quickAdjustments">
+										<span class="submenu-label"><svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
+												<path d="M3 5h14M3 10h14M3 15h14" fill="none" stroke="currentColor" stroke-linecap="round" />
+												<circle cx="7" cy="5" r="1.6" fill="var(--w10-ribbon-bg)" stroke="currentColor" />
+												<circle cx="12" cy="10" r="1.6" fill="var(--w10-ribbon-bg)" stroke="currentColor" />
+												<circle cx="8" cy="15" r="1.6" fill="var(--w10-ribbon-bg)" stroke="currentColor" />
+											</svg><span data-i18n="ui.quickAdjustments">Quick adjustments</span></span><span
+											class="submenu-arrow" aria-hidden="true">›</span>
+									</button>
+									<div id="image-adjustment-actions" class="action-menu-items action-submenu-items" role="menu"
+										data-i18n-attr="aria-label:ui.quickAdjustments"></div>
+								</div>
 								<button class="action-menu-item" type="button" id="btn-adjustments" data-tag="btn-adjustments"
 									role="menuitem" data-i18n-attr="title:ui.adjustments" title="Adjustments">
 									<svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
@@ -628,12 +647,12 @@
 									</div>
 									<span class="menu-option-note" id="text-select-after-draw-note">Focus targets are safe; editing
 										existing text remains deferred.</span>
-									<div class="menu-checkbox" title="Auto-scroll at viewport edges during selection drag">
+									<div class="menu-checkbox" data-i18n-attr="title:ui.autoScrollHint">
 										<input type="checkbox" id="text-auto-scroll" /> <label for="text-auto-scroll"
 											data-i18n="ui.autoScroll">Auto-scroll at edges</label>
 									</div>
-									<span class="menu-option-note" id="text-auto-scroll-note" data-i18n="ui.autoScrollHint">When dragging
-										a selection, scroll the viewport if the pointer reaches an edge.</span>
+									<span class="menu-option-note" id="text-auto-scroll-note"
+										data-i18n="ui.autoScrollShort">Scroll while dragging near an edge.</span>
 									<div class="text-style-picker" aria-label="Text styles">
 										<div class="text-style-picker-heading">
 											<span>Text style</span>
@@ -1723,7 +1742,7 @@
 						data-tag="setting-show-ribbon" checked /> <label for="setting-show-ribbon"
 						data-tag="setting-show-ribbon-label" data-i18n="ui.showRibbon">Show ribbon</label></div>
 				<div class="settings-field ribbon-position-row">
-					<span id="ribbon-position-label" data-i18n="ui.ribbonPosition">Ribbon position</span>
+					<span id="ribbon-position-label" data-i18n="ui.position">Position</span>
 					<div class="ribbon-position-options" role="radiogroup" aria-labelledby="ribbon-position-label">
 						<button type="button" data-ribbon-position="top" role="radio" data-i18n="ui.top">Top</button>
 						<button type="button" data-ribbon-position="left" role="radio" data-i18n="ui.left">Left</button>

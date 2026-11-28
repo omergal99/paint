@@ -5,7 +5,6 @@ import path from 'node:path';
 import test from 'node:test';
 import { APP_VERSION } from '../../../js/version.js';
 import { RELEASE_NOTES } from '../../../js/releaseNotes.js';
-import { EN_MESSAGES, getMessageTemplate } from '../../../js/i18n/messages.js';
 
 const root = path.resolve(import.meta.dirname, '../../../');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -326,7 +325,7 @@ test('the release gate fails when the shipped version has no release notes', () 
   assert.match(gate, /newest\.version !== APP_VERSION/);
   assert.match(gate, /No release notes entry for shipping version/);
   assert.match(gate, /unreleased/i);
-  assert.match(gate, /has no English text/);
+  assert.match(gate, /non-empty English string/);
   // ...and it must actually run as part of the release gate.
   const release = read('scripts/release-check.mjs');
   assert.match(release, /release-notes-check\.mjs/);
@@ -365,11 +364,23 @@ test('release notes history is preserved, newest first', () => {
     assert.ok(compare(versions[i - 1], versions[i]) > 0,
       `history must be newest first: ${versions[i - 1]} then ${versions[i]}`);
   }
-  // Every entry's text still resolves, so no release renders blank.
+  // Release notes are plain English strings and never depend on locale catalogs.
   for (const entry of RELEASE_NOTES) {
-    for (const key of entry.highlightKeys || []) {
-      assert.ok(getMessageTemplate(EN_MESSAGES, key), `${entry.version}: ${key} must have English text`);
+    assert.ok(Array.isArray(entry.highlights) && entry.highlights.length > 0);
+    for (const highlight of entry.highlights) {
+      assert.equal(typeof highlight, 'string');
+      assert.ok(highlight.trim(), `${entry.version}: no release note may be blank`);
     }
+  }
+  assert.equal(RELEASE_NOTES[0].date, '2026-11-28');
+  assert.match(read('js/app/aboutPanel.js'), /li\.textContent = highlight/);
+  assert.doesNotMatch(read('js/i18n/messages.js'), /releaseNotes:\s*\{\s*v/);
+  for (const locale of ['ar', 'de', 'es', 'fr', 'he', 'ja', 'pt-br']) {
+    assert.doesNotMatch(
+      read(`js/i18n/catalogs/${locale}.js`),
+      /releaseNotes\.(?:v\d|unreleased)/,
+      `${locale} does not duplicate English release-note copy`,
+    );
   }
 });
 
@@ -377,7 +388,7 @@ test('the release gate refuses a rewritten history', () => {
   const gate = read('scripts/release-notes-check.mjs');
   assert.match(gate, /Duplicate release note entry/);
   assert.match(gate, /are not newest-first/);
-  assert.match(gate, /highlight has no English text/);
+  assert.match(gate, /release note highlight must be a non-empty English string/);
 });
 
 test('the text editor shell previews at true canvas scale, chrome stays fixed', () => {
@@ -520,10 +531,8 @@ test('the newest release note describes the shipping version', () => {
   // release gate runs, so a mismatch here is a mismatch in CI too.
   assert.equal(RELEASE_NOTES[0].version, APP_VERSION);
   assert.ok(!/unreleased/i.test(RELEASE_NOTES[0].version));
-  for (const key of RELEASE_NOTES[0].highlightKeys) {
-    assert.ok(getMessageTemplate(EN_MESSAGES, key), `${key} must have English text`);
-  }
-  assert.match(read('js/releaseNotes.js'), /'releaseNotes\.v1_8_0\.h1'/);
+  assert.ok(RELEASE_NOTES[0].highlights.length > 0);
+  assert.match(read('js/releaseNotes.js'), /version: APP_VERSION,[\s\S]*date: '2026-11-28'/);
 });
 
 test('disposing releases an open transaction instead of leaking its entry', () => {

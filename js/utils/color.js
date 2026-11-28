@@ -222,10 +222,36 @@ export const sortColorsByLightness = (colors) => {
 };
 
 /**
- * The sidebar picker's swatches: every built-in palette, de-duplicated, ordered
- * dark to light so nearby swatches are visually related.
+ * Put neutral swatches first, then group chromatic swatches by hue. Stable
+ * tie-breakers keep related shades together without mutating palette pages.
  */
-export const extendedPickerColors = () => sortColorsByLightness([...new Set(COLOR_PALETTES.flat())]);
+export const sortColorsByHueFamily = (colors) => {
+  if (!Array.isArray(colors)) return [];
+  return colors
+    .map((hex, index) => ({
+      hex,
+      index,
+      luminance: perceivedLuminance(hex),
+      hsl: hexToHsl(hex),
+    }))
+    .sort((a, b) => {
+      const aNeutral = (a.hsl?.s ?? 0) < 10;
+      const bNeutral = (b.hsl?.s ?? 0) < 10;
+      if (aNeutral !== bNeutral) return aNeutral ? -1 : 1;
+      if (aNeutral) return a.luminance - b.luminance || a.index - b.index;
+      return (a.hsl?.h ?? 0) - (b.hsl?.h ?? 0)
+        || (a.hsl?.l ?? 0) - (b.hsl?.l ?? 0)
+        || (b.hsl?.s ?? 0) - (a.hsl?.s ?? 0)
+        || a.index - b.index;
+    })
+    .map((entry) => entry.hex);
+};
+
+/**
+ * The sidebar picker shows neutrals first, then the remaining colors in hue
+ * families, all de-duplicated across the built-in palettes.
+ */
+export const extendedPickerColors = () => sortColorsByHueFamily([...new Set(COLOR_PALETTES.flat())]);
 
 /**
  * Normalize a persisted palette page id. Custom palettes (edited swatches)

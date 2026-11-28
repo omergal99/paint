@@ -75,6 +75,7 @@ export const createCustomActionsSourceController = ({
 	};
 
 	const clearContext = () => {
+		contextSource?.removeAttribute('data-custom-action-context-active');
 		contextAction = null;
 		contextSource = null;
 		contextMenus = [];
@@ -86,7 +87,9 @@ export const createCustomActionsSourceController = ({
 		if (!definition) return;
 
 		event.preventDefault();
+		clearContext();
 		contextSource = button;
+		contextSource.setAttribute('data-custom-action-context-active', 'true');
 		contextMenus = menusContaining(button);
 		updateContextMenu(definition);
 		const bounds = button.getBoundingClientRect();

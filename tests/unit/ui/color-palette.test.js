@@ -13,11 +13,11 @@ import {
 	RIBBON_PALETTE_COLOR_COUNT,
 	colorPalettePreset,
 	extendedPickerColors,
-	hexToRgb,
 	hexToHsl,
 	hslToHex,
 	migrateLegacyPalette,
 	normalizePalettePage,
+	sortColorsByHueFamily,
 	sortColorsByLightness,
 	withLightness,
 	withSaturation,
@@ -69,23 +69,22 @@ test('the extended picker spans every built-in palette without repeats from 3-4'
 	assert.equal(new Set([...COLOR_PALETTE_3, ...COLOR_PALETTE_4]).size, 56, 'palettes 3-4 do not repeat each other');
 });
 
-test('the sidebar picker orders every palette on one dark-to-light ramp', () => {
+test('the sidebar picker groups neutrals first and chromatic swatches by hue', () => {
 	const sorted = extendedPickerColors();
 	assert.equal(sorted.length, 109, 'all built-in swatches, de-duplicated across pages');
 	assert.equal(new Set(sorted).size, sorted.length, 'no duplicate swatches');
-	const luminance = (hex) => {
-		const { r, g, b } = hexToRgb(hex);
-		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-	};
-	for (let i = 1; i < sorted.length; i += 1) {
-		assert.ok(
-			luminance(sorted[i - 1]) <= luminance(sorted[i]),
-			`${sorted[i - 1]} is not lighter than ${sorted[i]}`,
-		);
+	const firstColorIndex = sorted.findIndex((hex) => hexToHsl(hex).s >= 10);
+	assert.ok(firstColorIndex > 0, 'neutral shades lead the picker');
+	assert.ok(sorted.slice(firstColorIndex).every((hex) => hexToHsl(hex).s >= 10));
+	const hueValues = sorted.slice(firstColorIndex).map((hex) => hexToHsl(hex).h);
+	for (let i = 1; i < hueValues.length; i += 1) {
+		assert.ok(hueValues[i - 1] <= hueValues[i], `${hueValues[i - 1]}° precedes ${hueValues[i]}°`);
 	}
 	// Pure helpers are non-mutating, so the curated page arrays keep their order.
 	assert.equal(COLOR_PALETTE_1[0], '#000000', 'the curated palette still starts at black');
 	assert.equal(COLOR_PALETTE_1.length, RIBBON_PALETTE_COLOR_COUNT, 'sorting never mutates the page');
+	assert.deepEqual(sortColorsByHueFamily(null), [], 'invalid input degrades safely');
+	assert.deepEqual(sortColorsByHueFamily([]), []);
 	assert.deepEqual(sortColorsByLightness(null), [], 'invalid input degrades safely');
 	assert.deepEqual(sortColorsByLightness([]), []);
 });

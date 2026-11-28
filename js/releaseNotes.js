@@ -1,74 +1,67 @@
 import { APP_VERSION } from './version.js';
 
-// Per-version highlights are message keys so every ready locale can render the
-// customer-facing release history. Keep newest first; the renderer resolves
-// them through `t()` with the English fallback for incomplete catalogs.
-//
-// Only the entry for the version currently in development tracks `APP_VERSION`.
-// Bumping the app version freezes that entry's literal number and adds a new
-// tracking entry above it. Deriving every release from APP_VERSION - or reusing
-// one entry for two versions - silently rewrites history, which is exactly how
-// the 1.7.0 notes disappeared when 1.8.0 was cut.
+// Release notes are intentionally English-only. Keep each shipped version's
+// copy here so publishing notes does not require updating every UI locale.
 export const RELEASE_NOTES = Object.freeze([
 	{
 		version: APP_VERSION,
-		date: '2026-10-08',
-		highlightKeys: [
-			'releaseNotes.v1_9_0.h1',
-			'releaseNotes.v1_9_0.h2',
-			'releaseNotes.v1_9_0.h3',
+		date: '2026-11-28',
+		highlights: [
+			'Resize the whole canvas and image together; Undo restores the original bounds, with quick size and scale presets.',
+			'Build a personal Custom Actions toolbar with drag-and-drop, reorderable actions, and one- or two-column and icon-only layouts.',
+			'Reorder ribbon groups and choose a responsive layout, with clearer Pan controls for touch and narrow screens.',
+			'Improve selection workflows with rectangle/free-form modes, deselect, and region-aware image adjustments.',
 		],
 	},
 	{
 		version: '1.8.0',
 		date: '2026-10-02',
-		highlightKeys: [
-			'releaseNotes.v1_8_0.h1',
-			'releaseNotes.v1_8_0.h2',
-			'releaseNotes.v1_8_0.h3',
-			'releaseNotes.v1_8_0.h4',
+		highlights: [
+			'Selection moves are now a single undo step, with no double-press.',
+			'Selection handles stay the same on-screen size at every zoom level.',
+			'Copy, cut and paste behave the same from the keyboard and the ribbon.',
+			'Selection frame, handle size and colours are configurable, with a preview mode.',
 		],
 	},
 	{
 		version: '1.7.0',
 		date: '2026-09-22',
-		commitIds: ['26ca1c8', '94d9e78', '06cc1f1'],
-		highlightKeys: [
-			'releaseNotes.unreleasedSep2026.h1',
-			'releaseNotes.unreleasedSep2026.h2',
-			'releaseNotes.unreleasedSep2026.h3',
+		highlights: [
+			'Better language support and a more consistent interface.',
+			'Smoother drawing, export, and history workflows.',
+			'More dependable offline use and app updates.',
 		],
 	},
 	{
 		version: '1.6.1',
 		date: '2026-09-20',
-		highlightKeys: [
-			'releaseNotes.v1_6_1.h1',
-			'releaseNotes.v1_6_1.h2',
-			'releaseNotes.v1_6_1.h3',
-			'releaseNotes.v1_6_1.h4',
+		highlights: [
+			'Empty text placement stays in Text mode until text is actually entered.',
+			'Settings remembers the last tab while closing with a clean URL.',
+			'Offline preparation now verifies and warms every current app feature.',
+			'Offline shell coverage now follows the app import graph in release checks.',
 		],
 	},
 	{
 		version: '1.6.0',
 		date: '2026-09-19',
-		highlightKeys: [
-			'releaseNotes.v1_6_0.h1',
-			'releaseNotes.v1_6_0.h2',
-			'releaseNotes.v1_6_0.h3',
-			'releaseNotes.v1_6_0.h4',
-			'releaseNotes.v1_6_0.h5',
+		highlights: [
+			'Reliable menus with viewport-aware placement and outside-click/Escape closing.',
+			'Independent opacity controls, transparent color support, and safer shape placement.',
+			'History and Settings improvements with keyboard-friendly tabs and Ribbon controls.',
+			'Recent text history, optional text selection, and movable text-layer selections.',
+			'Hand/Pan navigation, responsive Ribbon layouts, and install/update controls for the offline app.',
 		],
 	},
 	{
 		version: '1.5.0',
 		date: '2026-09-01',
-		highlightKeys: [
-			'releaseNotes.v1_5_0.h1',
-			'releaseNotes.v1_5_0.h2',
-			'releaseNotes.v1_5_0.h3',
-			'releaseNotes.v1_5_0.h4',
-			'releaseNotes.v1_5_0.h5',
+		highlights: [
+			'Shapes gallery with fill modes, arrows, V/X marks.',
+			'Shared line/text size control with presets.',
+			'IndexedDB history with auto-save modes and export.',
+			'Settings window with Ribbon sections, History, and About.',
+			'Offline support through a service worker.',
 		],
 	},
 ]);

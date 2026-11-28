@@ -5430,13 +5430,13 @@ dialog h3 {
 }
 .ribbon-setting-row {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) max-content max-content;
+	grid-template-columns: minmax(0, 1fr) max-content max-content max-content;
 	align-items: center;
-	gap: 8px;
-	padding: 3px 8px;
+	gap: 4px;
+	padding: 2px 6px;
 	border: 1px solid transparent;
 	border-radius: 4px;
-	min-height: 30px;
+	min-height: 28px;
 }
 .ribbon-setting-row:hover {
 	border-color: var(--w10-border);
@@ -5451,13 +5451,15 @@ dialog h3 {
 	gap: 2px;
 }
 .ribbon-group-order-control {
-	width: 28px;
-	height: 26px;
+	width: 24px;
+	height: 24px;
+	padding: 0;
 	border: 1px solid var(--w10-border);
 	border-radius: 3px;
 	background: var(--w10-ribbon-bg);
 	color: var(--w10-text);
 	cursor: pointer;
+	line-height: 1;
 }
 .ribbon-group-order-control:hover,
 .ribbon-group-order-control:focus-visible {
@@ -5473,20 +5475,24 @@ dialog h3 {
 	grid-template-columns: max-content minmax(0, 1fr);
 	align-items: center;
 	gap: 8px;
+	font-size: 12px;
+	font-weight: 600;
 }
 .ribbon-position-options {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 4px;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 3px;
 }
 .ribbon-position-options button {
-	min-height: 28px;
-	padding: 4px 8px;
+	min-height: 24px;
+	padding: 2px 4px;
 	border: 1px solid var(--w10-border-strong);
 	border-radius: 3px;
 	background: var(--w10-ribbon-bg);
 	color: var(--w10-text);
 	cursor: pointer;
+	font-size: 11px;
+	white-space: nowrap;
 }
 .ribbon-position-options button:hover,
 .ribbon-position-options button:focus-visible {
@@ -5500,11 +5506,15 @@ dialog h3 {
 	box-shadow: inset 0 0 0 1px var(--w10-accent);
 }
 .ribbon-setting-details {
+	min-height: 24px;
 	border: 1px solid var(--w10-border);
+	border-radius: 3px;
 	background: var(--w10-ribbon-bg);
 	color: var(--w10-text);
-	padding: 4px 8px;
+	padding: 2px 6px;
 	cursor: pointer;
+	font-size: 11px;
+	white-space: nowrap;
 }
 .ribbon-setting-details:hover {
 	border-color: var(--w10-accent);
@@ -5515,6 +5525,10 @@ dialog h3 {
 	font-size: 12px;
 	margin: 2px 0px 4px;
 	line-height: 1.4;
+}
+.settings-panel[data-settings-panel="ribbon"] > .checkbox-row {
+	gap: 4px;
+	padding: 1px 4px;
 }
 .dialog-actions button.danger,
 .settings-panel button.danger {
@@ -5588,6 +5602,29 @@ dialog h3 {
 .action-menu-items button:disabled:hover {
 	background: transparent;
 	border-color: transparent;
+}
+.action-menu-items button[data-custom-action-context-active="true"] {
+	background: var(--w10-active);
+	border-color: var(--w10-accent);
+	box-shadow: inset 0 0 0 1px var(--w10-accent);
+}
+.selection-mode-group {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid var(--w10-border);
+	border-radius: 4px;
+}
+.selection-mode-group button {
+	justify-content: center;
+	min-width: 0;
+}
+.selection-mode-group button[aria-checked="true"] {
+	background: var(--w10-active);
+	border-color: var(--w10-accent);
+	box-shadow: inset 0 0 0 1px var(--w10-accent);
 }
 .canvas-context-menu {
 	z-index: 120;
