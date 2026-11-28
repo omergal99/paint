@@ -13,7 +13,7 @@ import { shapesMirrorDescriptor } from './mirrors/shapesMirror.js';
 import { colorsMirrorDescriptor } from './mirrors/colorsMirror.js';
 import { createExtrasMirrorDescriptor } from './mirrors/extrasMirror.js';
 import { historyMirrorDescriptor } from './mirrors/historyMirror.js';
-import { appendDialogIndicator } from './DialogIndicator.js';
+import { appendDialogIndicator, DIALOG_INDICATOR_VARIANTS } from './DialogIndicator.js';
 import { t } from '../i18n/messages.js';
 import { formatUnambiguousDate, formatUnambiguousTime } from '../utils/datetime.js';
 
@@ -578,8 +578,9 @@ export class Sidebar {
 			manageActions.className = 'ribbon-setting-details custom-actions-sidebar-manage';
 			manageActions.dataset.tag = 'sidebar-custom-actions-manage';
 			manageActions.dataset.dialogOpener = 'true';
+			manageActions.dataset.dialogIndicator = DIALOG_INDICATOR_VARIANTS.corner;
 			manageActions.textContent = t('ui.customActionsManageAria');
-			appendDialogIndicator(manageActions);
+			appendDialogIndicator(manageActions, { variant: DIALOG_INDICATOR_VARIANTS.corner });
 			manageActions.addEventListener('click', () => this.openCustomActionsManager());
 			this.groupSettingsContainer.appendChild(manageActions);
 		}

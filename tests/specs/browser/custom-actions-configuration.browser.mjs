@@ -148,6 +148,28 @@ browserTest({
 		const startupState = await session.evaluate(`(() => ({
 			customActionsHidden: document.querySelector('.ribbon-group-custom-actions').hidden,
 			historyDatabaseOpens: window.__historyDatabaseOpenCalls,
+			cornerIndicators: [
+				'#btn-new',
+				'#btn-resize-quick',
+				'#btn-settings',
+				'#custom-actions-manage',
+				'#settings-history-clear',
+				'#settings-reset',
+				'#settings-clear-data',
+			].map((selector) => {
+				const button = document.querySelector(selector);
+				const indicator = button?.querySelector(':scope > .dialog-arrow-icon-corner');
+				return {
+					marked: button?.dataset.dialogIndicator === 'corner',
+					present: Boolean(indicator),
+					position: indicator ? getComputedStyle(indicator).position : null,
+				};
+			}),
+			menuResizeStaysInline: (() => {
+				const button = document.querySelector('#btn-canvas-size');
+				return button?.querySelector(':scope > .dialog-arrow-icon') !== null
+					&& button?.querySelector(':scope > .dialog-arrow-icon-corner') === null;
+			})(),
 			bootMarks: performance.getEntriesByType('mark')
 				.filter(({ name }) => [
 					'boot:start',
@@ -158,6 +180,10 @@ browserTest({
 		}))()`);
 		assert.equal(startupState.customActionsHidden, true, 'the empty Custom group is hidden on first use');
 		assert.equal(startupState.historyDatabaseOpens, 0, 'History storage is not opened during cold startup');
+		assert.ok(startupState.cornerIndicators.every(({ marked, present, position }) => (
+			marked && present && position === 'absolute'
+		)), 'header and Settings dialog cues are floating corner indicators');
+		assert.equal(startupState.menuResizeStaysInline, true);
 		assert.deepEqual(
 			startupState.bootMarks.map(({ name }) => name),
 			['boot:start', 'boot:after-hydrate', 'boot:interactive'],
@@ -198,7 +224,7 @@ browserTest({
 				)?.getBoundingClientRect();
 				return rect ? { width: rect.width, height: rect.height } : null;
 			})(),
-			manageArrow: document.querySelector('#custom-actions-manage .dialog-arrow-icon-compact') !== null,
+			manageArrow: document.querySelector('#custom-actions-manage .dialog-arrow-icon-corner') !== null,
 			fileButtonWidths: ['#btn-open-menu', '#btn-file-more'].map(
 				(selector) => document.querySelector(selector).getBoundingClientRect().width,
 			),
@@ -682,6 +708,9 @@ browserTest({
 		await clickControl('#btn-settings');
 		await session.waitForFunction('document.querySelector("#settings-dialog")?.open === true');
 		await clickControl('[data-settings-tab="ribbon"]');
+		await session.waitForFunction(
+			'document.querySelector("#ribbon-settings-list .ribbon-setting-details .dialog-arrow-icon-corner") !== null',
+		);
 		for (const position of ['top', 'left', 'right', 'bottom']) {
 			await checkRibbonLayout(position, 'single');
 		}

@@ -3069,6 +3069,21 @@ html[dir="rtl"] .adjustment-mask-finish {
 	background: var(--w10-ribbon-bg);
 	color: var(--w10-accent);
 }
+[data-dialog-indicator="corner"] {
+	position: relative;
+}
+.dialog-arrow-icon-corner {
+	position: absolute;
+	inset-block-start: -2px;
+	inset-inline-end: -2px;
+	width: 8px;
+	height: 8px;
+	padding: 1px;
+	border-radius: 50%;
+	background: var(--w10-ribbon-bg);
+	color: var(--w10-accent);
+	pointer-events: none;
+}
 [dir="rtl"] .dialog-arrow-icon,
 html[dir="rtl"] .dialog-arrow-icon,
 body.rtl .dialog-arrow-icon {

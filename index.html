@@ -125,7 +125,8 @@
 			<!-- File group -->
 			<section class="ribbon-group ribbon-group-file" data-ribbon-key="file">
 				<div class="rbtn-row">
-					<button class="rbtn" id="btn-new" data-tag="btn-new" data-dialog-opener title="New (Ctrl+N)">
+					<button class="rbtn" id="btn-new" data-tag="btn-new" data-dialog-opener
+						data-dialog-indicator="corner" title="New (Ctrl+N)">
 						<svg class="icon size5" viewBox="0 0 20 20">
 							<path d="M5 2.5h7l3 3v12H5a1.5 1.5 0 0 1-1.5-1.5V4A1.5 1.5 0 0 1 5 2.5Z" fill="none" stroke="currentColor"
 								stroke-linejoin="round" />
@@ -305,7 +306,8 @@
 						</svg>
 						<span data-i18n="ribbon.tools.select">Select</span></button>
 					<div class="rbtn-stack">
-						<button type="button" class="rbtn small" id="btn-resize-quick" data-tag="btn-resize-quick" data-dialog-opener
+						<button type="button" class="rbtn small" id="btn-resize-quick" data-tag="btn-resize-quick"
+							data-dialog-opener data-dialog-indicator="corner"
 							title="Resize canvas" data-i18n-attr="title:ui.resizeCanvas">
 							<svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
 								<rect x="3" y="4" width="10" height="12" rx="1" fill="none" stroke="currentColor" />
@@ -1114,7 +1116,7 @@
 				</div>
 				<div class="ribbon-group-title">
 					<button type="button" class="custom-actions-manage" id="custom-actions-manage"
-						data-tag="custom-actions-manage" data-dialog-opener data-dialog-indicator="compact"
+						data-tag="custom-actions-manage" data-dialog-opener data-dialog-indicator="corner"
 						aria-label="Manage custom actions"
 						data-i18n-attr="aria-label:ui.customActionsManageAria">
 						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
@@ -1133,7 +1135,8 @@
 			<!-- AI & Settings -->
 			<section class="ribbon-group ribbon-group-extras" data-ribbon-key="extras">
 				<div class="rbtn-row">
-					<button class="rbtn" id="btn-settings" data-tag="btn-settings" data-dialog-opener title="Settings">
+					<button class="rbtn" id="btn-settings" data-tag="btn-settings" data-dialog-opener
+						data-dialog-indicator="corner" title="Settings">
 						<svg class="icon size4" viewBox="0 0 20 20">
 							<path
 								d="M8.2 2.4h3.6l.5 2a6.1 6.1 0 0 1 1.4.8l1.9-.8 1.8 3.1-1.5 1.4c.1.5.2 1 .2 1.5s-.1 1-.2 1.5l1.5 1.4-1.8 3.1-1.9-.8a6.1 6.1 0 0 1-1.4.8l-.5 2H8.2l-.5-2a6.1 6.1 0 0 1-1.4-.8l-1.9.8-1.8-3.1 1.5-1.4a6.1 6.1 0 0 1-.2-1.5c0-.5.1-1 .2-1.5L2.6 7.5l1.8-3.1 1.9.8a6.1 6.1 0 0 1 1.4-.8l.5-2Z"
@@ -1729,7 +1732,8 @@
 				<div class="dialog-actions">
 					<button type="button" id="settings-history-export-all" data-tag="settings-history-export-all"
 						class="dialog-button-secondary" data-i18n="ui.exportAllHistory">Export All History</button>
-					<button type="button" id="settings-history-clear" data-tag="settings-history-clear" data-dialog-opener class="danger"><span
+					<button type="button" id="settings-history-clear" data-tag="settings-history-clear"
+						data-dialog-opener data-dialog-indicator="corner" class="danger"><span
 							data-i18n="history.clearAll">Clear All</span></button>
 				</div>
 			</section>
@@ -1783,8 +1787,10 @@
 					</div>
 				</dl>
 				<div class="dialog-actions">
-					<button type="button" id="settings-reset" data-tag="settings-reset" data-dialog-opener class="danger">Reset Settings</button>
-					<button type="button" id="settings-clear-data" data-tag="settings-clear-data" data-dialog-opener class="danger">Clear
+					<button type="button" id="settings-reset" data-tag="settings-reset" data-dialog-opener
+						data-dialog-indicator="corner" class="danger">Reset Settings</button>
+					<button type="button" id="settings-clear-data" data-tag="settings-clear-data" data-dialog-opener
+						data-dialog-indicator="corner" class="danger">Clear
 						Data</button>
 				</div>
 			</section>

@@ -11,7 +11,7 @@
 // Titles/labels prefer `*Key` fields and carry `data-i18n-runtime` so
 // LocaleController re-translates them when the locale changes.
 import { t } from '../i18n/messages.js';
-import { appendDialogIndicator } from './DialogIndicator.js';
+import { appendDialogIndicator, DIALOG_INDICATOR_VARIANTS } from './DialogIndicator.js';
 const isFn = (v) => typeof v === 'function';
 const mk = (tag, cls = '', text = '') => {
   const n = document.createElement(tag);
@@ -37,7 +37,13 @@ const buildAction = (item, onAction) => {
   if (sourceTag) btn.dataset.sourceTag = sourceTag;
   const source = findSource(item);
   btn.textContent = source?.title || source?.textContent?.trim() || sourceTag || '';
-  if (source?.querySelector(':scope > .dialog-arrow-icon')) appendDialogIndicator(btn);
+  if (source?.querySelector(':scope > .dialog-arrow-icon')) {
+    const indicatorVariant = source.dataset?.dialogIndicator || DIALOG_INDICATOR_VARIANTS.inline;
+    if (indicatorVariant !== DIALOG_INDICATOR_VARIANTS.inline) {
+      btn.dataset.dialogIndicator = indicatorVariant;
+    }
+    appendDialogIndicator(btn, { variant: indicatorVariant });
+  }
   btn.disabled = !source || source.disabled === true;
   btn.addEventListener('click', () => (isFn(onAction) ? onAction(item) : findSource(item)?.click()));
   return { node: btn, sync: () => { const src = findSource(item); btn.disabled = !src || src.disabled === true; } };

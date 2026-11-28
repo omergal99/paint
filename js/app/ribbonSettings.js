@@ -1,7 +1,7 @@
 // js/app/ribbonSettings.js
 // Settings ▸ Ribbon rows: visibility, order, and group tabs.
 import { t } from '../i18n/messages.js';
-import { appendDialogIndicator } from '../ui/DialogIndicator.js';
+import { appendDialogIndicator, DIALOG_INDICATOR_VARIANTS } from '../ui/DialogIndicator.js';
 import { EVENTS } from '../core/constants.js';
 import { applyRibbonGroupOrder, readRibbonGroupOrder } from './ribbonGroupOrder.js';
 
@@ -109,10 +109,11 @@ export const initRibbonSettings = ({ sidebar, saveSettings, ribbonGroupVisibilit
       tab.type = 'button';
       tab.className = 'ribbon-setting-details';
       tab.dataset.tag = `ribbon-group-tab-${groupKey}`;
+      tab.dataset.dialogIndicator = DIALOG_INDICATOR_VARIANTS.corner;
       tab.textContent = t('ui.tab');
       tab.title = t('ui.openGroupSettingsTab', { group: titleText });
       tab.setAttribute('aria-label', tab.title);
-      appendDialogIndicator(tab);
+      appendDialogIndicator(tab, { variant: DIALOG_INDICATOR_VARIANTS.corner });
       tab.addEventListener('click', () => sidebar.openGroupSettings(groupSection));
       row.append(label, orderControls, tab);
       container.appendChild(row);

@@ -275,6 +275,25 @@ browserTest({
       'window.innerWidth === 390 && window.matchMedia("(max-width: 768px)").matches',
     );
     assert.equal(await session.evaluate('document.documentElement.dir'), 'rtl');
+    const cornerIndicators = await session.evaluate(`[
+      '#btn-new',
+      '#btn-resize-quick',
+      '#btn-settings',
+      '#custom-actions-manage',
+    ].map((selector) => {
+      const button = document.querySelector(selector);
+      const indicator = button?.querySelector(':scope > .dialog-arrow-icon-corner');
+      if (!button || !indicator) return false;
+      const buttonRect = button.getBoundingClientRect();
+      const indicatorRect = indicator.getBoundingClientRect();
+      return getComputedStyle(indicator).position === 'absolute'
+        && indicatorRect.top <= buttonRect.top + 2
+        && indicatorRect.right <= buttonRect.left + 10;
+    })`);
+    assert.ok(
+      cornerIndicators.every(Boolean),
+      'RTL dialog cues stay at the top inline-end without taking button layout space',
+    );
     const panControl = await session.evaluate(`(() => {
       const button = document.querySelector('#tool-pan');
       const rect = button.getBoundingClientRect();

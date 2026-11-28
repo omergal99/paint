@@ -196,6 +196,10 @@ test('dialog-opening actions use semantic data-tags and the shared indicator', (
   });
   assert.match(html, /id="btn-resize-quick"[^>]*data-tag="btn-resize-quick"/);
   assert.match(html, /id="btn-resize-quick"[^>]*data-dialog-opener/);
+  assert.match(html, /id="btn-resize-quick"[^>]*data-dialog-indicator="corner"/);
+  assert.match(html, /id="btn-new"[^>]*data-dialog-indicator="corner"/);
+  assert.match(html, /id="btn-settings"[^>]*data-dialog-indicator="corner"/);
+  assert.match(html, /id="custom-actions-manage"[^>]*data-dialog-indicator="corner"/);
   assert.doesNotMatch(indicator, /'btn-resize-quick'/);
   assert.doesNotMatch(html, /data-dialog-action/);
   assert.doesNotMatch(indicator, /btn-new|btn-settings/);
