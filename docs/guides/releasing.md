@@ -29,9 +29,9 @@ their main command; do not edit `CACHE_NAME` by hand. The convention is:
 
 | Source | Value |
 |---|---|
-| `package.json` | `1.9.1` |
-| `js/version.js` | `APP_VERSION = '1.9.1'` |
-| `sw.js` | `CACHE_NAME = 'paint-shell-v1-9-1-<shell-hash>'` |
+| `package.json` | `1.9.2` |
+| `js/version.js` | `APP_VERSION = '1.9.2'` |
+| `sw.js` | `CACHE_NAME = 'paint-shell-v1-9-2-<shell-hash>'` |
 
 Keep the newest entry in `js/releaseNotes.js` aligned with `APP_VERSION`.
 Release-note highlights are authored in English there and deliberately are not

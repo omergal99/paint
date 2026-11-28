@@ -1,10 +1,16 @@
 # Modern Web Guidance: local principles
 
-Reviewed 2026-11-21 against Google's
+Reviewed 2026-11-28 against Google's
 [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/)
 and its [source repository](https://github.com/GoogleChrome/modern-web-guidance-src).
 This is a short, original summary, not a copy of the upstream catalog. Check
 the current source for detailed or fast-changing platform behavior.
+
+The upstream project now describes its 1.0 release as 200+ expert-vetted
+guides, with a CLI installer and public evaluation benchmark. Paint keeps this
+small local summary rather than importing the full catalog: existing Paint
+skills already cover browser auditing, accessibility, and Playwright, so a
+large overlapping install should be a deliberate maintenance choice.
 
 - Prefer semantic HTML and built-in browser capabilities before custom
   abstractions; use native controls and dialogs when they fit the interaction.

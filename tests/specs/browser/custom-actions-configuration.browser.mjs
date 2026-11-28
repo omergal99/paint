@@ -154,6 +154,48 @@ browserTest({
 			})(),
 			titleCount: document.querySelectorAll('#ribbon .ribbon-group[data-ribbon-key] .ribbon-group-title').length,
 			titleLabelCount: document.querySelectorAll('#ribbon .ribbon-group-title-label').length,
+			ribbonMetrics: (() => {
+				const title = document.querySelector('#ribbon .ribbon-group-title');
+				const titleLabel = document.querySelector('#ribbon .ribbon-group-title-label');
+				const historyColumn = document.querySelector('.history-ribbon-column');
+				const historyTopRow = document.querySelector('.history-undo-redo-row');
+				const historyBottomRow = document.querySelector('.history-ribbon-row');
+				const historyUndoRedo = ['#btn-undo', '#btn-redo']
+					.map((selector) => document.querySelector(selector)?.getBoundingClientRect());
+				const historyBottomControls = [
+					'#btn-history-panel',
+					'.history-ribbon-row [data-ribbon-drag-handle]',
+				].map((selector) => document.querySelector(selector)?.getBoundingClientRect());
+				return {
+					compactHeight: getComputedStyle(document.documentElement)
+						.getPropertyValue('--ribbon-compact-height').trim(),
+					titleMinHeight: title ? getComputedStyle(title).minHeight : null,
+					labelMinHeight: titleLabel ? getComputedStyle(titleLabel).minHeight : null,
+					labelPadding: titleLabel ? getComputedStyle(titleLabel).padding : null,
+					historyDirection: historyColumn ? getComputedStyle(historyColumn).flexDirection : null,
+					historyGap: historyColumn ? getComputedStyle(historyColumn).gap : null,
+					historyBottomDirection: historyBottomRow
+						? getComputedStyle(historyBottomRow).flexDirection : null,
+					historyTopBottomGap: historyTopRow && historyBottomRow
+						? historyBottomRow.getBoundingClientRect().top
+							- historyTopRow.getBoundingClientRect().bottom
+						: null,
+					historyUndoRedoBottoms: historyUndoRedo.map((rect) => rect?.bottom ?? null),
+					historyBottomCenters: historyBottomControls.map((rect) => (
+						rect ? rect.top + rect.height / 2 : null
+					)),
+				};
+			})(),
+			extrasRow: (() => {
+				const row = document.querySelector(
+					'#ribbon-settings-list [data-tag="ribbon-group-visibility-row-extras"]',
+				);
+				const label = row?.querySelector('label');
+				return { text: label?.textContent.trim(), tooltip: label?.title };
+			})(),
+			customSettingsHasManage: Boolean(document.querySelector(
+				'#ribbon-settings-list [data-tag="ribbon-group-manage-custom-actions"]',
+			)),
 			historyDragLabel: document.querySelector(
 				'[data-ribbon-drag-handle][data-ribbon-group-key="history"]',
 			)?.getAttribute('aria-label'),
@@ -167,6 +209,31 @@ browserTest({
 		assert.deepEqual(emptyState.dragHandleSize, { width: 16, height: 16 });
 		assert.equal(emptyState.dragHandleCount, emptyState.titleCount + 1);
 		assert.ok(emptyState.titleLabelCount >= 7);
+		assert.equal(emptyState.ribbonMetrics.compactHeight, '76px');
+		assert.equal(emptyState.ribbonMetrics.titleMinHeight, '16px');
+		assert.equal(emptyState.ribbonMetrics.labelMinHeight, '16px');
+		assert.equal(emptyState.ribbonMetrics.labelPadding, '0px 2px');
+		assert.equal(emptyState.ribbonMetrics.historyDirection, 'column');
+		assert.equal(emptyState.ribbonMetrics.historyGap, '4px');
+		assert.equal(emptyState.ribbonMetrics.historyBottomDirection, 'row');
+		assert.equal(emptyState.ribbonMetrics.historyTopBottomGap, 4);
+		assert.ok(
+			Math.max(...emptyState.ribbonMetrics.historyUndoRedoBottoms)
+				- Math.min(...emptyState.ribbonMetrics.historyUndoRedoBottoms) < 1,
+			'Undo and Redo share the top row',
+		);
+		assert.ok(
+			Math.abs(
+				emptyState.ribbonMetrics.historyBottomCenters[0]
+				- emptyState.ribbonMetrics.historyBottomCenters[1],
+			) < 1,
+			'History and its drag handle share the bottom row',
+		);
+		assert.deepEqual(emptyState.extrasRow, {
+			text: 'Extras',
+			tooltip: 'Extras (Settings always visible)',
+		});
+		assert.equal(emptyState.customSettingsHasManage, false);
 		assert.match(emptyState.historyDragLabel, /History/i);
 		assert.equal(emptyState.panDesktopDisplay, 'none');
 		assert.equal(emptyState.panMenuItem, true);
@@ -208,6 +275,55 @@ browserTest({
 		assert.equal(
 			await session.evaluate('document.querySelector("#custom-actions-toolbar").dataset.layout'),
 			'grid',
+		);
+		const readCustomActionsAlignment = () => session.evaluate(`(() => {
+			const row = document.querySelector('.custom-actions-ribbon-row');
+			const toolbar = document.querySelector('#custom-actions-toolbar');
+			const firstAction = toolbar.querySelector('[data-custom-action-id]');
+			const rowBounds = row.getBoundingClientRect();
+			const toolbarBounds = toolbar.getBoundingClientRect();
+			const firstActionBounds = firstAction.getBoundingClientRect();
+			const isRtl = getComputedStyle(row).direction === 'rtl';
+			return {
+				alignSelf: getComputedStyle(row).alignSelf,
+				justifyContent: getComputedStyle(row).justifyContent,
+				inlineStartOffset: isRtl
+					? rowBounds.right - toolbarBounds.right
+					: toolbarBounds.left - rowBounds.left,
+				firstActionInlineStartOffset: isRtl
+					? rowBounds.right - firstActionBounds.right
+					: firstActionBounds.left - rowBounds.left,
+			};
+		})()`);
+		const originalDirection = await session.evaluate(
+			'getComputedStyle(document.documentElement).direction',
+		);
+		const customActionsAlignment = await readCustomActionsAlignment();
+		assert.equal(customActionsAlignment.alignSelf, 'stretch');
+		assert.equal(customActionsAlignment.justifyContent, 'flex-start');
+		assert.ok(
+			Math.abs(customActionsAlignment.inlineStartOffset) < 1,
+			'Custom Action icons align to the ribbon group inline start',
+		);
+		assert.ok(
+			Math.abs(customActionsAlignment.firstActionInlineStartOffset) < 1,
+			'The first Custom Action aligns to the ribbon group inline start',
+		);
+		const alternateDirection = originalDirection === 'rtl' ? 'ltr' : 'rtl';
+		await session.evaluate(
+			`document.documentElement.dir = ${JSON.stringify(alternateDirection)}`,
+		);
+		const alternateAlignment = await readCustomActionsAlignment();
+		assert.ok(
+			Math.abs(alternateAlignment.inlineStartOffset) < 1,
+			'Custom Action icons align to the inline start in LTR and RTL',
+		);
+		assert.ok(
+			Math.abs(alternateAlignment.firstActionInlineStartOffset) < 1,
+			'The first Custom Action aligns to inline start in both directions',
+		);
+		await session.evaluate(
+			`document.documentElement.dir = ${JSON.stringify(originalDirection)}`,
 		);
 
 		await openManager();
@@ -422,6 +538,18 @@ browserTest({
 
 		for (const position of ['top', 'left', 'right', 'bottom']) {
 			await checkRibbonLayout(position, 'grid');
+			assert.equal(
+				await session.evaluate(
+					'getComputedStyle(document.querySelector(".history-ribbon-column")).flexDirection',
+				),
+				'column',
+			);
+			assert.equal(
+				await session.evaluate(
+					'getComputedStyle(document.querySelector(".history-ribbon-row")).flexDirection',
+				),
+				'row',
+			);
 		}
 		await clickControl('#ribbon-settings-list [data-tag="ribbon-group-tab-custom-actions"]');
 		await session.waitForFunction(
@@ -439,11 +567,6 @@ browserTest({
 		await clickControl('#btn-settings');
 		await session.waitForFunction('document.querySelector("#settings-dialog")?.open === true');
 		await clickControl('[data-settings-tab="ribbon"]');
-		await clickControl('#ribbon-settings-list [data-tag="ribbon-group-manage-custom-actions"]');
-		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === true');
-		await clickControl('#custom-actions-cancel');
-		await session.waitForFunction('document.querySelector("#custom-actions-dialog")?.open === false');
-
 		const beforeOrder = await ribbonGroupOrder();
 		await session.evaluate(`document.querySelector(
 			'#ribbon-settings-list [data-ribbon-group-key="custom-actions"][data-ribbon-order-control="up"]',
@@ -577,7 +700,13 @@ browserTest({
 		await hoverControl('[data-tag="image-quick-adjustments-trigger"]');
 		await clickControl('[data-tag="ribbon-image-open-adjustment-brightness"]');
 		await session.waitForFunction('document.querySelector("#adjustments-dialog")?.open === true');
-		assert.equal(await session.evaluate('document.querySelector("#adjustment-select")?.value'), 'brightness');
+		assert.deepEqual(await session.evaluate(`(() => ({
+			selectedId: document.querySelector('#adjustment-select-native')?.value,
+			visibleLabel: document.querySelector('#adjustment-select[role="combobox"]')?.textContent.trim(),
+		}))()`), {
+			selectedId: 'brightness',
+			visibleLabel: 'Brightness',
+		});
 		await clickControl('#adjustment-cancel');
 		await session.waitForFunction('document.querySelector("#adjustments-dialog")?.open === false');
 	});

@@ -155,9 +155,9 @@ release-verification lifecycle hooks also run this sync automatically:
 
 | Source | Value |
 |---|---|
-| `package.json` | `1.9.1` |
-| `js/version.js` | `APP_VERSION = '1.9.1'` |
-| `sw.js` | `CACHE_NAME = 'paint-shell-v1-9-1-<shell-hash>'` |
+| `package.json` | `1.9.2` |
+| `js/version.js` | `APP_VERSION = '1.9.2'` |
+| `sw.js` | `CACHE_NAME = 'paint-shell-v1-9-2-<shell-hash>'` |
 
 The hash changes whenever a precached source changes. Never edit `CACHE_NAME`
 by hand; run `npm run sw:sync` only when syncing manually during development.

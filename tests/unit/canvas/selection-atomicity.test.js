@@ -347,7 +347,10 @@ test('release notes history is preserved, newest first', () => {
   // relabelled it and 1.7.0's notes vanished from About.
   const versions = RELEASE_NOTES.map((entry) => entry.version);
   assert.ok(versions.includes('1.7.0'), '1.7.0 must remain in the history');
+  assert.ok(versions.includes('1.9.1'), '1.9.1 must remain in the history');
+  assert.ok(versions.includes('1.8.0'), 'the October 1.8.0 release must remain in the history');
   assert.ok(versions.includes('1.6.1'));
+  assert.equal(RELEASE_NOTES.find((entry) => entry.version === '1.8.0')?.date, '2026-10-02');
   assert.equal(new Set(versions).size, versions.length, 'no version may appear twice');
   // Strictly descending, comparing patch numbers too (1.6.1 > 1.6.0).
   const toParts = (v) => v.split('.').map(Number);

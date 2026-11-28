@@ -7,6 +7,14 @@ export const RELEASE_NOTES = Object.freeze([
 		version: APP_VERSION,
 		date: '2026-11-28',
 		highlights: [
+			'Keep more room for drawing with a compact Ribbon and a clearer History layout.',
+			'Manage Ribbon visibility and order from Settings, with redundant controls removed.',
+		],
+	},
+	{
+		version: '1.9.1',
+		date: '2026-11-28',
+		highlights: [
 			'Resize the whole canvas and image together; Undo restores the original bounds, with quick size and scale presets.',
 			'Build a personal Custom Actions toolbar with drag-and-drop, reorderable actions, and one- or two-column and icon-only layouts.',
 			'Reorder ribbon groups and choose a responsive layout, with clearer Pan controls for touch and narrow screens.',

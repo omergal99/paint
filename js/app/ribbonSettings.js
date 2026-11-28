@@ -1,5 +1,5 @@
 // js/app/ribbonSettings.js
-// Settings ▸ Ribbon rows: visibility, order, and Details for each group.
+// Settings ▸ Ribbon rows: visibility, order, and group tabs.
 import { t } from '../i18n/messages.js';
 import { appendDialogIndicator } from '../ui/DialogIndicator.js';
 import { applyRibbonGroupOrder, readRibbonGroupOrder } from './ribbonGroupOrder.js';
@@ -64,7 +64,12 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
         if (separator?.classList.contains('separator')) separator.style.display = checkbox.checked ? '' : 'none';
         saveSettings();
       });
-      checkboxLabel.textContent = isExtras ? t('ui.settingsAlwaysVisible', { group: titleText }) : titleText;
+      checkboxLabel.textContent = titleText;
+      if (isExtras) {
+        const tooltip = t('ui.settingsAlwaysVisible', { group: titleText });
+        checkbox.title = tooltip;
+        checkboxLabel.title = tooltip;
+      }
       label.append(checkbox, checkboxLabel);
       const orderControls = document.createElement('div');
       orderControls.className = 'ribbon-group-order-controls';
@@ -114,18 +119,7 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
       tab.setAttribute('aria-label', tab.title);
       appendDialogIndicator(tab);
       tab.addEventListener('click', () => sidebar.openGroupSettings(groupSection));
-      if (groupKey === 'custom-actions') {
-        const manage = document.createElement('button');
-        manage.type = 'button';
-        manage.className = 'ribbon-setting-details';
-        manage.dataset.tag = 'ribbon-group-manage-custom-actions';
-        manage.textContent = t('ui.customActionsManage');
-        manage.setAttribute('aria-label', t('ui.customActionsManageAria'));
-        manage.addEventListener('click', () => sidebar.openCustomActionsManager());
-        row.append(label, orderControls, manage, tab);
-      } else {
-        row.append(label, orderControls, tab);
-      }
+      row.append(label, orderControls, tab);
       container.appendChild(row);
     });
   };

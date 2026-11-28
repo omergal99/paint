@@ -41,8 +41,8 @@
 	--w10-text-dim: #595959;
 	--w10-canvas-bg: #808080;
 	--ribbon-control-band: 50px;
-	--ribbon-title-band: 12px;
-	--ribbon-compact-height: 80px;
+	--ribbon-title-band: 16px;
+	--ribbon-compact-height: 76px;
 	--font-ui: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
 	--canvas-viewport-padding: 10px;
 }
@@ -580,7 +580,7 @@ body {
 	justify-content: center;
 	font-size: 12px;
 	color: var(--w10-text-dim);
-	min-height: 20px;
+	min-height: var(--ribbon-title-band);
 	line-height: 1.2;
 	margin-top: 0;
 	white-space: nowrap;
@@ -597,8 +597,8 @@ body {
 .ribbon-group-title-label {
 	display: inline-flex;
 	align-items: center;
-	min-height: 20px;
-	padding: 0 3px;
+	min-height: var(--ribbon-title-band);
+	padding: 0 2px;
 	border: 0;
 	border-radius: 3px;
 	background: transparent;
@@ -623,6 +623,8 @@ body {
 
 .custom-actions-ribbon-row {
 	min-width: 0;
+	align-self: stretch;
+	justify-content: flex-start;
 }
 .custom-actions-toolbar {
 	display: grid;
@@ -737,17 +739,6 @@ body {
 	width: 12px;
 	height: 12px;
 }
-.ribbon-group-history {
-	justify-content: space-between;
-}
-.ribbon-group-history > .rbtn-stack {
-	height: var(--ribbon-control-band);
-	justify-content: space-between;
-}
-.history-ribbon-row {
-	width: 100%;
-	justify-content: flex-end;
-}
 .ribbon-group-drop-target {
 	outline: 2px dashed var(--w10-accent);
 	outline-offset: -2px;
@@ -769,9 +760,20 @@ body {
 	display: flex;
 	flex-direction: column;
 }
+.history-ribbon-column {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+}
 .history-ribbon-row {
 	display: flex;
 	align-items: center;
+	justify-content: center;
+	gap: 2px;
+}
+.history-undo-redo-row {
+	display: flex;
 	gap: 2px;
 }
 

@@ -1,6 +1,9 @@
 # Project status and improvement plan
 
-**Reviewed:** 2026-11-28 · **Repository version:** 1.9.1
+**Reviewed snapshot:** 2026-11-28 · **Version reviewed:** 1.9.1
+This audit predates the 1.9.2 Ribbon changes below; its verification results
+remain historical and do not certify version 1.9.2.
+
 This is a repository/source review, not a claim of full browser, device, or
 Lighthouse certification. Exact commands and the final results from this
 change are recorded at handoff.
