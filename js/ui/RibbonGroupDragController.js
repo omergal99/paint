@@ -1,5 +1,5 @@
 import { moveRibbonGroupOrder } from '../app/ribbonGroupOrder.js';
-import { RIBBON_GROUP_KEYS } from '../core/constants.js';
+import { OPEN_HAND_ICON_PATH, RIBBON_GROUP_KEYS } from '../core/constants.js';
 import { t } from '../i18n/messages.js';
 import { createActionTransferController } from './ActionTransferController.js';
 
@@ -8,18 +8,16 @@ const TRANSFER_TYPE = 'application/x-paint-ribbon-group';
 const createGripIcon = (documentRef) => {
 	const icon = documentRef.createElementNS('http://www.w3.org/2000/svg', 'svg');
 	icon.setAttribute('class', 'icon');
-	icon.setAttribute('viewBox', '0 0 16 16');
+	icon.setAttribute('viewBox', '0 0 20 20');
 	icon.setAttribute('aria-hidden', 'true');
 	icon.setAttribute('focusable', 'false');
-	for (const y of [4, 8, 12]) {
-		const line = documentRef.createElementNS('http://www.w3.org/2000/svg', 'path');
-		line.setAttribute('d', `M3 ${y}h10`);
-		line.setAttribute('fill', 'none');
-		line.setAttribute('stroke', 'currentColor');
-		line.setAttribute('stroke-width', '1.5');
-		line.setAttribute('stroke-linecap', 'round');
-		icon.append(line);
-	}
+	const hand = documentRef.createElementNS('http://www.w3.org/2000/svg', 'path');
+	hand.setAttribute('d', OPEN_HAND_ICON_PATH);
+	hand.setAttribute('fill', 'none');
+	hand.setAttribute('stroke', 'currentColor');
+	hand.setAttribute('stroke-width', '1');
+	hand.setAttribute('stroke-linejoin', 'round');
+	icon.append(hand);
 	return icon;
 };
 

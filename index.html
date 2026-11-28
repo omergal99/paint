@@ -100,6 +100,10 @@
 				<symbol id="icon-save" viewBox="0 0 20 20">
 					<path d="M3 3h11l3 3v11H3zM6 3v5h7V3M6 13h8v4H6z" fill="none" stroke="currentColor" stroke-linejoin="round" />
 				</symbol>
+				<symbol id="icon-open-hand" viewBox="0 0 20 20">
+					<path d="M6.5 9V4.5a1 1 0 0 1 2 0V9V3.5a1 1 0 0 1 2 0V9V4.5a1 1 0 0 1 2 0V9V6a1 1 0 0 1 2 0v5.2c0 3.2-2.1 5.3-5.1 5.3H8.6c-1.6 0-2.8-.8-3.6-2.1L3.6 12a1.2 1.2 0 0 1 2.1-1.1L6.5 12V9Z"
+						fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
+				</symbol>
 				<symbol id="icon-image-file" viewBox="0 0 20 20">
 					<rect x="3" y="3" width="14" height="14" fill="none" stroke="currentColor" />
 					<circle cx="7" cy="7" r="1.5" fill="currentColor" />
@@ -251,7 +255,9 @@
 					</div>
 				</div>
 				<input type="file" id="file-input" accept="image/*" hidden aria-hidden="true" tabindex="-1">
-				<div class="ribbon-group-title">File</div>
+				<div class="ribbon-group-title">
+					<button type="button" class="ribbon-group-title-label" data-i18n="ribbon.groups.file">File</button>
+				</div>
 			</section>
 
 			<div class="separator separator-after-file"></div>
@@ -279,7 +285,9 @@
 							<span>Copy</span></button>
 					</div>
 				</div>
-				<div class="ribbon-group-title">Clipboard</div>
+				<div class="ribbon-group-title">
+					<button type="button" class="ribbon-group-title-label" data-i18n="ribbon.groups.clipboard">Clipboard</button>
+				</div>
 			</section>
 
 			<div class="separator separator-after-clipboard" style="display:none"></div>
@@ -493,7 +501,9 @@
 						</div>
 					</div>
 				</div>
-				<div class="ribbon-group-title">Image</div>
+				<div class="ribbon-group-title">
+					<button type="button" class="ribbon-group-title-label" data-i18n="ribbon.groups.image">Image</button>
+				</div>
 			</section>
 
 			<div class="separator separator-after-image"></div>
@@ -680,8 +690,7 @@
 								title="Hand / Pan" aria-label="Hand / Pan"
 								data-i18n-attr="title:ui.handPan,aria-label:ui.handPan">
 								<svg class="icon size5" viewBox="0 0 20 20" aria-hidden="true">
-									<path d="M10 2v16M2 10h16M10 2 7 5m3-3 3 3M18 10l-3-3m3 3-3 3M10 18l-3-3m3 3 3-3M2 10l3-3m-3 3 3 3"
-										fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
+									<use href="#icon-open-hand" />
 								</svg>
 							</button>
 						</div>
@@ -707,7 +716,9 @@
 						</div>
 					</div>
 				</div>
-				<div class="ribbon-group-title">Tools</div>
+				<div class="ribbon-group-title">
+					<button type="button" class="ribbon-group-title-label" data-i18n="ribbon.groups.tools">Tools</button>
+				</div>
 			</section>
 
 			<div class="separator separator-after-tools"></div>
@@ -934,7 +945,9 @@
 						</div>
 					</div>
 				</div>
-				<div class="ribbon-group-title">Shapes</div>
+				<div class="ribbon-group-title">
+					<button type="button" class="ribbon-group-title-label" data-i18n="ribbon.groups.shapes">Shapes</button>
+				</div>
 			</section>
 
 			<div class="separator separator-after-shapes"></div>
@@ -1039,7 +1052,9 @@
 							style="background:#deb887"></button>
 					</div>
 				</div>
-				<div class="ribbon-group-title">Colors</div>
+				<div class="ribbon-group-title">
+					<button type="button" class="ribbon-group-title-label" data-i18n="ribbon.groups.colors">Colors</button>
+				</div>
 			</section>
 
 			<div class="separator separator-after-colors"></div>
@@ -1091,7 +1106,7 @@
 							<path d="M9 4.75h8M9 10h8M9 15.25h8" fill="none" stroke="currentColor" stroke-linecap="round" />
 						</svg>
 					</button>
-					<span data-i18n="ui.custom">Custom</span>
+					<button type="button" class="ribbon-group-title-label" data-i18n="ui.custom">Custom</button>
 				</div>
 			</section>
 
@@ -1117,7 +1132,9 @@
 						</svg>
 						<span>AI Chat</span></button>
 				</div>
-				<div class="ribbon-group-title">Extras</div>
+				<div class="ribbon-group-title">
+					<button type="button" class="ribbon-group-title-label" data-i18n="ui.extras">Extras</button>
+				</div>
 			</section>
 
 			<div class="separator separator-after-extras"></div>

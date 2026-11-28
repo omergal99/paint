@@ -42,7 +42,7 @@
 	--w10-canvas-bg: #808080;
 	--ribbon-control-band: 50px;
 	--ribbon-title-band: 12px;
-	--ribbon-compact-height: 74px;
+	--ribbon-compact-height: 80px;
 	--font-ui: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
 	--canvas-viewport-padding: 10px;
 }
@@ -568,7 +568,7 @@ body {
 	flex-direction: column;
 	align-items: center;
 	justify-content: space-between;
-	gap: 3px;
+	gap: 2px;
 	padding: 2px 2px 2px;
 	min-width: max-content;
 	min-height: var(--ribbon-control-band);
@@ -578,19 +578,36 @@ body {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: 11px;
+	font-size: 12px;
 	color: var(--w10-text-dim);
-	min-height: 24px;
+	min-height: 20px;
 	line-height: 1.2;
 	margin-top: 0;
 	white-space: nowrap;
 	cursor: pointer;
 	gap: 2px;
-	padding: 0 2px;
+	padding: 0;
 	box-sizing: border-box;
 	border-radius: 2px;
 }
-.ribbon-group-title:hover {
+.ribbon-group-custom-actions .ribbon-group-title {
+	cursor: default;
+	gap: 1px;
+}
+.ribbon-group-title-label {
+	display: inline-flex;
+	align-items: center;
+	min-height: 20px;
+	padding: 0 3px;
+	border: 0;
+	border-radius: 3px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.ribbon-group-title-label:hover,
+.ribbon-group-title-label:focus-visible {
 	background: var(--w10-hover);
 	color: var(--w10-accent);
 }
@@ -675,9 +692,9 @@ body {
 .custom-actions-manage {
 	display: inline-grid;
 	place-items: center;
-	flex: 0 0 24px;
-	width: 24px;
-	height: 24px;
+	flex: 0 0 16px;
+	width: 16px;
+	height: 16px;
 	padding: 0;
 	border: 0;
 	border-radius: 3px;
@@ -686,8 +703,8 @@ body {
 	cursor: pointer;
 }
 .custom-actions-manage .icon {
-	width: 17px;
-	height: 17px;
+	width: 12px;
+	height: 12px;
 }
 .custom-actions-manage:hover,
 .custom-actions-manage:focus-visible {
@@ -697,9 +714,9 @@ body {
 .ribbon-group-drag-handle {
 	display: inline-grid;
 	place-items: center;
-	flex: 0 0 24px;
-	width: 24px;
-	height: 24px;
+	flex: 0 0 16px;
+	width: 16px;
+	height: 16px;
 	padding: 0;
 	border: 0;
 	border-radius: 3px;
@@ -717,8 +734,19 @@ body {
 	color: var(--w10-accent);
 }
 .ribbon-group-drag-handle .icon {
-	width: 14px;
-	height: 14px;
+	width: 12px;
+	height: 12px;
+}
+.ribbon-group-history {
+	justify-content: space-between;
+}
+.ribbon-group-history > .rbtn-stack {
+	height: var(--ribbon-control-band);
+	justify-content: space-between;
+}
+.history-ribbon-row {
+	width: 100%;
+	justify-content: flex-end;
 }
 .ribbon-group-drop-target {
 	outline: 2px dashed var(--w10-accent);
@@ -6170,6 +6198,9 @@ button:not(:disabled):hover {
 		flex-direction: column;
 		height: 100dvh;
 		min-height: 100dvh;
+	}
+	.canvas-viewport {
+		padding: 0;
 	}
 	.ribbon-group-tools .tool-grid .tool-btn[data-tool="pan"] {
 		display: inline-flex;

@@ -47,6 +47,15 @@ const touchTap = async (selector) => {
   });
 };
 
+const touchDrag = async (selector, from, to) => {
+  const point = await controlPoint(selector);
+  const start = { id: 1, x: point.x + from.x, y: point.y + from.y, radiusX: 2, radiusY: 2, force: 1 };
+  const end = { id: 1, x: point.x + to.x, y: point.y + to.y, radiusX: 2, radiusY: 2, force: 1 };
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [end] });
+  await browser.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
+
 const setDirection = async (direction) => {
   await clickControl('#btn-settings');
   await browser.waitForFunction('document.querySelector("#settings-dialog")?.open === true');
@@ -125,10 +134,14 @@ browserTest({
     assert.equal(await session.evaluate('document.querySelector("#custom-actions-title")?.textContent'), 'Custom actions');
     assert.equal(
       await session.evaluate(`(() => {
-        const manage = document.querySelector('#custom-actions-manage').getBoundingClientRect();
-        const settings = document.querySelector('#btn-settings').getBoundingClientRect();
-        return manage.top === settings.top
-          && manage.height === settings.height
+        const title = document.querySelector('.ribbon-group-custom-actions .ribbon-group-title');
+        const manage = document.querySelector('#custom-actions-manage');
+        const label = title?.querySelector('.ribbon-group-title-label');
+        const manageRect = manage.getBoundingClientRect();
+        return title?.contains(manage) === true
+          && title?.contains(label) === true
+          && manageRect.width === 16
+          && manageRect.height === 16
           && document.querySelector('#custom-actions-manage svg path')?.getAttribute('d')
             !== document.querySelector('#btn-settings svg path')?.getAttribute('d');
       })()`),
@@ -233,6 +246,9 @@ browserTest({
     assert.equal(panControl.iconVisible, true);
     assert.equal(panControl.accessibleName, 'Hand / Pan');
     assert.equal(panControl.textContent, '');
+    assert.equal(await session.evaluate(
+      'getComputedStyle(document.querySelector("#canvas-viewport")).paddingInlineStart',
+    ), '0px');
     await closeSidebarIfOpen(true);
     await openManager(true);
     const initialFocusAction = await session.evaluate('document.activeElement?.dataset.customActionAdd || null');
@@ -303,10 +319,24 @@ browserTest({
       `Custom Actions toolbar escaped the viewport: ${JSON.stringify(layout)}`,
     );
     assert.ok(await session.evaluate('Boolean(document.querySelector(".ribbon") && !document.querySelector(".ribbon").hidden)'));
-    await touchTap('#custom-actions-toolbar [data-custom-action-id="pencilTool"]');
+    await session.setViewport({ width: 320, height: 844, mobile: true, deviceScaleFactor: 1 });
+    assert.equal(await session.evaluate(
+      'getComputedStyle(document.querySelector("#canvas-viewport")).paddingInlineStart',
+    ), '0px');
+    await touchTap('#tool-pan');
     await session.waitForFunction(
-      'document.querySelector(\'.tool-btn[data-tool="pencil"]\')?.classList.contains("active") === true',
+      'document.querySelector("#canvas-viewport")?.classList.contains("pan-mode") === true',
     );
+    const beforePan = await session.evaluate(`(() => ({
+      left: document.querySelector("#canvas-viewport").scrollLeft,
+      top: document.querySelector("#canvas-viewport").scrollTop,
+    }))()`);
+    await touchDrag('#overlay-canvas', { x: -40, y: 20 }, { x: 40, y: 20 });
+    const afterPan = await session.evaluate(`(() => ({
+      left: document.querySelector("#canvas-viewport").scrollLeft,
+      top: document.querySelector("#canvas-viewport").scrollTop,
+    }))()`);
+    assert.notDeepEqual(afterPan, beforePan);
   });
   await step('Reload the mobile configuration and confirm local order and clean diagnostics', async () => {
     await reloadPaint();

@@ -34,6 +34,10 @@ export const STORAGE_KEYS = Object.freeze({
 	workspaceStripVisible: 'paint:workspace-strip-visible',
 });
 
+// Shared open-hand icon path for visible Pan controls and drag affordances.
+// The 20px viewBox contract keeps it identifiable at compact 12–16px sizes.
+export const OPEN_HAND_ICON_PATH = 'M6.5 9V4.5a1 1 0 0 1 2 0V9V3.5a1 1 0 0 1 2 0V9V4.5a1 1 0 0 1 2 0V9V6a1 1 0 0 1 2 0v5.2c0 3.2-2.1 5.3-5.1 5.3H8.6c-1.6 0-2.8-.8-3.6-2.1L3.6 12a1.2 1.2 0 0 1 2.1-1.1L6.5 12V9Z';
+
 export const EVENTS = Object.freeze({
 	settingsChanged: 'paint:settings-changed',
 	documentChanged: 'paint:document-changed',

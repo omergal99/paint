@@ -137,8 +137,19 @@ browserTest({
 			toolbarHidden: document.querySelector('#custom-actions-toolbar').hidden,
 			toolbarWidth: document.querySelector('#custom-actions-toolbar').getBoundingClientRect().width,
 			manageLabel: document.querySelector('#custom-actions-manage').getAttribute('aria-label'),
+			manageSize: (() => {
+				const rect = document.querySelector('#custom-actions-manage').getBoundingClientRect();
+				return { width: rect.width, height: rect.height };
+			})(),
 			dragHandleCount: document.querySelectorAll('#ribbon [data-ribbon-drag-handle]').length,
+			dragHandleSize: (() => {
+				const rect = document.querySelector(
+					'[data-ribbon-drag-handle][data-ribbon-group-key="custom-actions"]',
+				)?.getBoundingClientRect();
+				return rect ? { width: rect.width, height: rect.height } : null;
+			})(),
 			titleCount: document.querySelectorAll('#ribbon .ribbon-group[data-ribbon-key] .ribbon-group-title').length,
+			titleLabelCount: document.querySelectorAll('#ribbon .ribbon-group-title-label').length,
 			historyDragLabel: document.querySelector(
 				'[data-ribbon-drag-handle][data-ribbon-group-key="history"]',
 			)?.getAttribute('aria-label'),
@@ -148,7 +159,10 @@ browserTest({
 		assert.equal(emptyState.toolbarHidden, true);
 		assert.equal(emptyState.toolbarWidth, 0);
 		assert.match(emptyState.manageLabel, /Manage custom actions/i);
+		assert.deepEqual(emptyState.manageSize, { width: 16, height: 16 });
+		assert.deepEqual(emptyState.dragHandleSize, { width: 16, height: 16 });
 		assert.equal(emptyState.dragHandleCount, emptyState.titleCount + 1);
+		assert.ok(emptyState.titleLabelCount >= 7);
 		assert.match(emptyState.historyDragLabel, /History/i);
 		assert.equal(emptyState.panDesktopDisplay, 'none');
 		assert.equal(emptyState.panMenuItem, true);

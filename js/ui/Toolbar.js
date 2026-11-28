@@ -1,7 +1,7 @@
 // js/ui/Toolbar.js
 import { createSliderControl } from './SliderControl.js';
 import { getSelectedEmoji, setSelectedEmoji, renderEmojiGrid, syncEmojiSelection } from '../tools/EmojiStore.js';
-import { STORAGE_KEYS } from '../core/constants.js';
+import { OPEN_HAND_ICON_PATH, STORAGE_KEYS } from '../core/constants.js';
 const SHAPE_STORAGE_KEY = 'paint:selected-shape';
 const SHAPE_AFTER_DRAW_KEY = 'paint:shape-select-after-draw';
 const TEXT_AFTER_DRAW_KEY = STORAGE_KEYS.textSelectAfterDraw;
@@ -20,15 +20,13 @@ const TOOL_MENU_ITEMS = Object.freeze([
   Object.freeze({ tool: 'pan', labelKey: 'ui.handPan', label: 'Hand / Pan' }),
 ]);
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-const PAN_ICON_PATH = 'M6.5 9V4.5a1 1 0 0 1 2 0V9V3.5a1 1 0 0 1 2 0V9V4.5a1 1 0 0 1 2 0V9V6a1 1 0 0 1 2 0v5.2c0 3.2-2.1 5.3-5.1 5.3H8.6c-1.6 0-2.8-.8-3.6-2.1L3.6 12a1.2 1.2 0 0 1 2.1-1.1L6.5 12V9Z';
-
 const createPanIcon = (document) => {
   const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
   svg.setAttribute('class', 'icon');
   svg.setAttribute('viewBox', '0 0 20 20');
   svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(SVG_NAMESPACE, 'path');
-  path.setAttribute('d', PAN_ICON_PATH);
+  path.setAttribute('d', OPEN_HAND_ICON_PATH);
   path.setAttribute('fill', 'none');
   path.setAttribute('stroke', 'currentColor');
   path.setAttribute('stroke-linejoin', 'round');
