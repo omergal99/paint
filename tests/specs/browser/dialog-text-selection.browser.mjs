@@ -29,6 +29,27 @@ const controlPoint = (selector) => browser.waitForFunction(`(() => {
 
 const clickControl = async (selector) => browser.mouseClick(await controlPoint(selector));
 
+const rightClickControl = async (selector) => {
+	const { x, y } = await controlPoint(selector);
+	await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+	await browser.send('Input.dispatchMouseEvent', {
+		type: 'mousePressed',
+		x,
+		y,
+		button: 'right',
+		buttons: 2,
+		clickCount: 1,
+	});
+	await browser.send('Input.dispatchMouseEvent', {
+		type: 'mouseReleased',
+		x,
+		y,
+		button: 'right',
+		buttons: 0,
+		clickCount: 1,
+	});
+};
+
 const partialTextBounds = (selector) => browser.waitForFunction(`(() => {
 	const element = document.querySelector(${JSON.stringify(selector)});
 	if (!element) return false;
@@ -54,6 +75,29 @@ browserTest({
 }, async ({ browser: session, step }) => {
 	await step('Open the reported Settings History route in a clean browser context', async () => {
 		const url = new URL(process.env.LOCAL_BROWSER_BASE_URL);
+		await session.installScriptOnNewDocument(`
+			window.__paintLocalTestReady = false;
+			window.addEventListener('paint:ready', () => {
+				window.__paintLocalTestReady = true;
+			}, { once: true });
+		`);
+		await session.navigate(`${url.origin}${url.pathname}`);
+		await session.waitForApplication(
+			'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0',
+		);
+		await rightClickControl('#btn-new');
+		await session.waitForFunction(
+			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true',
+		);
+		await clickControl('#custom-actions-context-toggle');
+		await session.waitForFunction(
+			'document.querySelector(".ribbon-group-custom-actions")?.hidden === false',
+		);
+		await rightClickControl('#btn-new');
+		await clickControl('#custom-actions-context-toggle');
+		await session.waitForFunction(
+			'document.querySelector("#custom-actions-toolbar [data-custom-action-id=\\"newFile\\"]") === null',
+		);
 		url.searchParams.set('dialog', 'settings');
 		url.searchParams.set('tab', 'history');
 		await session.navigate(url.href);

@@ -136,8 +136,54 @@ browserTest({
 }, async ({ browser: session, step }) => {
 	let expectedRibbonGroupOrder = null;
 	await step('Verify the compact empty state, icons, and default layout', async () => {
+		const historyProbe = await session.installScriptOnNewDocument(`(() => {
+			window.__historyDatabaseOpenCalls = 0;
+			const originalOpen = IDBFactory.prototype.open;
+			IDBFactory.prototype.open = function(name, ...args) {
+				if (name === 'omerpaint_global_history') window.__historyDatabaseOpenCalls += 1;
+				return originalOpen.call(this, name, ...args);
+			};
+		})()`);
 		await paint.open({ width: 1280, height: 800, deviceScaleFactor: 1 });
+		const startupState = await session.evaluate(`(() => ({
+			customActionsHidden: document.querySelector('.ribbon-group-custom-actions').hidden,
+			historyDatabaseOpens: window.__historyDatabaseOpenCalls,
+			bootMarks: performance.getEntriesByType('mark')
+				.filter(({ name }) => [
+					'boot:start',
+					'boot:after-hydrate',
+					'boot:interactive',
+				].includes(name))
+				.map(({ name, startTime }) => ({ name, startTime })),
+		}))()`);
+		assert.equal(startupState.customActionsHidden, true, 'the empty Custom group is hidden on first use');
+		assert.equal(startupState.historyDatabaseOpens, 0, 'History storage is not opened during cold startup');
+		assert.deepEqual(
+			startupState.bootMarks.map(({ name }) => name),
+			['boot:start', 'boot:after-hydrate', 'boot:interactive'],
+		);
+		assert.ok(startupState.bootMarks[1].startTime > startupState.bootMarks[0].startTime);
+		assert.ok(startupState.bootMarks[2].startTime > startupState.bootMarks[1].startTime);
+		await session.removeScriptOnNewDocument(historyProbe.identifier);
+
+		await rightClickControl('#btn-new');
+		await session.waitForFunction(
+			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true',
+		);
+		await clickControl('#custom-actions-context-toggle');
+		await session.waitForFunction(`document.querySelector('.ribbon-group-custom-actions')?.hidden === false
+			&& document.querySelector('#custom-actions-toolbar [data-custom-action-id="newFile"]') !== null`);
+		await session.waitForFunction(
+			'document.querySelector("#custom-actions-toolbar [data-custom-action-id=\\"newFile\\"]")?.classList.contains("custom-action-drop-confirmed") === true',
+		);
+		await rightClickControl('#btn-new');
+		await clickControl('#custom-actions-context-toggle');
+		await session.waitForFunction(
+			'document.querySelector("#custom-actions-toolbar [data-custom-action-id=\\"newFile\\"]") === null',
+		);
+
 		const emptyState = await session.evaluate(`(() => ({
+			customActionsHidden: document.querySelector('.ribbon-group-custom-actions').hidden,
 			toolbarHidden: document.querySelector('#custom-actions-toolbar').hidden,
 			toolbarWidth: document.querySelector('#custom-actions-toolbar').getBoundingClientRect().width,
 			manageLabel: document.querySelector('#custom-actions-manage').getAttribute('aria-label'),
@@ -152,12 +198,16 @@ browserTest({
 				)?.getBoundingClientRect();
 				return rect ? { width: rect.width, height: rect.height } : null;
 			})(),
+			manageArrow: document.querySelector('#custom-actions-manage .dialog-arrow-icon-compact') !== null,
+			fileButtonWidths: ['#btn-open-menu', '#btn-file-more'].map(
+				(selector) => document.querySelector(selector).getBoundingClientRect().width,
+			),
 			titleCount: document.querySelectorAll('#ribbon .ribbon-group[data-ribbon-key] .ribbon-group-title').length,
 			titleLabelCount: document.querySelectorAll('#ribbon .ribbon-group-title-label').length,
 			ribbonMetrics: (() => {
 				const title = document.querySelector('#ribbon .ribbon-group-title');
 				const titleLabel = document.querySelector('#ribbon .ribbon-group-title-label');
-				const historyColumn = document.querySelector('.history-ribbon-column');
+				const historyGroup = document.querySelector('.ribbon-group-history');
 				const historyTopRow = document.querySelector('.history-undo-redo-row');
 				const historyBottomRow = document.querySelector('.history-ribbon-row');
 				const historyUndoRedo = ['#btn-undo', '#btn-redo']
@@ -172,8 +222,9 @@ browserTest({
 					titleMinHeight: title ? getComputedStyle(title).minHeight : null,
 					labelMinHeight: titleLabel ? getComputedStyle(titleLabel).minHeight : null,
 					labelPadding: titleLabel ? getComputedStyle(titleLabel).padding : null,
-					historyDirection: historyColumn ? getComputedStyle(historyColumn).flexDirection : null,
-					historyGap: historyColumn ? getComputedStyle(historyColumn).gap : null,
+					historyDirection: historyGroup ? getComputedStyle(historyGroup).flexDirection : null,
+					historyGap: historyGroup ? getComputedStyle(historyGroup).gap : null,
+					historyRowIsGroupChild: historyBottomRow?.parentElement === historyGroup,
 					historyBottomDirection: historyBottomRow
 						? getComputedStyle(historyBottomRow).flexDirection : null,
 					historyTopBottomGap: historyTopRow && historyBottomRow
@@ -202,10 +253,13 @@ browserTest({
 			panDesktopDisplay: getComputedStyle(document.querySelector('#tool-pan')).display,
 			panMenuItem: Boolean(document.querySelector('.tools-menu .tool-menu-item[data-tool="pan"]')),
 		}))()`);
+		assert.equal(emptyState.customActionsHidden, false);
 		assert.equal(emptyState.toolbarHidden, true);
 		assert.equal(emptyState.toolbarWidth, 0);
 		assert.match(emptyState.manageLabel, /Manage custom actions/i);
 		assert.deepEqual(emptyState.manageSize, { width: 16, height: 16 });
+		assert.equal(emptyState.manageArrow, true);
+		assert.ok(Math.abs(emptyState.fileButtonWidths[0] - emptyState.fileButtonWidths[1]) < 1);
 		assert.deepEqual(emptyState.dragHandleSize, { width: 16, height: 16 });
 		assert.equal(emptyState.dragHandleCount, emptyState.titleCount + 1);
 		assert.ok(emptyState.titleLabelCount >= 7);
@@ -215,6 +269,7 @@ browserTest({
 		assert.equal(emptyState.ribbonMetrics.labelPadding, '0px 2px');
 		assert.equal(emptyState.ribbonMetrics.historyDirection, 'column');
 		assert.equal(emptyState.ribbonMetrics.historyGap, '4px');
+		assert.equal(emptyState.ribbonMetrics.historyRowIsGroupChild, true);
 		assert.equal(emptyState.ribbonMetrics.historyBottomDirection, 'row');
 		assert.equal(emptyState.ribbonMetrics.historyTopBottomGap, 4);
 		assert.ok(
@@ -540,9 +595,15 @@ browserTest({
 			await checkRibbonLayout(position, 'grid');
 			assert.equal(
 				await session.evaluate(
-					'getComputedStyle(document.querySelector(".history-ribbon-column")).flexDirection',
+					'getComputedStyle(document.querySelector(".ribbon-group-history")).flexDirection',
 				),
 				'column',
+			);
+			assert.equal(
+				await session.evaluate(
+					'document.querySelector(".history-ribbon-row").parentElement === document.querySelector(".ribbon-group-history")',
+				),
+				true,
 			);
 			assert.equal(
 				await session.evaluate(

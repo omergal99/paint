@@ -16,12 +16,13 @@ export const createActionTransferController = ({
 
 	const eventController = new AbortController();
 	let activeTarget = null;
+	let activeSource = null;
 
-	const setActiveTarget = (target) => {
+	const setActiveTarget = (target, source = activeSource) => {
 		if (activeTarget === target) return;
-		if (activeTarget) onTargetChange?.(activeTarget, false);
+		if (activeTarget) onTargetChange?.(activeTarget, false, source);
 		activeTarget = target || null;
-		if (activeTarget) onTargetChange?.(activeTarget, true);
+		if (activeTarget) onTargetChange?.(activeTarget, true, source);
 	};
 
 	const carriesTransferType = (event) => (
@@ -30,7 +31,13 @@ export const createActionTransferController = ({
 
 	const handleDragStart = (event) => {
 		const source = getSource(event.target, event);
-		if (!source?.id || !event.dataTransfer) return;
+		if (!source?.id || !event.dataTransfer) {
+			setActiveTarget(null, activeSource);
+			activeSource = null;
+			return;
+		}
+		setActiveTarget(null, activeSource);
+		activeSource = source;
 		event.dataTransfer.setData(transferType, source.id);
 		event.dataTransfer.setData('text/plain', source.id);
 		event.dataTransfer.effectAllowed = effectAllowed;
@@ -44,7 +51,7 @@ export const createActionTransferController = ({
 		}
 		event.preventDefault();
 		if (event.dataTransfer) event.dataTransfer.dropEffect = dropEffect;
-		setActiveTarget(target);
+		setActiveTarget(target, activeSource);
 	};
 
 	const handleDrop = (event) => {
@@ -52,11 +59,14 @@ export const createActionTransferController = ({
 		const id = event.dataTransfer?.getData(transferType);
 		if (!target || !id) return;
 		event.preventDefault();
-		setActiveTarget(null);
+		setActiveTarget(null, activeSource);
 		onDrop({ id, target, event });
 	};
 
-	const handleDragEnd = () => setActiveTarget(null);
+	const handleDragEnd = () => {
+		setActiveTarget(null, activeSource);
+		activeSource = null;
+	};
 	documentRef.addEventListener('dragstart', handleDragStart, { signal: eventController.signal });
 	documentRef.addEventListener('dragover', handleDragOver, { signal: eventController.signal });
 	documentRef.addEventListener('drop', handleDrop, { signal: eventController.signal });
@@ -65,7 +75,8 @@ export const createActionTransferController = ({
 	return Object.freeze({
 		destroy() {
 			eventController.abort();
-			setActiveTarget(null);
+			setActiveTarget(null, activeSource);
+			activeSource = null;
 		},
 	});
 };

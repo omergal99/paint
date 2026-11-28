@@ -51,13 +51,17 @@ test('action transfer accepts a typed source, marks its target, and clears liste
 		getData(type) { return values.get(type) || ''; },
 	};
 	let dropped = null;
+	const targetChanges = [];
 	const controller = createActionTransferController({
 		documentRef,
 		transferType: 'application/x-paint-action',
 		getSource: (element) => element === source ? source : null,
 		getTarget: (element) => element === target ? target : null,
 		onDrop: (result) => { dropped = result; },
-		onTargetChange: (element, active) => element.classList.toggle('drop-active', active),
+		onTargetChange: (element, active, draggedSource) => {
+			targetChanges.push({ active, draggedSource });
+			element.classList.toggle('drop-active', active);
+		},
 	});
 
 	documentRef.dispatch('dragstart', { target: source, dataTransfer });
@@ -73,6 +77,10 @@ test('action transfer accepts a typed source, marks its target, and clears liste
 	assert.equal(dragOver.defaultPrevented, true);
 	assert.equal(dataTransfer.dropEffect, 'copy');
 	assert.equal(classes.has('drop-active'), true);
+	assert.deepEqual(targetChanges, [{
+		active: true,
+		draggedSource: source,
+	}]);
 
 	const drop = {
 		target,
@@ -84,6 +92,7 @@ test('action transfer accepts a typed source, marks its target, and clears liste
 	assert.equal(dropped.id, 'resizeCanvas');
 	assert.equal(dropped.target, target);
 	assert.equal(classes.has('drop-active'), false);
+	assert.deepEqual(targetChanges[1], { active: false, draggedSource: source });
 
 	controller.destroy();
 	assert.equal(documentRef.listenerCount(), 0);

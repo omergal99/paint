@@ -1,5 +1,9 @@
 import { CUSTOM_ACTION_DEFINITIONS, normalizeCustomActionIds } from '../app/customActionCatalog.js';
-import { CUSTOM_ACTION_DISPLAY_MODES, CUSTOM_ACTION_LAYOUTS } from '../core/constants.js';
+import {
+	CUSTOM_ACTION_DISPLAY_MODES,
+	CUSTOM_ACTION_LAYOUTS,
+	CUSTOM_ACTIONS_RIBBON_GROUP_KEY,
+} from '../core/constants.js';
 import { t } from '../i18n/messages.js';
 
 const findAction = (actionId) => CUSTOM_ACTION_DEFINITIONS.find(({ id }) => id === actionId);
@@ -8,6 +12,7 @@ export const createCustomActionsController = ({
 	commandRegistry,
 	settingsStore,
 	statusBar,
+	ribbonGroupVisibility,
 	documentRef = globalThis.document,
 } = {}) => {
 	const toolbar = documentRef?.getElementById('custom-actions-toolbar');
@@ -23,7 +28,7 @@ export const createCustomActionsController = ({
 
 	if (!toolbar || !dialog || !availableList || !selectedList || !layoutSelect || !displaySelect || !emptyMessage
 		|| !manageButton || !saveButton || !cancelButton || !commandRegistry?.has
-		|| !settingsStore || !statusBar?.flash) {
+		|| !settingsStore || !statusBar?.flash || !ribbonGroupVisibility?.setVisibility) {
 		throw new TypeError('Custom Actions requires its toolbar, dialog, lists, settings store, and status bar.');
 	}
 
@@ -297,35 +302,49 @@ export const createCustomActionsController = ({
 	};
 
 	const saveDraft = () => {
-		const previousIds = currentIds;
-		const previousLayout = currentLayout;
-		const previousDisplay = currentDisplay;
+		const previous = settingsStore.get();
 		const nextIds = normalizeCustomActionIds(draft);
-		const result = settingsStore.set({
+		const settingsPatch = {
 			customActions: nextIds,
 			customActionsLayout: draftLayout,
 			customActionsDisplay: draftDisplay,
-		});
-		if (!result.persisted) {
-			settingsStore.set({
-				customActions: previousIds,
-				customActionsLayout: previousLayout,
-				customActionsDisplay: previousDisplay,
-			});
+		};
+		const addedAction = nextIds.some((id) => !currentIds.includes(id));
+		const persisted = addedAction
+			? ribbonGroupVisibility.setVisibility({
+				groupKey: CUSTOM_ACTIONS_RIBBON_GROUP_KEY,
+				visible: true,
+				settingsPatch,
+			})
+			: settingsStore.set(settingsPatch).persisted;
+		if (!persisted) {
+			if (!addedAction) {
+				settingsStore.replace(previous);
+				statusBar.flash(t('ui.customActionsSaveFailed'));
+			}
 			draft = nextIds;
 			renderManager();
-			statusBar.flash(t('ui.customActionsSaveFailed'));
 			return;
 		}
 		dialog.close();
 	};
 
 	const persistActionIds = (nextIds) => {
-		const previous = normalizeCustomActionIds(settingsStore.get().customActions);
-		const result = settingsStore.set({ customActions: nextIds });
-		if (result.persisted) return true;
-		settingsStore.set({ customActions: previous });
-		statusBar.flash(t('ui.customActionsSaveFailed'));
+		const previous = settingsStore.get();
+		const current = normalizeCustomActionIds(previous.customActions);
+		const addedAction = nextIds.some((id) => !current.includes(id));
+		const persisted = addedAction
+			? ribbonGroupVisibility.setVisibility({
+				groupKey: CUSTOM_ACTIONS_RIBBON_GROUP_KEY,
+				visible: true,
+				settingsPatch: { customActions: nextIds },
+			})
+			: settingsStore.set({ customActions: nextIds }).persisted;
+		if (persisted) return true;
+		if (!addedAction) {
+			settingsStore.replace(previous);
+			statusBar.flash(t('ui.customActionsSaveFailed'));
+		}
 		return false;
 	};
 

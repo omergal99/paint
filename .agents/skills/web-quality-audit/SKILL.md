@@ -55,6 +55,12 @@ rendering, video/audio content, ad surface, or multi-page navigation to audit.
 
 ### Editor-specific metrics
 
+- Startup phase durations from `boot:start`, `boot:after-hydrate`, and
+  `boot:interactive`; record cold/warm profile, cache, Service Worker, browser,
+  viewport, and sample count separately. Require at least 10 independent
+  observations before comparing builds or setting a regression budget.
+- Confirm History IndexedDB and previews remain on demand; do not treat a
+  source-level lazy path as browser evidence.
 - pointermove handler count and duplicate coordinate/layout work;
 - long tasks during drawing, zooming, menus, and history rendering;
 - memory growth across repeated snapshots, undo/redo, image import, and clear;

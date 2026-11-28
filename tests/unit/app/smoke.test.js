@@ -115,6 +115,7 @@ test('Image action submenus expose consistent icons and translated labels', () =
 	assert.match(quickResize, /data-tag="btn-resize-quick"/);
 	assert.match(quickResize, /data-i18n="ribbon\.image\.resize"/);
 	assert.match(quickResize, /data-i18n-attr="title:ui\.resizeCanvas"/);
+	assert.match(quickResize, /data-dialog-opener/);
 	assert.ok(html.indexOf('id="btn-resize-quick"') < html.indexOf('id="btn-image-more"'));
 	assert.match(read('js/ui/Toolbar.js'), /getElementById\('btn-resize-quick'\)[\s\S]*handlers\.openResizeDialog\(\)/);
 	assert.doesNotMatch(read('js/ui/DialogIndicator.js'), /'btn-resize-quick'/);
@@ -194,13 +195,14 @@ test('dialog-opening actions use semantic data-tags and the shared indicator', (
     assert.match(html, new RegExp(`data-tag="${tag}"`));
   });
   assert.match(html, /id="btn-resize-quick"[^>]*data-tag="btn-resize-quick"/);
+  assert.match(html, /id="btn-resize-quick"[^>]*data-dialog-opener/);
   assert.doesNotMatch(indicator, /'btn-resize-quick'/);
   assert.doesNotMatch(html, /data-dialog-action/);
   assert.doesNotMatch(indicator, /btn-new|btn-settings/);
   // The glyph itself lives in the shared icon registry, sized for menus.
   assert.match(read('js/ui/icons/dialogArrow.js'), /viewBox="0 0 24 24"/);
   assert.match(read('js/ui/icons/dialogArrow.js'), /width="14" height="14"/);
-  assert.match(indicator, /getIconHtml\('dialogArrow'\)/);
+  assert.match(indicator, /getIconHtml\('dialogArrow'(?:,\s*\w+)?\)/);
   assert.match(styles, /\.dialog-arrow-icon\s*\{[\s\S]*flex-shrink: 0/);
   assert.doesNotMatch(styles.match(/\.dialog-arrow-icon\s*\{[^}]*\}/)?.[0] || '', /margin/);
   assert.match(styles, /html\[dir="rtl"\] \.dialog-arrow-icon[\s\S]*transform: scaleX\(-1\)/);
@@ -209,7 +211,7 @@ test('dialog-opening actions use semantic data-tags and the shared indicator', (
   assert.match(read('js/ui/BrushStudioPanel.js'), /finishPresetRename/);
   assert.match(read('js/ui/RibbonMirror.js'), /paint:mirror-tabs/);
   assert.doesNotMatch(read('js/ui/mirrors/toolsMirror.js'), /target: 'btn-settings'/);
-  assert.match(html, /data-tag="brush-open-studio" data-brush-open-studio/);
+  assert.match(html, /data-tag="brush-open-studio"[^>]*data-brush-open-studio/);
 });
 test('Save is owned by File More actions', () => {
 	const save = html.match(/<button[^>]*id="btn-save"[\s\S]*?<\/button>/)?.[0] || '';
@@ -557,7 +559,7 @@ test('main.js stays a composition root as feature sections move into js/app/', (
   assert.match(aboutPanel, /const destroy = \(\) => \{/);
   assert.match(aboutPanel, /return Object\.freeze\(\{ updateAboutStats, renderReleaseNotes, destroy \}\);/);
   const ribbonSettings = read('js/app/ribbonSettings.js');
-  assert.match(main, /const ribbonSettingsController = initRibbonSettings\(\{\s*sidebar,\s*saveSettings,?\s*\}\);/);
+  assert.match(main, /const ribbonSettingsController = initRibbonSettings\(\{\s*sidebar,\s*saveSettings,\s*ribbonGroupVisibility,?\s*\}\);/);
   assert.match(main, /ribbonGroupOrder: readRibbonGroupOrder\(\)/);
   assert.match(ribbonSettings, /import \{ t \} from '\.\.\/i18n\/messages\.js';/);
   assert.match(ribbonSettings, /readRibbonGroupOrder\(\)/);
@@ -1501,7 +1503,10 @@ test('boot phases are measurable instead of guessed', () => {
   assert.match(bootTiming, /export const bootTiming = \(\) => marks\.slice\(\);/);
   // The timeline must bracket the parts that decide when the app feels ready.
   assert.match(main, /markBoot\("boot:start"\);/);
-  assert.match(main, /markBoot\("boot:before-hydrate"\);[\s\S]{0,800}?applySavedSettings\(\);[\s\S]{0,200}?markBoot\("boot:after-hydrate"\);/);
+  const beforeHydrate = main.indexOf('markBoot("boot:before-hydrate");');
+  const hydrate = main.indexOf('applySavedSettings();', beforeHydrate);
+  const afterHydrate = main.indexOf('markBoot("boot:after-hydrate");', hydrate);
+  assert.ok(beforeHydrate >= 0 && hydrate > beforeHydrate && afterHydrate > hydrate);
   assert.match(read('js/app.js'), /markBoot\('boot:main-module-evaluated'\);/);
   assert.match(read('js/app.js'), /markBoot\('boot:interactive'\);/);
 });

@@ -34,6 +34,27 @@ const controlPoint = (selector) => browser.waitForFunction(`(() => {
 
 const clickControl = async (selector) => browser.mouseClick(await controlPoint(selector));
 
+const rightClickControl = async (selector) => {
+  const { x, y } = await controlPoint(selector);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  await browser.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'right',
+    buttons: 2,
+    clickCount: 1,
+  });
+  await browser.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'right',
+    buttons: 0,
+    clickCount: 1,
+  });
+};
+
 const touchTap = async (selector) => {
   const { x, y } = await controlPoint(selector);
   const touchPoint = { id: 1, x, y, radiusX: 2, radiusY: 2, force: 1 };
@@ -127,6 +148,25 @@ browserTest({
   let baselineHash;
   await step('Open Paint and add, reorder, and save Desktop actions', async () => {
     await paint.open({ width: 1280, height: 800, deviceScaleFactor: 1 });
+    assert.equal(
+      await session.evaluate('document.querySelector(".ribbon-group-custom-actions")?.hidden'),
+      true,
+      'the empty Custom group starts hidden',
+    );
+    await rightClickControl('#btn-new');
+    await session.waitForFunction(
+      'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true',
+    );
+    await clickControl('#custom-actions-context-toggle');
+    await session.waitForFunction(
+      'document.querySelector(".ribbon-group-custom-actions")?.hidden === false'
+        + ' && document.querySelector("#custom-actions-toolbar [data-custom-action-id=\\"newFile\\"]") !== null',
+    );
+    await rightClickControl('#btn-new');
+    await clickControl('#custom-actions-context-toggle');
+    await session.waitForFunction(
+      'document.querySelector("#custom-actions-toolbar [data-custom-action-id=\\"newFile\\"]") === null',
+    );
     assert.equal(
       await session.evaluate('document.querySelector(".ribbon-group-custom-actions .ribbon-group-title [data-i18n=\\"ui.custom\\"]")?.textContent.trim()'),
       'Custom',

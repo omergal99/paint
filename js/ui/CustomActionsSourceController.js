@@ -25,9 +25,12 @@ export const createCustomActionsSourceController = ({
 
 	const eventController = new AbortController();
 	const originalDraggable = new Map();
+	const feedbackTimers = new Map();
+	const feedbackTokens = new Map();
 	let contextAction = null;
 	let contextSource = null;
 	let contextMenus = [];
+	let duplicateDropTarget = null;
 
 	const isInCustomActionsDialog = (element) => Boolean(element.closest?.('#custom-actions-dialog'));
 
@@ -81,6 +84,43 @@ export const createCustomActionsSourceController = ({
 		contextMenus = [];
 	};
 
+	const findCustomActionButton = (actionId) => (
+		[...dropTarget.querySelectorAll('[data-custom-action-id]')]
+			.find((button) => button.dataset.customActionId === actionId) || null
+	);
+
+	const flashAction = (actionId) => {
+		const button = findCustomActionButton(actionId);
+		if (!button) return;
+		const clearTimeoutRef = documentRef.defaultView?.clearTimeout?.bind(documentRef.defaultView)
+			|| globalThis.clearTimeout;
+		const setTimeoutRef = documentRef.defaultView?.setTimeout?.bind(documentRef.defaultView)
+			|| globalThis.setTimeout;
+		const previousTimer = feedbackTimers.get(button);
+		if (previousTimer) clearTimeoutRef(previousTimer);
+		const token = {};
+		feedbackTokens.set(button, token);
+
+		button.classList.remove('custom-action-drop-confirmed');
+		const scheduleFrame = documentRef.defaultView?.requestAnimationFrame?.bind(documentRef.defaultView)
+			|| ((callback) => callback());
+		scheduleFrame(() => {
+			if (eventController.signal.aborted || feedbackTokens.get(button) !== token || !button.isConnected) return;
+			button.classList.add('custom-action-drop-confirmed');
+			feedbackTimers.set(button, setTimeoutRef(() => {
+				if (feedbackTokens.get(button) !== token) return;
+				button.classList.remove('custom-action-drop-confirmed');
+				feedbackTimers.delete(button);
+				feedbackTokens.delete(button);
+			}, 2000));
+		});
+	};
+
+	const clearDuplicateDropTarget = () => {
+		duplicateDropTarget?.classList.remove('custom-action-drop-duplicate');
+		duplicateDropTarget = null;
+	};
+
 	const handleContextMenu = (event) => {
 		const button = event.target.closest?.('button');
 		const definition = findSourceDefinition(button);
@@ -101,10 +141,11 @@ export const createCustomActionsSourceController = ({
 
 	const handleContextAction = () => {
 		if (!contextAction) return;
+		const action = contextAction;
 		const source = contextSource;
-		const isSelected = actionController.isSelected(contextAction.id);
-		if (isSelected) actionController.remove(contextAction.id);
-		else actionController.add(contextAction.id);
+		const isSelected = actionController.isSelected(action.id);
+		if (isSelected) actionController.remove(action.id);
+		else if (actionController.add(action.id)) flashAction(action.id);
 		closeMenus(contextMenus);
 		clearContext();
 		(source?.isConnected ? source : documentRef.getElementById('custom-actions-manage'))?.focus();
@@ -126,7 +167,10 @@ export const createCustomActionsSourceController = ({
 		source?.focus();
 	};
 
-	const clearDropState = () => dropTarget.classList.remove('custom-actions-drop-active');
+	const clearDropState = () => {
+		dropTarget.classList.remove('custom-actions-drop-active');
+		clearDuplicateDropTarget();
+	};
 	const transferController = createActionTransferController({
 		documentRef,
 		transferType: ACTION_ID_TRANSFER_TYPE,
@@ -138,11 +182,18 @@ export const createCustomActionsSourceController = ({
 			target?.closest?.('.ribbon-group-custom-actions') === dropTarget ? dropTarget : null
 		),
 		onDrop: ({ id }) => {
-			if (CUSTOM_ACTION_DEFINITIONS.some(({ id: actionId }) => actionId === id)
-				&& commandRegistry.has(id)) actionController.add(id);
+			if (!CUSTOM_ACTION_DEFINITIONS.some(({ id: actionId }) => actionId === id)
+				|| !commandRegistry.has(id)) return;
+			const alreadySelected = actionController.isSelected(id);
+			const added = actionController.add(id);
+			if (alreadySelected || added) flashAction(id);
 		},
-		onTargetChange: (target, active) => {
+		onTargetChange: (target, active, source) => {
 			target.classList.toggle('custom-actions-drop-active', active);
+			clearDuplicateDropTarget();
+			if (!active || !source?.id) return;
+			duplicateDropTarget = findCustomActionButton(source.id);
+			duplicateDropTarget?.classList.add('custom-action-drop-duplicate');
 		},
 	});
 	const handleContextDismiss = (event) => {
@@ -172,6 +223,14 @@ export const createCustomActionsSourceController = ({
 				else button.setAttribute('draggable', value);
 			});
 			originalDraggable.clear();
+			const clearTimeoutRef = documentRef.defaultView?.clearTimeout?.bind(documentRef.defaultView)
+				|| globalThis.clearTimeout;
+			feedbackTimers.forEach((timer) => {
+				clearTimeoutRef(timer);
+			});
+			feedbackTimers.forEach((_, button) => button.classList.remove('custom-action-drop-confirmed'));
+			feedbackTimers.clear();
+			feedbackTokens.clear();
 			clearDropState();
 		},
 	});

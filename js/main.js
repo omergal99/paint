@@ -33,6 +33,7 @@ import { createPaintSettingsRegistry } from "./app/settingsRegistry.js";
 import { initAboutPanel } from "./app/aboutPanel.js";
 import { initShortcutSettings } from "./app/shortcutSettings.js";
 import { initRibbonSettings } from "./app/ribbonSettings.js";
+import { createRibbonGroupVisibilityController } from "./app/ribbonGroupVisibility.js";
 import { createRibbonGroupDragController } from "./ui/RibbonGroupDragController.js";
 import { CUSTOM_ACTION_DEFINITIONS } from "./app/customActionCatalog.js";
 import {
@@ -97,6 +98,7 @@ import {
   HISTORY_VIEWS,
   KEYBOARD_KEYS,
   RIBBON_POSITIONS,
+  CUSTOM_ACTIONS_RIBBON_GROUP_KEY,
   SHORTCUT_ACTIONS,
   SHORTCUT_DEFINITIONS,
   STORAGE_KEYS,
@@ -537,6 +539,10 @@ const statusBar = createStatusBar({
   onStatus: recordStatusHistory,
 });
 reportSettingsSaveFailure = (message) => statusBar.flash(message);
+const ribbonGroupVisibility = createRibbonGroupVisibilityController({
+  settingsStore,
+  onPersistenceFailure: () => statusBar.flash(t("ui.settingsSaveFailed")),
+});
 
 // Step 13 keeps the parent session as the pane-assignment source of truth.
 // Split panes render isolated full Paint app instances so each raster/editor
@@ -963,6 +969,7 @@ const sidebar = new Sidebar({
   dialogService,
   aiConnectionStore,
   brushState,
+  ribbonGroupVisibility,
 });
 
 // Dialog URLs are owned by the router; this adapter keeps the historical call
@@ -1756,6 +1763,7 @@ const customActionsController = createCustomActionsController({
   commandRegistry,
   settingsStore,
   statusBar,
+  ribbonGroupVisibility,
 });
 sidebar.setCustomActionsManager(() => customActionsController.open());
 const ribbonGroupDragController = createRibbonGroupDragController({
@@ -2037,6 +2045,7 @@ const { updateAboutStats } = aboutPanel;
 const ribbonSettingsController = initRibbonSettings({
   sidebar,
   saveSettings,
+  ribbonGroupVisibility,
 });
 const { syncRibbonSettingsControls } = ribbonSettingsController;
 // Canvas viewport padding slider: the module owns its hydration and wiring.
@@ -2300,11 +2309,18 @@ markBoot("boot:before-hydrate");
 // before hydration so no DOM-derived saveSettings() can revive the old value.
 const migrateRibbonGroupVisibility = () => {
   const settings = readSettings();
-  if (Number(settings.ribbonGroupVisibilityVersion) >= 1) return;
-  settingsStore.set({
-    ribbonVisibility: { ...settings.ribbonVisibility, clipboard: false },
-    ribbonGroupVisibilityVersion: 1,
+  const version = Number(settings.ribbonGroupVisibilityVersion) || 0;
+  if (version >= 2) return;
+  const ribbonVisibility = { ...settings.ribbonVisibility };
+  if (version < 1) ribbonVisibility.clipboard = false;
+  if (version < 2 && ribbonVisibility[CUSTOM_ACTIONS_RIBBON_GROUP_KEY] === undefined) {
+    ribbonVisibility[CUSTOM_ACTIONS_RIBBON_GROUP_KEY] = false;
+  }
+  const result = settingsStore.set({
+    ribbonVisibility,
+    ribbonGroupVisibilityVersion: 2,
   });
+  if (!result.persisted) reportSettingsSaveFailure(t("ui.settingsSaveFailed"));
 };
 migrateRibbonGroupVisibility();
 applySavedSettings();

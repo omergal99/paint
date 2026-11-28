@@ -46,6 +46,7 @@ export const EVENTS = Object.freeze({
 	storageError: 'paint:storage-error',
 	textFontFamilyChanged: 'paint:text-font-family-change',
 	openAdjustments: 'paint:open-adjustments',
+	ribbonGroupVisibilityChange: 'paint:ribbon-group-visibility-change',
 });
 
 export const KEYBOARD_KEYS = Object.freeze({
@@ -199,6 +200,8 @@ export const CUSTOM_ACTION_COMMANDS = Object.freeze({
 	selectLasso: 'selectLasso',
 });
 
+export const CUSTOM_ACTIONS_RIBBON_GROUP_KEY = 'custom-actions';
+
 export const RIBBON_GROUP_KEYS = Object.freeze([
 	'file',
 	'clipboard',
@@ -207,7 +210,7 @@ export const RIBBON_GROUP_KEYS = Object.freeze([
 	'shapes',
 	'colors',
 	'history',
-	'custom-actions',
+	CUSTOM_ACTIONS_RIBBON_GROUP_KEY,
 	'extras',
 ]);
 
@@ -288,11 +291,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	showStatusCanvasSize: true, // Retained storage key for the Show zoom slider setting.
 	restoreLastImage: false,
 	ribbonLayout: null,
-	// The Clipboard group lives in File > More by default; "Show Entire Group"
-	// in the Clipboard ribbon settings re-enables it. The version lets the
-	// one-time migration in main.js collapse it for existing installs too.
-	ribbonVisibility: { clipboard: false },
-	ribbonGroupVisibilityVersion: 0,
+	// Clipboard lives in File > More and Custom Actions starts hidden until
+	// the user enables it or pins an action. The version migrates older
+	// visibility preferences without overwriting explicit choices.
+	ribbonVisibility: { clipboard: false, [CUSTOM_ACTIONS_RIBBON_GROUP_KEY]: false },
+	ribbonGroupVisibilityVersion: 2,
 	buttonVisibility: {},
 	favoriteShapes: [],
 	customActions: [],

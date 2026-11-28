@@ -2,10 +2,11 @@
 // Settings ▸ Ribbon rows: visibility, order, and group tabs.
 import { t } from '../i18n/messages.js';
 import { appendDialogIndicator } from '../ui/DialogIndicator.js';
+import { EVENTS } from '../core/constants.js';
 import { applyRibbonGroupOrder, readRibbonGroupOrder } from './ribbonGroupOrder.js';
 
 /** @param {object} deps collaborators owned by main.js */
-export const initRibbonSettings = ({ sidebar, saveSettings }) => {
+export const initRibbonSettings = ({ sidebar, saveSettings, ribbonGroupVisibility }) => {
   const eventController = new AbortController();
 
   const syncRibbonSettingsControls = () => {
@@ -53,16 +54,10 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
       if (isExtras) checkbox.disabled = true;
       checkbox.addEventListener('change', () => {
         if (isExtras) return;
-        [...groupSection.children]
-          .filter((child) => !child.classList.contains('ribbon-group-title') && child.id !== 'file-input')
-          .forEach((child) => {
-            child.hidden = !checkbox.checked;
-            child.style.display = checkbox.checked ? '' : 'none';
-          });
-        const separator = groupSection.nextElementSibling;
-        groupSection.hidden = !checkbox.checked;
-        if (separator?.classList.contains('separator')) separator.style.display = checkbox.checked ? '' : 'none';
-        saveSettings();
+        if (!ribbonGroupVisibility.setVisibility({
+          groupKey,
+          visible: checkbox.checked,
+        })) checkbox.checked = !checkbox.checked;
       });
       checkboxLabel.textContent = titleText;
       if (isExtras) {
@@ -125,6 +120,11 @@ export const initRibbonSettings = ({ sidebar, saveSettings }) => {
   };
 
   populateRibbonSettings();
+  document.documentElement?.addEventListener(
+    EVENTS.ribbonGroupVisibilityChange,
+    syncRibbonSettingsControls,
+    { signal: eventController.signal },
+  );
   document.documentElement?.addEventListener('paint:locale-change', populateRibbonSettings, {
     signal: eventController.signal,
   });

@@ -17,23 +17,29 @@ const DIALOG_INDICATOR_TAGS = Object.freeze([
   'settings-history-clear',
   'settings-reset',
   'settings-clear-data',
+  'custom-actions-manage',
+  'custom-actions-context-manage',
 ]);
 
 const DIRECT_INDICATOR = ':scope > .dialog-arrow-icon';
 
-export const appendDialogIndicator = (element) => {
+export const appendDialogIndicator = (element, { compact = false } = {}) => {
   if (!element || typeof element.insertAdjacentHTML !== 'function') return null;
   if (element.querySelector(DIRECT_INDICATOR)) return null;
   // insertAdjacentHTML appends the markup without re-parsing (and therefore
   // without re-binding) the element's existing children and listeners.
-  element.insertAdjacentHTML('beforeend', ` ${getIconHtml('dialogArrow')}`);
+  const extraClass = compact ? 'dialog-arrow-icon-compact' : '';
+  element.insertAdjacentHTML('beforeend', ` ${getIconHtml('dialogArrow', extraClass)}`);
   return element.querySelector(DIRECT_INDICATOR) || null;
 };
 
 export const initializeDialogIndicators = ({ root = globalThis.document } = {}) => {
-  const actions = DIALOG_INDICATOR_TAGS
+  const actions = new Set(DIALOG_INDICATOR_TAGS
     .map((tag) => root?.querySelector?.(`[data-tag="${tag}"]`))
-    .filter(Boolean);
-  actions.forEach((action) => appendDialogIndicator(action));
-  return actions.length;
+    .filter(Boolean));
+  root?.querySelectorAll?.('[data-dialog-opener]').forEach((action) => actions.add(action));
+  actions.forEach((action) => appendDialogIndicator(action, {
+    compact: action.dataset?.dialogIndicator === 'compact',
+  }));
+  return actions.size;
 };

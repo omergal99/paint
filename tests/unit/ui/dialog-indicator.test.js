@@ -31,7 +31,7 @@ test('the dialog arrow glyph is owned by the shared icon registry and sized for 
   assert.match(getIconHtml('dialogArrow', 'extra'), /class="extra dialog-arrow-icon"/);
 });
 
-test('appendDialogIndicator inserts the shared glyph exactly once', () => {
+test('appendDialogIndicator inserts the shared glyph exactly once, including compact controls', () => {
   const action = makeAction();
   const icon = appendDialogIndicator(action);
   assert.ok(icon, 'the appended icon is returned');
@@ -40,6 +40,9 @@ test('appendDialogIndicator inserts the shared glyph exactly once', () => {
   assert.match(action.inserted[0], /class="dialog-arrow-icon"/);
   assert.equal(appendDialogIndicator(action), null, 'a second append is a no-op');
   assert.equal(action.inserted.length, 1);
+  const compactAction = makeAction();
+  appendDialogIndicator(compactAction, { compact: true });
+  assert.match(compactAction.inserted[0], /dialog-arrow-icon-compact/);
   assert.equal(appendDialogIndicator(null), null);
 });
 
@@ -57,8 +60,20 @@ test('initializeDialogIndicators marks every dialog-opening action', () => {
     },
   };
   const count = initializeDialogIndicators({ root });
-  assert.equal(count, 12);
+  assert.equal(count, 14);
   assert.ok(found.every((action) => action.inserted.length === 1));
-  assert.ok(!queriedTags.includes('btn-resize-quick'), 'the quick Resize ribbon button has no dialog arrow');
+  assert.ok(!queriedTags.includes('btn-resize-quick'), 'the quick Resize ribbon button is declared with data-dialog-opener');
   assert.ok(queriedTags.includes('btn-canvas-size'), 'the Image menu Resize action keeps its dialog arrow');
+});
+
+test('initializeDialogIndicators decorates controls registered with data-dialog-opener', () => {
+  const action = makeAction();
+  action.dataset = { dialogIndicator: 'compact' };
+  const root = {
+    querySelector: () => null,
+    querySelectorAll: (selector) => selector === '[data-dialog-opener]' ? [action] : [],
+  };
+
+  assert.equal(initializeDialogIndicators({ root }), 1);
+  assert.match(action.inserted[0], /dialog-arrow-icon-compact/);
 });

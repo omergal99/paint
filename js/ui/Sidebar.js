@@ -13,6 +13,7 @@ import { shapesMirrorDescriptor } from './mirrors/shapesMirror.js';
 import { colorsMirrorDescriptor } from './mirrors/colorsMirror.js';
 import { createExtrasMirrorDescriptor } from './mirrors/extrasMirror.js';
 import { historyMirrorDescriptor } from './mirrors/historyMirror.js';
+import { appendDialogIndicator } from './DialogIndicator.js';
 import { t } from '../i18n/messages.js';
 import { formatUnambiguousDate, formatUnambiguousTime } from '../utils/datetime.js';
 
@@ -58,13 +59,24 @@ const MIRROR_DESCRIPTORS = Object.freeze({
 });
 
 export class Sidebar {
-	constructor({ canvasManager, statusBar, palette, aiCommandService = null, dialogService, aiConnectionStore = null, historyManager = null, brushState = null }) {
+	constructor({
+		canvasManager,
+		statusBar,
+		palette,
+		aiCommandService = null,
+		dialogService,
+		aiConnectionStore = null,
+		historyManager = null,
+		brushState = null,
+		ribbonGroupVisibility,
+	}) {
 		this.canvasManager = canvasManager;
 		this.brushState = brushState;
 		this.historyManager = historyManager;
 		this.statusBar = statusBar;
 		this.palette = palette;
 		this.dialogService = dialogService;
+		this.ribbonGroupVisibility = ribbonGroupVisibility;
 
 		this.sidebar = document.getElementById('right-sidebar');
 		this.title = document.getElementById('sidebar-title');
@@ -565,7 +577,9 @@ export class Sidebar {
 			manageActions.type = 'button';
 			manageActions.className = 'ribbon-setting-details custom-actions-sidebar-manage';
 			manageActions.dataset.tag = 'sidebar-custom-actions-manage';
+			manageActions.dataset.dialogOpener = 'true';
 			manageActions.textContent = t('ui.customActionsManageAria');
+			appendDialogIndicator(manageActions);
 			manageActions.addEventListener('click', () => this.openCustomActionsManager());
 			this.groupSettingsContainer.appendChild(manageActions);
 		}
@@ -602,6 +616,7 @@ export class Sidebar {
 		cbGroup.type = 'checkbox';
 		cbGroup.id = 'sidebar-group-visibility';
 		cbGroup.dataset.tag = 'sidebar-group-visibility';
+		cbGroup.dataset.ribbonGroupSetting = `ribbon-group-${mirrorKey}`;
 		const groupLabel = document.createElement('label');
 		groupLabel.htmlFor = cbGroup.id;
 		groupLabel.dataset.tag = 'sidebar-group-visibility-label';
@@ -615,20 +630,15 @@ export class Sidebar {
 		toggleGroup.append(cbGroup, groupLabel);
 		cbGroup.addEventListener('change', (e) => {
 			if (isExtras) return;
-			const groupContent = [...groupSection.children]
-				.filter((child) => !child.classList.contains('ribbon-group-title') && child.id !== 'file-input');
-			groupContent.forEach((child) => {
-				child.hidden = !e.target.checked;
-				child.style.display = e.target.checked ? '' : 'none';
-			});
-			groupSection.hidden = !e.target.checked;
-			const nextSibling = groupSection.nextElementSibling;
-			if (nextSibling && nextSibling.classList.contains('separator')) {
-				nextSibling.style.display = e.target.checked ? 'block' : 'none';
+			if (!this.ribbonGroupVisibility?.setVisibility({
+				groupKey: mirrorKey,
+				visible: e.target.checked,
+			})) {
+				e.target.checked = !e.target.checked;
+				return;
 			}
 
 			this._saveRibbonButtonState();
-			window.dispatchEvent(new CustomEvent('paint:ribbon-change'));
 		});
 		visibilityDetails.appendChild(toggleGroup);
 
