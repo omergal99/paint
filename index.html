@@ -676,6 +676,14 @@
 									<path d="M13 13l5 5" stroke-linecap="round" />
 								</svg>
 							</button>
+							<button class="rbtn cell tool-btn" id="tool-pan" data-tool="pan" data-tag="tool-pan"
+								title="Hand / Pan" aria-label="Hand / Pan"
+								data-i18n-attr="title:ui.handPan,aria-label:ui.handPan">
+								<svg class="icon size5" viewBox="0 0 20 20" aria-hidden="true">
+									<path d="M10 2v16M2 10h16M10 2 7 5m3-3 3 3M18 10l-3-3m3 3-3 3M10 18l-3-3m3 3 3-3M2 10l3-3m-3 3 3 3"
+										fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
+								</svg>
+							</button>
 						</div>
 					</div>
 					<div class="action-menu tools-menu">
@@ -1064,6 +1072,26 @@
 			</section>
 
 			<div class="separator separator-after-history"></div>
+
+			<section class="ribbon-group ribbon-group-custom-actions" data-ribbon-key="custom-actions">
+				<div class="rbtn-row custom-actions-ribbon-row">
+					<ul id="custom-actions-toolbar" class="custom-actions-toolbar"
+						aria-label="Custom actions" data-i18n-attr="aria-label:ribbon.groups.customActions"></ul>
+					<button type="button" class="rbtn custom-actions-manage" id="custom-actions-manage"
+						data-tag="custom-actions-manage" aria-label="Manage custom actions"
+						data-i18n-attr="aria-label:ui.customActionsManageAria">
+						<svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
+							<path d="M8.2 2.4h3.6l.5 2a6.1 6.1 0 0 1 1.4.8l1.9-.8 1.8 3.1-1.5 1.4c.1.5.2 1 .2 1.5s-.1 1-.2 1.5l1.5 1.4-1.8 3.1-1.9-.8a6.1 6.1 0 0 1-1.4.8l-.5 2H8.2l-.5-2a6.1 6.1 0 0 1-1.4-.8l-1.9.8-1.8-3.1 1.5-1.4a6.1 6.1 0 0 1-.2-1.5c0-.5.1-1 .2-1.5L2.6 7.5l1.8-3.1 1.9.8a6.1 6.1 0 0 1 1.4-.8l.5-2Z"
+								fill="none" stroke="currentColor" stroke-linejoin="round" />
+							<circle cx="10" cy="10.4" r="2.1" fill="none" />
+						</svg>
+						<span data-i18n="ui.customActionsManage">Manage</span>
+					</button>
+				</div>
+				<div class="ribbon-group-title" data-i18n="ribbon.groups.customActions">Custom actions</div>
+			</section>
+
+			<div class="separator separator-after-custom-actions"></div>
 
 			<!-- AI & Settings -->
 			<section class="ribbon-group ribbon-group-extras" data-ribbon-key="extras">
@@ -1600,18 +1628,14 @@
 						<input type="checkbox" id="setting-show-status-selection" checked />
 						<label for="setting-show-status-selection" aria-label="Show selection size"
 							data-i18n-attr="aria-label:ui.showStatusSelection">
-							<span data-i18n="ui.showStatusSelectionPrefix">Show </span><strong
-								data-i18n="ui.selectionEmphasis">selection</strong><span
-								data-i18n="ui.showStatusSelectionSuffix"> size</span>
+							<span data-i18n-rich-text="ui.showStatusSelection">Show selection size</span>
 						</label>
 					</div>
 					<div class="checkbox-row" data-tag="setting-show-zoom-slider-row">
 						<input type="checkbox" id="setting-show-zoom-slider" checked />
 						<label for="setting-show-zoom-slider" aria-label="Show zoom slider"
 							data-i18n-attr="aria-label:ui.showZoomSlider">
-							<span data-i18n="ui.showZoomSliderPrefix">Show zoom </span><strong
-								data-i18n="ui.sliderEmphasis">slider</strong><span
-								data-i18n="ui.showZoomSliderSuffix"></span>
+							<span data-i18n-rich-text="ui.showZoomSlider">Show zoom slider</span>
 						</label>
 					</div>
 				</div>
@@ -1682,6 +1706,7 @@
 					<div class="ribbon-position-options" role="radiogroup" aria-labelledby="ribbon-position-label">
 						<button type="button" data-ribbon-position="top" role="radio" data-i18n="ui.top">Top</button>
 						<button type="button" data-ribbon-position="left" role="radio" data-i18n="ui.left">Left</button>
+						<button type="button" data-ribbon-position="right" role="radio" data-i18n="ui.right">Right</button>
 						<button type="button" data-ribbon-position="bottom" role="radio" data-i18n="ui.bottom">Bottom</button>
 						<button type="button" data-ribbon-position="float" role="radio" data-i18n="ui.floating">Floating</button>
 					</div>
@@ -1844,24 +1869,6 @@
 			<footer class="settings-footer"><button type="button" class="dialog-button-secondary" id="settings-footer-close"
 					data-tag="settings-footer-close">Close</button></footer>
 		</div>
-		<div class="action-menu settings-context-menu" id="settings-dialog-context-menu" hidden>
-			<div class="action-menu-items settings-context-menu-items" role="menu"
-				aria-label="Settings" data-i18n-attr="aria-label:settings.title">
-				<button type="button" role="menuitem" data-settings-context-action="settings">
-					<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
-						<path d="M8.2 2.5h3.6l.5 2a6 6 0 0 1 1.3.8l1.9-.7 1.8 3.1-1.5 1.4a6 6 0 0 1 0 1.7l1.5 1.4-1.8 3.1-1.9-.7a6 6 0 0 1-1.3.8l-.5 2H8.2l-.5-2a6 6 0 0 1-1.3-.8l-1.9.7-1.8-3.1 1.5-1.4a6 6 0 0 1 0-1.7L2.7 7.7l1.8-3.1 1.9.7a6 6 0 0 1 1.3-.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-						<circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3" />
-					</svg>
-					<span data-i18n="settings.title">Settings</span>
-				</button>
-				<button type="button" role="menuitem" data-settings-context-action="footer">
-					<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
-						<path d="M3 5.5h14M3 10h8M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-					</svg>
-					<span data-i18n="ui.footerSettingsMenu">Footer settings</span>
-				</button>
-			</div>
-		</div>
 	</dialog>
 
 	<!-- ===================== New file dialog ===================== -->
@@ -1984,6 +1991,47 @@
 			<div class="dialog-actions">
 				<button type="button" id="app-dialog-cancel" class="dialog-button-secondary">Cancel</button>
 				<button type="submit" id="app-dialog-confirm" class="dialog-button-primary">Continue</button>
+			</div>
+		</form>
+	</dialog>
+
+	<dialog id="custom-actions-dialog" class="custom-actions-dialog">
+		<form method="dialog" id="custom-actions-form">
+			<header class="dialog-header">
+				<h2 id="custom-actions-title" data-i18n="ribbon.groups.customActions">Custom actions</h2>
+			</header>
+			<p class="custom-actions-instructions" data-i18n="ui.customActionsInstructions">
+				Right-click or drag ribbon actions here. Drag to reorder, or use the move controls.
+			</p>
+			<fieldset class="custom-actions-layout">
+				<legend data-i18n="ui.customActionsLayout">Actions per line</legend>
+				<label>
+					<input type="radio" name="custom-actions-layout" value="single" />
+					<span data-i18n="ui.customActionsLayoutSingle">One per line</span>
+				</label>
+				<label>
+					<input type="radio" name="custom-actions-layout" value="grid" />
+					<span data-i18n="ui.customActionsLayoutGrid">Two per line</span>
+				</label>
+			</fieldset>
+			<div class="custom-actions-columns">
+				<section class="custom-actions-section" aria-labelledby="custom-actions-available-heading">
+					<h3 id="custom-actions-available-heading" data-i18n="ui.customActionsAvailable">Available actions</h3>
+					<ul id="custom-actions-available" class="custom-actions-list"></ul>
+				</section>
+				<section class="custom-actions-section" aria-labelledby="custom-actions-selected-heading">
+					<h3 id="custom-actions-selected-heading" data-i18n="ui.customActionsSelected">Your actions</h3>
+					<ol id="custom-actions-selected" class="custom-actions-list custom-actions-selected-list"></ol>
+					<p id="custom-actions-empty" class="custom-actions-empty" data-i18n="ui.customActionsEmpty">
+						No actions added yet.
+					</p>
+				</section>
+			</div>
+			<div class="dialog-actions">
+				<button type="button" id="custom-actions-cancel" class="dialog-button-secondary"
+					data-i18n="common.actions.cancel">Cancel</button>
+				<button type="button" id="custom-actions-save" class="dialog-button-primary"
+					data-i18n="common.actions.save">Save</button>
 			</div>
 		</form>
 	</dialog>
@@ -2175,6 +2223,25 @@
 				</svg>
 				<span data-i18n="settings.title">Settings</span>
 			</button>
+		</div>
+	</div>
+	<div class="action-menu custom-actions-context-menu" id="custom-actions-context-menu" hidden>
+		<div class="action-menu-items" role="menu" aria-label="Custom actions"
+			data-i18n-attr="aria-label:ribbon.groups.customActions">
+			<button type="button" id="custom-actions-context-toggle" role="menuitem">
+				<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+					<path class="custom-action-context-horizontal" d="M4 10h12" fill="none" stroke="currentColor"
+						stroke-width="1.5" stroke-linecap="round" />
+					<path class="custom-action-context-vertical" d="M10 4v12" fill="none" stroke="currentColor"
+						stroke-width="1.5" stroke-linecap="round" />
+				</svg>
+				<span id="custom-actions-context-label"></span>
+			</button>
+		</div>
+	</div>
+	<div class="action-menu settings-context-menu" id="footer-context-menu" hidden>
+		<div class="action-menu-items settings-context-menu-items" role="menu"
+			aria-label="Footer settings" data-i18n-attr="aria-label:ui.footerSettings">
 			<button type="button" role="menuitem" data-settings-context-action="footer">
 				<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
 					<path d="M3 5.5h14M3 10h8M3 14.5h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />

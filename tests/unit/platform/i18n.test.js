@@ -3,9 +3,12 @@ import test from 'node:test';
 
 import {
 	assertMessageCoverage,
+	ANNOTATED_MESSAGE_KEYS,
+	RICH_TEXT_MESSAGE_KEYS,
 	createI18n,
 	EN_MESSAGES,
 	findMarkupMessageKeys,
+	findInvalidAnnotatedMessages,
 	findMissingMessageKeys,
 	I18N_LOCALE_STORAGE_KEY,
 	MESSAGE_CATALOGS,
@@ -13,6 +16,7 @@ import {
 	listMessageKeys,
 	REQUIRED_MESSAGE_KEYS,
 	t,
+	getMessageDefinition,
 } from '../../../js/i18n/messages.js';
 import { ES_MESSAGES } from '../../../js/i18n/catalogs/es.js';
 import {
@@ -27,6 +31,17 @@ import {
 } from '../../../js/i18n/localeRegistry.js';
 import { createLocaleController } from '../../../js/i18n/LocaleController.js';
 import { UI_TEXT_KEYS } from '../../../js/i18n/uiText.js';
+import {
+	inspectMessageAnnotations,
+	isSafeMessageLinkUrl,
+	renderAnnotatedMessage,
+} from '../../../js/i18n/messageAnnotations.js';
+import {
+	isSafeRichTextLinkUrl,
+	parseRichText,
+	renderRichText,
+	validateRichTextTranslations,
+} from '../../../js/i18n/richText.js';
 
 const memoryStorage = (initial = {}) => {
 	const values = new Map(Object.entries(initial));
@@ -36,7 +51,7 @@ const memoryStorage = (initial = {}) => {
 	};
 };
 
-test('English catalog covers every declared markup/module key and contains no HTML templates', () => {
+test('English catalog covers every declared key and keeps markup out of translation text', () => {
 	assert.deepEqual(findMissingMessageKeys(REQUIRED_MESSAGE_KEYS), []);
 	assert.equal(assertMessageCoverage(REQUIRED_MESSAGE_KEYS), true);
 	assert.deepEqual(findMarkupMessageKeys(EN_MESSAGES), []);
@@ -44,6 +59,9 @@ test('English catalog covers every declared markup/module key and contains no HT
 		findMarkupMessageKeys({ status: { unsafe: 'Do not use <strong>HTML</strong>' } }),
 		['status.unsafe'],
 	);
+	assert.deepEqual(findInvalidAnnotatedMessages(EN_MESSAGES), []);
+	assert.deepEqual(ANNOTATED_MESSAGE_KEYS, []);
+	assert.deepEqual(RICH_TEXT_MESSAGE_KEYS, ['ui.showStatusSelection', 'ui.showZoomSlider']);
 });
 
 test('t interpolates text values, preserves an omitted placeholder, and has a stable missing-key result', () => {
@@ -54,6 +72,253 @@ test('t interpolates text values, preserves an omitted placeholder, and has a st
 	setDefaultLocale('es');
 	assert.equal(t('common.actions.save'), 'Guardar');
 	setDefaultLocale('en');
+	const richI18n = createI18n({
+		locale: 'he',
+		catalogs: {
+			he: { sample: { rich: { format: 'rich-text', text: 'Show <strong>{count} items</strong> for {name}' } } },
+		},
+	});
+	assert.equal(richI18n.t('sample.rich', { count: '<img>', name: 'file.png' }), 'Show <img> items for file.png');
+	assert.equal(richI18n.t('sample.rich'), 'Show {count} items for {name}');
+});
+
+test('Rich Text messages keep full localized sentences while t() remains plain text', () => {
+	const definition = getMessageDefinition(EN_MESSAGES, 'ui.showStatusSelection');
+	assert.equal(definition.format, 'rich-text');
+	assert.equal(definition.text, 'Show <strong>selection</strong> size');
+	assert.equal(t('ui.showStatusSelection'), 'Show selection size');
+	assert.equal(t('ui.showZoomSlider'), 'Show zoom slider');
+	assert.equal(findInvalidAnnotatedMessages(MESSAGE_CATALOGS.he).length, 0);
+	assert.deepEqual(findMarkupMessageKeys(EN_MESSAGES), []);
+});
+
+test('annotations render localized matches, placeholders, and repeated phrases as safe DOM text', () => {
+	class TestNode {
+		constructor(type, value = '') {
+			this.type = type;
+			this.value = value;
+			this.children = [];
+		}
+		append(...nodes) { this.children.push(...nodes); }
+		setAttribute(name, value) { this[name] = value; }
+	}
+	const ownerDocument = {
+		createDocumentFragment: () => new TestNode('fragment'),
+		createTextNode: (value) => new TestNode('text', value),
+		createElement: (name) => new TestNode(name),
+	};
+	const fragment = renderAnnotatedMessage({
+		message: {
+			text: 'Open {filename}; select selection, then selection. {unsafe}',
+			annotations: [
+				{ type: 'bdi', placeholder: 'filename' },
+				{ type: 'strong', match: 'selection', occurrence: 2 },
+			],
+		},
+		variables: { filename: 'תמונה <img>.png', unsafe: '<script>no</script>' },
+		ownerDocument,
+	});
+	const serialize = (node) => {
+		if (node.type === 'text') return node.value;
+		if (node.type === 'fragment') return node.children.map(serialize).join('');
+		return `<${node.type}>${node.children.map(serialize).join('')}</${node.type}>`;
+	};
+	assert.equal(
+		serialize(fragment),
+		'Open <bdi>תמונה <img>.png</bdi>; select selection, then <strong>selection</strong>. <script>no</script>',
+	);
+});
+
+test('Rich Text parser and renderer support interpolation, entities, nested tags, and bdi', () => {
+	class TestNode {
+		constructor(type) {
+			this.type = type;
+			this.children = [];
+			this.attributes = {};
+		}
+		append(...nodes) { this.children.push(...nodes); }
+		setAttribute(name, value) { this.attributes[name] = value; }
+	}
+	const ownerDocument = {
+		createDocumentFragment: () => new TestNode('fragment'),
+		createTextNode: (value) => ({ type: 'text', value }),
+		createElement: (name) => new TestNode(name),
+	};
+	const validTemplate = 'הקובץ <bdi>{filename}</bdi> <strong>נותן <em>&lt;{count}&gt;</em></strong> מאת {owner}; &amp;lt;';
+	const valid = parseRichText(validTemplate);
+	assert.deepEqual(valid.errors, []);
+	assert.deepEqual(valid.placeholders, ['count', 'filename', 'owner']);
+	const fragment = renderRichText({
+		template: validTemplate,
+		variables: { filename: 'report <img>.png', count: '<2>', owner: '<strong>name</strong>' },
+		ownerDocument,
+	});
+	const serialize = (node) => {
+		if (node.type === 'text') return node.value;
+		if (node.type === 'fragment') return node.children.map(serialize).join('');
+		return `<${node.type}>${node.children.map(serialize).join('')}</${node.type}>`;
+	};
+	assert.equal(
+		serialize(fragment),
+		'הקובץ <bdi>report <img>.png</bdi> <strong>נותן <em><<2>></em></strong> מאת <strong>name</strong>; &lt;',
+	);
+	const descendants = (node) => [
+		node,
+		...(node.children || []).flatMap(descendants),
+	];
+	const nodes = descendants(fragment);
+	assert.equal(nodes.filter((node) => node.type === 'strong').length, 1);
+	assert.ok(nodes.some((node) => node.type === 'text' && node.value === '<strong>name</strong>'));
+});
+
+test('Rich Text parser rejects malformed markup and unknown entities consistently', () => {
+	const invalidTemplates = [
+		'raw <',
+		'raw >',
+		'<script>unsafe</script>',
+		'<strong>unclosed',
+		'</strong>',
+		'<strong>one</em>',
+		'&copy;',
+		'&amp',
+		'Fish & chips',
+		'<strong><em>crossed</strong></em>',
+		'<strong class="x">translated attributes</strong>',
+		'<link:docs href="/translated">translated URL</link:docs>',
+		'<link:docs> </link:docs>',
+	];
+	invalidTemplates.forEach((template) => {
+		assert.ok(parseRichText(template).errors.length, template);
+	});
+	assert.deepEqual(parseRichText('A &lt; B &gt; C &amp; D').errors, []);
+	assert.deepEqual(parseRichText('&amp;lt;').ast.children[0].value, '&lt;');
+});
+
+test('shared Rich Text validator enforces identical locale placeholders and named link IDs', () => {
+	const source = {
+		format: 'rich-text',
+		text: 'Open <link:docs>{count} files</link:docs> for {name}',
+	};
+	assert.deepEqual(validateRichTextTranslations({
+		key: 'sample.message',
+		source,
+		translations: [{
+			locale: 'he',
+			message: {
+				format: 'rich-text',
+				text: 'פתח <link:help>{count} קבצים</link:help> עבור {file}',
+			},
+		}],
+	}), [
+		'he: sample.message missing interpolation placeholders: name',
+		'he: sample.message unexpected interpolation placeholders: file',
+		'he: sample.message missing named links: docs',
+		'he: sample.message unexpected named links: help',
+	]);
+	assert.deepEqual(validateRichTextTranslations({
+		key: 'sample.invalid',
+		source: { format: 'rich-text', text: '<em>valid</em>' },
+		translations: [{ locale: 'he', message: { format: 'rich-text', text: '<em>broken' } }],
+	}), ['he: sample.invalid unclosed tag <em>']);
+});
+
+test('Rich Text named links use application-owned safe destinations', () => {
+	assert.equal(isSafeRichTextLinkUrl('https://example.com/docs'), true);
+	assert.equal(isSafeRichTextLinkUrl('/docs'), true);
+	assert.equal(isSafeRichTextLinkUrl('javascript:alert(1)'), false);
+	assert.equal(isSafeRichTextLinkUrl('data:text/html,x'), false);
+	class TestNode {
+		constructor(type) { this.type = type; this.children = []; this.attributes = {}; }
+		append(...nodes) { this.children.push(...nodes); }
+		setAttribute(name, value) { this.attributes[name] = value; }
+	}
+	const ownerDocument = {
+		createDocumentFragment: () => new TestNode('fragment'),
+		createTextNode: (value) => ({ type: 'text', value }),
+		createElement: (name) => new TestNode(name),
+	};
+	const fragment = renderRichText({
+		template: 'Read <link:docs>documentation</link:docs>',
+		links: { docs: { href: 'https://example.com/docs', external: true } },
+		ownerDocument,
+	});
+	const link = fragment.children.find((node) => node.type !== 'text');
+	assert.equal(link.type, 'a');
+	assert.equal(link.attributes.href, 'https://example.com/docs');
+	assert.equal(link.attributes.target, '_blank');
+	assert.equal(link.attributes.rel, 'noopener noreferrer');
+	const internalFragment = renderRichText({
+		template: '<link:docs>documentation</link:docs>',
+		links: { docs: { href: '/docs' } },
+		ownerDocument,
+	});
+	const internalLink = internalFragment.children.find((node) => node.type !== 'text');
+	assert.equal(internalLink.attributes.href, '/docs');
+	assert.equal(internalLink.attributes.target, undefined);
+	assert.throws(() => renderRichText({
+		template: '<link:docs>documentation</link:docs>',
+		links: { docs: { href: 'javascript:alert(1)' } },
+		ownerDocument,
+	}), /safe application destination/);
+});
+
+test('annotation validation rejects missing phrases, placeholders, invalid occurrence, and crossing ranges', () => {
+	assert.deepEqual(
+		inspectMessageAnnotations({
+			text: 'A repeated word, repeated word',
+			annotations: [{ type: 'strong', match: 'repeated', occurrence: 3 }],
+		}).errors,
+		['annotation 1 match was not found at the requested occurrence'],
+	);
+	assert.match(
+		inspectMessageAnnotations({
+			text: 'A word',
+			annotations: [{ type: 'bdi', placeholder: 'missing' }],
+		}).errors[0],
+		/missing placeholder/,
+	);
+	assert.match(
+		inspectMessageAnnotations({
+			text: 'abcdefgh',
+			annotations: [
+				{ type: 'strong', match: 'abcde' },
+				{ type: 'em', match: 'defgh' },
+			],
+		}).errors[0],
+		/overlap/,
+	);
+});
+
+test('named annotation links use application-owned safe destinations', () => {
+	assert.equal(isSafeMessageLinkUrl('https://example.com/docs'), true);
+	assert.equal(isSafeMessageLinkUrl('/docs'), true);
+	assert.equal(isSafeMessageLinkUrl('//example.com/docs'), false);
+	assert.equal(isSafeMessageLinkUrl('javascript:alert(1)'), false);
+	assert.equal(isSafeMessageLinkUrl('data:text/html,x'), false);
+
+	class TestNode {
+		constructor(type) { this.type = type; this.children = []; this.attributes = {}; }
+		append(...nodes) { this.children.push(...nodes); }
+		setAttribute(name, value) { this.attributes[name] = value; }
+	}
+	const ownerDocument = {
+		createDocumentFragment: () => new TestNode('fragment'),
+		createTextNode: (value) => ({ type: 'text', value }),
+		createElement: (name) => new TestNode(name),
+	};
+	const fragment = renderAnnotatedMessage({
+		message: {
+			text: 'Read documentation',
+			annotations: [{ type: 'link', id: 'docs', match: 'documentation' }],
+		},
+		links: { docs: { href: 'https://example.com/docs', external: true } },
+		ownerDocument,
+	});
+	const link = fragment.children.find((node) => node.type !== 'text');
+	assert.equal(link.type, 'a');
+	assert.equal(link.attributes.href, 'https://example.com/docs');
+	assert.equal(link.attributes.target, '_blank');
+	assert.equal(link.attributes.rel, 'noopener noreferrer');
 });
 
 test('createI18n falls back from an incomplete locale to English and persists a chosen locale safely', () => {
@@ -128,6 +393,47 @@ test('locale controller renders every reviewed option and restores a saved local
 	assert.equal(root.dir, 'ltr');
 	assert.equal(controller.setDirection('auto'), 'rtl');
 	assert.equal(root.dir, 'rtl');
+});
+
+test('locale controller renders Rich Text labels as DOM nodes without losing spaces', () => {
+	class Node {
+		constructor(type, value = '') {
+			this.type = type;
+			this.value = value;
+			this.children = [];
+			this.attributes = {};
+			this.tagName = type.toUpperCase();
+			this.nodeType = type === 'text' ? 3 : type === 'fragment' ? 11 : 1;
+			this.childNodes = [];
+		}
+		append(...nodes) { this.children.push(...nodes); }
+		replaceChildren(...nodes) { this.children = nodes; }
+		setAttribute(name, value) { this.attributes[name] = value; }
+		getAttribute(name) { return this.attributes[name] ?? null; }
+		hasAttribute(name) { return Object.hasOwn(this.attributes, name); }
+	}
+	const ownerDocument = {
+		createDocumentFragment: () => new Node('fragment'),
+		createTextNode: (value) => new Node('text', value),
+		createElement: (name) => new Node(name),
+	};
+	const label = new Node('span');
+	label.attributes['data-i18n-rich-text'] = 'ui.showStatusSelection';
+	label.ownerDocument = ownerDocument;
+	const root = {
+		dataset: {},
+		ownerDocument,
+		querySelectorAll: () => [label],
+		dispatchEvent: () => true,
+	};
+	const controller = createLocaleController({ root, storage: memoryStorage() });
+	controller.bind();
+	assert.equal(label.children.length, 1);
+	assert.equal(label.children[0].type, 'fragment');
+	assert.deepEqual(
+		label.children[0].children.map((node) => node.type === 'text' ? node.value : `<${node.type}>${node.children[0].value}</${node.type}>`),
+		['Show ', '<strong>selection</strong>', ' size'],
+	);
 });
 
 test('Spanish catalog is complete before the locale is marked ready', () => {

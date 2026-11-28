@@ -165,8 +165,14 @@ export const HISTORY_LIMIT_OPTIONS = Object.freeze([0, 10, 20, 50, 100]);
 export const RIBBON_POSITIONS = Object.freeze({
 	top: 'top',
 	left: 'left',
+	right: 'right',
 	bottom: 'bottom',
 	float: 'float',
+});
+
+export const CUSTOM_ACTION_LAYOUTS = Object.freeze({
+	single: 'single',
+	grid: 'grid',
 });
 
 // Split right-click gesture: a right press becomes a tool stroke only after
@@ -234,6 +240,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	ribbonGroupVisibilityVersion: 0,
 	buttonVisibility: {},
 	favoriteShapes: [],
+	customActions: [],
+	customActionsLayout: CUSTOM_ACTION_LAYOUTS.grid,
 	showRotateInSelection: true,
 	shortcuts: DEFAULT_SHORTCUT_BINDINGS,
 	adjustParams: {},

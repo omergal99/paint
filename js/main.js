@@ -63,6 +63,7 @@ import { createColorInspector } from "./ui/ColorInspector.js";
 import { createStatusBar } from "./ui/StatusBar.js";
 import { createStatusHistoryPanel } from "./ui/StatusHistoryPanel.js";
 import { createSettingsContextMenu } from "./ui/SettingsContextMenu.js";
+import { createCustomActionsSourceController } from "./ui/CustomActionsSourceController.js";
 import { Toolbar } from "./ui/Toolbar.js";
 import { Sidebar } from "./ui/Sidebar.js";
 import {
@@ -98,6 +99,7 @@ import {
 } from "./core/constants.js";
 import { createPaintSettingsStore } from "./app/settingsStore.js";
 import { createCommandRegistry } from "./app/CommandRegistry.js";
+import { createCustomActionsController } from "./ui/CustomActionsController.js";
 import { createGlobalShortcutController } from "./app/GlobalShortcutController.js";
 import { createTextDocumentStore } from "./document/TextDocumentStore.js";
 import { createTextHistoryStore } from "./document/TextHistoryStore.js";
@@ -416,6 +418,12 @@ const shouldAutoSaveOnNew = () => {
 
 // ---------- Core managers ----------
 const eventBus = createEventBus();
+let flushWorkingCanvasAutosave = async () => ({ ok: true });
+export const setWorkingCanvasAutosave = ({ flush } = {}) => {
+  flushWorkingCanvasAutosave = typeof flush === "function"
+    ? flush
+    : async () => ({ ok: true });
+};
 const canvasManager = new CanvasManager({
   canvas: canvasEl,
   overlay: overlayEl,
@@ -1546,6 +1554,7 @@ const fileActions = initFileActions({
   commitFloatingPixels,
   discardFloatingSelection,
   bgSelect,
+  flushWorkingCanvasAutosave: () => flushWorkingCanvasAutosave(),
 });
 const {
   fileInput,
@@ -1698,6 +1707,11 @@ const actionDispatcher = createActionDispatcher({
   root: document.body,
 });
 actionDispatcher.bind();
+const customActionsController = createCustomActionsController({
+  commandRegistry,
+  settingsStore,
+  statusBar,
+});
 const globalShortcutController = createGlobalShortcutController({
   commandRegistry,
   shortcutManager,
@@ -1708,6 +1722,12 @@ globalShortcutController.bind();
 // ---------- Transformations ----------
 const actionMenuController = createActionMenuController({ root: document });
 actionMenuController.bind();
+const customActionsSourceController = createCustomActionsSourceController({
+  actionController: customActionsController,
+  commandRegistry,
+  openMenuAt: actionMenuController.openAt,
+  closeMenus: actionMenuController.closeAll,
+});
 const transforms = initCanvasTransforms({
   canvasManager,
   historyManager,
@@ -1879,13 +1899,8 @@ const settingsContextMenu = createSettingsContextMenu({
     },
     {
       target: statusFooter,
-      menu: document.getElementById("settings-context-menu"),
+      menu: document.getElementById("footer-context-menu"),
       focusTarget: statusFooter,
-    },
-    {
-      target: settingsDialog.querySelector(".settings-header"),
-      menu: document.getElementById("settings-dialog-context-menu"),
-      focusTarget: document.getElementById("settings-close"),
     },
   ].filter((binding) => binding.target && binding.menu),
   openMenuAt: actionMenuController.openAt,
@@ -2050,6 +2065,7 @@ const {
   restoreHistoryLimit,
   applyHistoryState,
 } = historyControls;
+sidebar.setHistoryReadyHandler(() => restoreHistoryLimit());
 const hydration = initSettingsHydration({
   canvasManager,
   viewportManager,
@@ -2461,11 +2477,10 @@ const savedTool = restoreToolSelection();
 toolManager.setActive(savedTool);
 saveToolSelection(savedTool);
 
-// Finish sidebar initialization after globalHistory is ready
+// Finish sidebar wiring; saved History opens its database only when requested.
 (async () => {
   await sidebar.finishInit();
   await sidebar.flushPendingAutoSave();
-  restoreHistoryLimit();
   renderSegmentedChoices();
 })();
 
@@ -2548,6 +2563,8 @@ const destroyEditor = () => {
   brushCursorOverlay.destroy();
   actionDispatcher.destroy();
   globalShortcutController.destroy();
+  customActionsSourceController.destroy();
+  customActionsController.destroy();
   adjustmentDialog.destroy();
   adjustmentDropdown.destroy();
   adjustmentTargetDropdown.destroy();

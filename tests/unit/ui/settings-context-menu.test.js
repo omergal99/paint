@@ -110,3 +110,64 @@ test('Shift+F10 opens the menu at the focused trigger and Escape restores focus'
 	assert.equal(target.focused, 1);
 	controller.destroy();
 });
+
+test('header, footer, and dialog bindings use separate scopes', () => {
+	const { node: header } = createNode();
+	const { node: footer } = createNode();
+	const { node: settingsMenu, menuItem: settingsItem } = createNode();
+	const { node: footerMenu, menuItem: footerItem } = createNode();
+	settingsItem.dataset.settingsContextAction = 'settings';
+	footerItem.dataset.settingsContextAction = 'footer';
+	const documentRef = createDocument();
+	const opened = [];
+	const selected = [];
+	const controller = createSettingsContextMenu({
+		bindings: [
+			{ target: header, menu: settingsMenu },
+			{ target: footer, menu: footerMenu },
+		],
+		openMenuAt: (...args) => opened.push(args),
+		onSelect: (selection) => selected.push(selection),
+		documentRef,
+	});
+
+	header.dispatch('contextmenu', { clientX: 30, clientY: 20 });
+	settingsMenu.dispatch('click', { target: settingsItem });
+	footer.dispatch('contextmenu', { clientX: 40, clientY: 50 });
+	footerMenu.dispatch('click', { target: footerItem });
+
+	assert.deepEqual(opened, [
+		[settingsMenu, { x: 30, y: 20 }],
+		[footerMenu, { x: 40, y: 50 }],
+	]);
+	assert.deepEqual(selected, [
+		{ action: 'settings', trigger: header },
+		{ action: 'footer', trigger: footer },
+	]);
+	controller.destroy();
+});
+
+test('context-menu binding does not override context menus inside dialogs', () => {
+	const { node: footer } = createNode();
+	const { node: footerMenu, menuItem } = createNode();
+	menuItem.dataset.settingsContextAction = 'footer';
+	const documentRef = createDocument();
+	const opened = [];
+	const dialog = makeNode({ left: 0, right: 100, top: 0, bottom: 100 });
+	dialog.closest = (selector) => selector.includes('dialog') ? dialog : null;
+	const header = makeNode({ left: 10, right: 90, top: 10, bottom: 30 });
+	header.closest = (selector) => (
+		selector.includes('dialog') ? dialog
+			: null
+	);
+	const controller = createSettingsContextMenu({
+		bindings: [{ target: header, menu: footerMenu }],
+		openMenuAt: (...args) => opened.push(args),
+		documentRef,
+	});
+
+	header.dispatch('contextmenu', { clientX: 20, clientY: 20 });
+
+	assert.equal(opened.length, 0);
+	controller.destroy();
+});

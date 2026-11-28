@@ -1,0 +1,10 @@
+{
+  "goal_id": "custom-actions",
+  "status": "building",
+  "iteration": 1,
+  "builder_model": "GPT:5.6-Luna",
+  "inspector_model": "GPT:5.6-Sol",
+  "initial_sha": "d9eca5afea3e64800007509335ca73746db4af7c",
+  "created_at": "2026-11-28T00:43:21+02:00",
+  "history": []
+}

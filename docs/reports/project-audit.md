@@ -1,6 +1,6 @@
 # Project status and improvement plan
 
-**Reviewed:** 2026-11-21 · **Repository version:** 1.9.1
+**Reviewed:** 2026-11-28 · **Repository version:** 1.9.1
 This is a repository/source review, not a claim of full browser, device, or
 Lighthouse certification. Exact commands and the final results from this
 change are recorded at handoff.
@@ -14,7 +14,7 @@ change are recorded at handoff.
 | Validation | Useful, with a reporting browser harness | 400+ Node tests plus the current isolated local Chromium journeys; `npm test` prints the exact current Node count |
 | Onboarding | Improved | README, documentation index, ADRs, and audit now point to the current structure |
 | Visual discovery | Missing | No component gallery/Storybook; reusable patterns are documented but not browsable as live examples |
-| Mobile workflow | Needs focused validation | A touch/brush smoke test exists; pan visibility, navigation, and location context still need deliberate mobile journeys |
+| Mobile workflow | Needs focused validation | Custom Actions were checked at 390×844 RTL; physical devices, canvas pan/navigation, and location context remain unverified |
 | Architecture scale | Incremental work needed | The app is modular, but the composition root and some UI modules remain large |
 | Launch evidence | Incomplete | Local Chromium smoke tests help, but do not replace broad browser, physical-device, or production Lighthouse evidence |
 | Licensing | Owner decision | No `LICENSE` file; do not describe the repository as licensed open source until the maintainer decides |
@@ -38,9 +38,10 @@ change are recorded at handoff.
   existing Node suite and local Chromium journeys through a small CDP harness,
   without adding browser-test npm dependencies or changing CI. It covers
   desktop/mobile-emulated drawing, Clipboard text paste, rectangular
-  selection, Deselect, and whole-canvas resize with Undo/Redo. It supports
-  individual/group selection, fresh BrowserContexts, named steps, and per-run
-  JSON/HTML reports; broader product coverage remains intentionally narrow.
+  selection, Deselect, whole-canvas resize with Undo/Redo, and Custom Actions.
+  It supports individual/group selection, fresh BrowserContexts, named steps,
+  and per-run JSON/HTML reports; broader product coverage remains intentionally
+  narrow.
   Direct CDP use is not a public, supported Chrome API and has no
   backwards-compatibility guarantee, so Chrome upgrades require a full-suite
   check.
@@ -61,7 +62,7 @@ storage map.
 | First service-worker control could trigger the same unconditional reload as an update | Fixed and verified locally | Fresh origin reported one navigation of type `navigate` and reached ready state; production update behavior still needs a separate deployment check |
 | The public audit, README links, and docs consistency check were stale | Fixed | Current docs replace obsolete scores/claims; docs gate checks public links and optional local internal docs |
 | README screenshot showed an obsolete UI | Fixed | Replaced with a current 1280×800 local browser capture |
-| Local deterministic browser checks were missing | Added and extended | `npm run test:local` checks desktop/mobile drawing, Clipboard text paste, rectangular selection, Deselect, and whole-canvas resize/undo/redo; it remains outside GitHub Actions |
+| Local deterministic browser checks were missing | Added and extended | `npm run test:local` checks desktop/mobile drawing, Clipboard text paste, rectangular selection, Deselect, whole-canvas resize/undo/redo, and Custom Actions; it remains outside GitHub Actions |
 | Process cleanup, session isolation, external HTTP(S) policy, and active-tool assertion were missing from the initial harness | Fixed | Shared SIGTERM/SIGKILL cleanup, sessionStorage reset, external HTTP(S) blocking/recording, and Brush-active verification now cover the hardening findings; other transports are not claimed to be sandboxed |
 | Local harness lacked test selection, centralized timeouts, isolated contexts, and structured reports | Fixed | `test:browser` supports stable IDs/groups, each test uses a new BrowserContext/process, config is validated centrally, and every run writes JSON/HTML plus diagnostics |
 | Browser environment depended on host defaults | Fixed | Locale, timezone, color scheme, reduced motion, and DPR now have centralized deterministic defaults and per-spec overrides; both smoke journeys assert their emulated environment |
@@ -101,6 +102,7 @@ the mix. These are candidates, not an instruction to start all three at once.
 |---|---|---|---|---|---|---|---|
 | Verify Clipboard modifier behavior | P2 | S | Quality | Partially verified | Current local browser harness | Seed deterministic text with the browser Clipboard API, paste through a trusted keyboard event, and verify default Ctrl/Meta shortcut normalization | The browser journey uses Control+V on Linux; the Node test verifies Ctrl+V and Meta+V map to `mod+v`; native macOS paste remains unverified |
 | Selection / Deselect / Resize browser journeys | P1 | M | Quality / Product | Verified locally (focused scope) | Current local browser harness | Assert rectangular bounds without raster mutation, Deselect and prior-tool restoration, plus 50% whole-canvas resize and pixel/dimension Undo/Redo | All three stable IDs pass individually and in default/reversed desktop order; mobile selection and selection-handle resizing remain open |
+| Custom Actions ribbon | P2 | M | Product UX / Quality | Implemented and browser-verified locally | CommandRegistry, SettingsStore, existing ribbon and browser harness | Add/remove eligible stable command IDs; reorder by drag with keyboard/touch controls; persist safely without code or cloned DOM; preserve pixels and support RTL/narrow layouts | `custom-actions` passes persistence/reload, invalid-ID unit coverage, drag and keyboard/touch flows, RTL Desktop layout positions, 390×844 overflow bounds, and browser diagnostics |
 | Establish a separate performance baseline | P1 | L | Performance | Planned | Define repeatable measurement conditions; keep benchmarks separate from `test:local` | Record cold start, first interaction, large-canvas behavior (including 6000×6000), drawing latency, memory/history and storage growth with environment metadata; do not invent pass thresholds before a baseline | No current browser/performance baseline proves these limits; next gate is a measurement protocol and representative machine/browser record |
 
 Keep the other existing roadmap areas visible: mobile Hand/Pan and narrow
@@ -198,6 +200,14 @@ passed alone and the desktop group passed with the three feature journeys in
 reverse order. The full local suite and diagnostics run include all current
 journeys. The test guide and ADR retain the limitation to intercepted HTTP(S),
 not a complete network sandbox.
+
+The `custom-actions` browser journey verifies add/remove, drag reorder,
+keyboard add, touch reorder/activation, and persistence after reload. The
+same run checked LTR and RTL at 1280×800 across the supported top, left, bottom,
+and floating Ribbon positions, then RTL at 390×844; the toolbar scrolls
+internally without making the document wider than the viewport. The canvas
+pixel sample stayed unchanged and browser diagnostics were clean. This is
+Chromium emulation, not physical-device or cross-browser certification.
 
 A temporary controlled assertion expected 801×600 from Paint's normal
 800×600 canvas and returned exit code 1 with a failed-step message, browser

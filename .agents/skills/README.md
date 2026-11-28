@@ -12,6 +12,7 @@ The project-wide entry point is `../../AGENTS.md`.
 | [Maintenance](maintenance/SKILL.md) | Session retro, skill usage records, or skill lifecycle review |
 | [Paint architecture](paint-architecture/SKILL.md) | Changing JavaScript module seams, UI state, or cross-feature contracts |
 | [Playwright](playwright/SKILL.md) | Validating Paint in a real browser through the CLI |
+| [Translated message annotations](translated-message-annotations/SKILL.md) | Localizing complete sentences with safe inline emphasis or bidi isolation |
 | [Web quality audit](web-quality-audit/SKILL.md) | Measuring Paint runtime, canvas, storage, accessibility, or launch quality |
 
 Keep detailed project guides in `.skills/`; keep each loadable skill focused

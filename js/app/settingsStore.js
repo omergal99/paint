@@ -6,11 +6,13 @@
 import { createSettingsStore } from '../settings/SettingsStore.js';
 import {
   DEFAULT_SETTINGS,
+  CUSTOM_ACTION_LAYOUTS,
   HISTORY_LIMIT_OPTIONS,
   isValidStatusFlashDuration,
   STORAGE_KEYS,
 } from '../core/constants.js';
 import { ADJUSTMENTS } from '../canvas/AdjustmentEngine.js';
+import { isValidCustomActionList } from './customActionCatalog.js';
 
 const isAdjustmentParams = (value) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -43,6 +45,8 @@ const SETTINGS_VALIDATORS = Object.freeze({
   showStatusSelection: (value) => typeof value === 'boolean',
   showStatusCanvasSize: (value) => typeof value === 'boolean',
   favoriteShapes: (value) => Array.isArray(value) && value.every((item) => typeof item === 'string' && item),
+  customActions: isValidCustomActionList,
+  customActionsLayout: (value) => Object.values(CUSTOM_ACTION_LAYOUTS).includes(value),
   adjustParams: isAdjustmentParams,
 });
 

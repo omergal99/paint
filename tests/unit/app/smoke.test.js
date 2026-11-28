@@ -165,8 +165,12 @@ test('status feedback is announced accessibly and its controller is disposable',
 	assert.match(html, /id="setting-show-status-pointer"/);
 	assert.match(html, /id="setting-show-status-selection"/);
 	assert.match(html, /id="setting-show-zoom-slider"/);
-	assert.match(html, /data-i18n="ui\.showZoomSliderPrefix"[\s\S]*data-i18n="ui\.sliderEmphasis"/);
-	assert.match(html, /id="settings-context-menu"[\s\S]*data-settings-context-action="footer"/);
+	assert.match(html, /data-i18n-rich-text="ui\.showZoomSlider"[\s\S]*Show zoom slider/);
+	assert.match(html, /data-i18n-rich-text="ui\.showStatusSelection"[\s\S]*Show selection size/);
+	assert.match(html, /id="settings-context-menu"[\s\S]*data-settings-context-action="settings"/);
+	assert.doesNotMatch(html.match(/<div class="action-menu settings-context-menu" id="settings-context-menu"[\s\S]*?<\/div>\s*<\/div>/)?.[0] || '', /data-settings-context-action="footer"/);
+	assert.match(html, /id="footer-context-menu"[\s\S]*data-settings-context-action="footer"/);
+	assert.doesNotMatch(html, /id="settings-dialog-context-menu"/);
 	assert.match(read('js/ui/StatusBar.js'), /if \(zoomSliderEl\) zoomSliderEl\.hidden = !zoomSliderVisible/);
 	const statusBar = read('js/ui/StatusBar.js');
 	assert.match(statusBar, /eventTarget\?\.addEventListener\?\.\('paint:locale-change', refresh\)/);
@@ -615,8 +619,9 @@ test('History save limit follows Settings instead of the IndexedDB copy', () => 
   assert.match(main, /historyLimit: Number\(\s*readSettings\(\)\.historyLimit/);
   // applyHistoryLimit writes the store first, then the views + enforcement copy.
   assert.match(historyControls, /settingsStore\.set\(\{ historyLimit: safe \}\);[\s\S]*?syncHistoryLimitSelect\(safe\);[\s\S]*?globalHistory\.saveSettings\(safe, safe > 0\)/);
-  // Startup restores from the store (with a one-time IndexedDB migration).
-  assert.match(main, /restoreHistoryLimit\(\);/);
+  // The legacy IndexedDB migration runs only when History is first opened.
+  assert.match(main, /sidebar\.setHistoryReadyHandler\(\(\) => restoreHistoryLimit\(\)\)/);
+  assert.doesNotMatch(main, /await sidebar\.finishInit\(\);[\s\S]{0,100}?restoreHistoryLimit\(\);/);
   assert.match(historyControls, /const migrateFromIndexedDb = stored === DEFAULT_SETTINGS\.historyLimit/);
   assert.doesNotMatch(historyControls, /syncHistoryLimitSelect\(sidebar\.globalHistory\.maxHistory\)/,
     'startup must not treat the IndexedDB copy as the source of truth');
@@ -717,6 +722,11 @@ test('dark-mode CSS provides contrast for settings footer and danger buttons', (
 	const app = read('js/app.js');
 	assert.match(app, /shouldRestoreLastImage/);
 	assert.doesNotMatch(app, /canRestoreLastImage/, 'startup must not destructure into an undeclared alias');
+	assert.match(app, /if \(canvasManager\?\.isCleanDocument\?\.\(\) !== true\) \{\s*eventBus\?\.emit/);
+	const fileActions = read('js/app/fileActions.js');
+	const openImage = fileActions.match(/const openImageFile = async \(file\) => \{[\s\S]*?\n\};/)?.[0] || '';
+	assert.match(openImage, /canvasManager\.markDocumentDirty\(\)/);
+	assert.match(openImage, /persistSession\(\);[\s\S]*?await flushWorkingCanvasAutosave\(\)/);
 	assert.match(read('js/ui/DialogSearch.js'), /createDialogSearch/);
 	assert.match(read('js/ui/DialogSearch.js'), /previousButton/);
 	assert.doesNotMatch(read('js/ui/DialogSearch.js'), /press Enter to go/);

@@ -190,12 +190,10 @@ export const createPwaInstallManager = ({
   };
 
   const onBeforeInstallPrompt = (event) => {
-    // Only suppress the native install banner when this app actually owns an
-    // Install control that can call prompt() later. Calling preventDefault()
-    // without a follow-up prompt() is what triggers the browser warning
-    // ("beforeinstallpromptevent.preventDefault() called. The page must call
-    // beforeinstallpromptevent.prompt()..."), so when no install button exists
-    // we leave the event alone and let the browser show its own banner (W4-09).
+    // Chrome may log "Banner not shown" after preventDefault while the app
+    // holds this event for its own install button. That is expected: prompt()
+    // runs only after a user activates that button. Without an app-owned
+    // control, leave the event alone and let the browser handle its banner.
     if (installButton) {
       event.preventDefault();
       deferredPrompt = event;

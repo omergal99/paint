@@ -5,6 +5,13 @@
 // templates; callers must not pass its result to innerHTML.
 
 import { DEFAULT_LOCALE, localeCandidates, normalizeLocale } from './localeRegistry.js';
+import {
+	getAnnotatedMessageText,
+	inspectMessageAnnotations,
+	interpolateMessage,
+	isAnnotatedMessage,
+} from './messageAnnotations.js';
+import { getRichTextPlainText, isRichTextMessage } from './richText.js';
 import { ES_MESSAGES } from './catalogs/es.js';
 import { UI_TEXT_KEYS } from './uiText.js';
 import { PT_BR_MESSAGES, initializePtBr } from './catalogs/pt-br.js';
@@ -15,6 +22,7 @@ import { JA_MESSAGES, initializeJa } from './catalogs/ja.js';
 import { HE_MESSAGES, initializeHe } from './catalogs/he.js';
 
 export { DEFAULT_LOCALE, normalizeLocale } from './localeRegistry.js';
+export { interpolateMessage };
 export const I18N_LOCALE_STORAGE_KEY = 'paint:locale';
 
 const deepFreeze = (value) => {
@@ -54,6 +62,7 @@ export const EN_MESSAGES = deepFreeze({
 		groups: {
 			clipboard: 'Clipboard',
 			colors: 'Colors',
+			customActions: 'Custom actions',
 			file: 'File',
 			history: 'History',
 			image: 'Image',
@@ -187,6 +196,20 @@ export const EN_MESSAGES = deepFreeze({
 		brushBlendDifference: 'Difference',
 		restoreOverrideTitle: 'Restore Image by Override', restoreOverrideMessage: 'Replace the current canvas with this saved image? Unsaved changes will be lost.', restoreOverrideAction: 'Override',
 		italic: 'Italic', underline: 'Underline', handPan: 'Hand / Pan', recentStyles: 'Recent styles', line: 'Line', arrow: 'Arrow',
+		customActionsManage: 'Manage',
+		customActionsManageAria: 'Manage custom actions',
+		customActionsAvailable: 'Available actions',
+		customActionsSelected: 'Your actions',
+		customActionsInstructions: 'Right-click or drag ribbon actions here. Drag to reorder, or use the move controls.',
+		customActionsLayout: 'Actions per line',
+		customActionsLayoutSingle: 'One per line',
+		customActionsLayoutGrid: 'Two per line',
+		customActionsEmpty: 'No actions added yet.',
+		customActionAdd: 'Add {action} to Custom actions',
+		customActionRemove: 'Remove {action} from Custom actions',
+		customActionMoveUp: 'Move {action} up',
+		customActionMoveDown: 'Move {action} down',
+		customActionsSaveFailed: 'Custom actions could not be saved. Check this browser’s storage.',
 		rectangle: 'Rectangle', rounded: 'Rounded', rightTriangle: 'Right Tri', diamond: 'Diamond', pentagon: 'Pentagon', hexagon: 'Hexagon',
 		star: 'Star', heart: 'Heart', plus: 'Plus', doubleArrow: 'Du-Arrow', ellipse: 'Ellipse', triangle: 'Triangle', emoji: 'Emoji',
 		selectAfterDraw: 'Select after draw', foreground: 'Foreground', background: 'Background', aiChat: 'AI Chat', extras: 'Extras',
@@ -208,10 +231,9 @@ export const EN_MESSAGES = deepFreeze({
 		statusHistoryEmpty: 'No status messages recorded yet.',
 		statusHistoryStorageFailed: 'Status history could not be saved. Check this browser’s storage.',
 		footerContextHelp: 'Status bar. Right-click or press Shift+F10 for the context menu.',
-		showStatusPointer: 'Show pointer position', showStatusSelection: 'Show selection size',
-		showStatusSelectionPrefix: 'Show ', selectionEmphasis: 'selection', showStatusSelectionSuffix: ' size',
-		showZoomSlider: 'Show zoom slider', showZoomSliderPrefix: 'Show zoom ', sliderEmphasis: 'slider',
-		showZoomSliderSuffix: '',
+		showStatusPointer: 'Show pointer position',
+		showStatusSelection: { format: 'rich-text', text: 'Show <strong>selection</strong> size' },
+		showZoomSlider: { format: 'rich-text', text: 'Show zoom <strong>slider</strong>' },
 		canvasBackground: 'Canvas Background', canvasViewportPadding: 'Canvas Viewport Padding', canvasViewportBackgroundColor: 'Canvas Viewport Background Color', solidColor: 'Solid Color', transparent: 'Transparent', transparentCheckerboard: 'Transparent Checkerboard',
 		gridlines: 'Gridlines', selected: 'Selected:', defaultNewImage: 'Default new image', custom: 'Custom', initialZoom: 'Initial zoom',
 		showZoomReset: 'Show the 100% zoom reset button',
@@ -220,7 +242,7 @@ export const EN_MESSAGES = deepFreeze({
 		restoreHelp: 'Off starts with a blank canvas. Turn it on when you want Paint to restore the last working image automatically.',
 		autoSaveWhen: 'Auto-save when', allAutomaticEvents: 'All automatic events', onlyManual: 'Only manually (Save Current button)', saveLimit: 'Save limit',
 		exportAllHistory: 'Export All History', ribbon: 'Ribbon', ribbonHelp: 'Choose which ribbon groups are visible. Detailed group options open in the sidebar.',
-		ribbonPosition: 'Ribbon position', top: 'Top', left: 'Left', bottom: 'Bottom', floating: 'Floating', aboutPaint: 'About paint',
+		ribbonPosition: 'Ribbon position', top: 'Top', left: 'Left', right: 'Right', bottom: 'Bottom', floating: 'Floating', aboutPaint: 'About paint',
 		aboutPaintText: 'paint is a local-first browser drawing workspace built for fast, private image editing.', version: 'Version', loading: 'Loading…', loadingHeader: 'Loading header…', loadingPaintArea: 'Loading paint area…',
 		loadingApp: 'Loading app…', loadingLastImage: 'Loading last image…',
 		activity: 'Activity', storedData: 'Browser storage used (estimate)', freeSpace: 'Free space', usage: 'Usage', usagePercent: 'Usage ({percent}%)', storageQuota: 'Browser storage quota (estimate)', resetSettings: 'Reset Settings', clearData: 'Clear Data',
@@ -436,14 +458,7 @@ export const REQUIRED_MESSAGE_KEYS = Object.freeze([
 	...new Set(Object.values(UI_TEXT_KEYS)),
 ]);
 
-const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
-
-const textValue = (value) => {
-	if (value === null || value === undefined) return '';
-	return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
-};
-
-export const getMessageTemplate = (catalog, key) => {
+const getMessageValue = (catalog, key) => {
 	if (!catalog || typeof catalog !== 'object') return undefined;
 	const segments = textValue(key).split('.').filter(Boolean);
 	if (segments.length === 0) return undefined;
@@ -452,22 +467,38 @@ export const getMessageTemplate = (catalog, key) => {
 		if (!value || typeof value !== 'object' || !hasOwn(value, segment)) return undefined;
 		value = value[segment];
 	}
-	return typeof value === 'string' ? value : undefined;
+	return value;
 };
 
-export const interpolateMessage = (template, variables = {}) => textValue(template).replace(
-	/\{([A-Za-z0-9_.-]+)\}/g,
-	(match, name) => (variables && hasOwn(variables, name) ? textValue(variables[name]) : match),
-);
+const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+
+const textValue = (value) => {
+	if (value === null || value === undefined) return '';
+	return String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+};
+
+export const getMessageTemplate = (catalog, key) => {
+	const message = getMessageValue(catalog, key);
+	if (isRichTextMessage(message)) return getRichTextPlainText(message.text);
+	return getAnnotatedMessageText(message);
+};
 
 export const listMessageKeys = (catalog, prefix = '') => {
 	if (!catalog || typeof catalog !== 'object') return [];
 	return Object.entries(catalog).flatMap(([name, value]) => {
 		const key = prefix ? `${prefix}.${name}` : name;
-		if (typeof value === 'string') return [key];
+		if (typeof value === 'string' || isAnnotatedMessage(value) || isRichTextMessage(value)) return [key];
 		return listMessageKeys(value, key);
 	});
 };
+
+export const ANNOTATED_MESSAGE_KEYS = Object.freeze(listMessageKeys(EN_MESSAGES)
+	.filter((key) => isAnnotatedMessage(getMessageValue(EN_MESSAGES, key))));
+
+export const RICH_TEXT_MESSAGE_KEYS = Object.freeze(listMessageKeys(EN_MESSAGES)
+	.filter((key) => isRichTextMessage(getMessageValue(EN_MESSAGES, key))));
+
+export const getMessageDefinition = (catalog, key) => getMessageValue(catalog, key);
 
 const toKeyList = (keys) => {
 	if (typeof keys === 'string') return [keys];
@@ -484,10 +515,18 @@ export const assertMessageCoverage = (keys, catalog = EN_MESSAGES) => {
 	return true;
 };
 
-// Catalog templates are text/attribute strings, never snippets of HTML. This
-// catches accidental markup before a future data-i18n renderer consumes them.
+// Rich Text messages are validated and rendered through the safe DOM parser.
 export const findMarkupMessageKeys = (catalog = EN_MESSAGES) => listMessageKeys(catalog)
-	.filter((key) => /[<>]/.test(getMessageTemplate(catalog, key)));
+	.filter((key) => !isRichTextMessage(getMessageValue(catalog, key)))
+	.filter((key) => /[<>]/.test(getMessageTemplate(catalog, key) || ''));
+
+export const findInvalidAnnotatedMessages = (catalog = EN_MESSAGES) => ANNOTATED_MESSAGE_KEYS
+	.flatMap((key) => {
+		const message = getMessageDefinition(catalog, key);
+		if (message === undefined) return [`missing:${key}`];
+		const inspected = inspectMessageAnnotations(message);
+		return inspected.errors.map((error) => `${key}:${error}`);
+	});
 
 const resolveCatalogs = (catalogs) => {
 	const source = catalogs && typeof catalogs === 'object' ? catalogs : {};
@@ -531,6 +570,14 @@ export const createI18n = ({
 
 	return Object.freeze({
 		t,
+		getTemplate: (key) => templateFor(key),
+		getMessage: (key) => {
+			for (const candidate of localeCandidates(activeLocale)) {
+				const message = getMessageValue(availableCatalogs[candidate], key);
+				if (message !== undefined) return message;
+			}
+			return getMessageValue(EN_MESSAGES, key);
+		},
 		getLocale: () => activeLocale,
 		setLocale: (nextLocale, { persist = true } = {}) => {
 			activeLocale = normalizeLocale(nextLocale);

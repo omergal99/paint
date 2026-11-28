@@ -30,6 +30,7 @@ export const initFileActions = ({
   commitFloatingPixels,
   discardFloatingSelection,
   bgSelect,
+  flushWorkingCanvasAutosave = async () => ({ ok: true }),
 }) => {
 let fileHandle = null;
 const fileInput = document.getElementById('file-input');
@@ -310,9 +311,12 @@ const openImageFile = async (file) => {
 		discardFloatingSelection();
 		historyManager.snapshot();
 		if (!canvasManager.loadFromSource(bitmap)) return false;
+		canvasManager.markDocumentDirty();
 		fileHandle = null;
 		setSelection(null);
 		persistSession();
+		const persisted = await flushWorkingCanvasAutosave();
+		if (!persisted?.ok) return true;
 		statusBar.flash(`Opened ${file.name}`);
 		return true;
 	} catch (error) {

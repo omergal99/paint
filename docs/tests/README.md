@@ -26,6 +26,7 @@ npm run test:browser -- --spec mobile,desktop
 npm run test:browser -- --test selection-select
 npm run test:browser -- --test selection-deselect
 npm run test:browser -- --test canvas-resize
+npm run test:browser -- --test custom-actions
 npm run test:browser -- --diagnostics --test canvas-resize
 npm run test:browser -- --rerun-failed latest
 ```
@@ -43,6 +44,9 @@ the current IDs are listed with `npm run test:browser -- --list`.
 | `selection-select` | Desktop rectangular selection covers the expected canvas region without changing canvas pixels |
 | `selection-deselect` | Deselect clears selection handles and restores the explicitly selected previous Brush tool |
 | `canvas-resize` | A 50% whole-canvas resize updates dimensions and pixels; Undo and Redo restore the expected states |
+| `custom-actions` | Add/remove, drag reorder, local persistence, keyboard/touch alternatives, RTL, scroll overflow, and supported ribbon layouts |
+| `custom-actions-configuration` | Empty-state sizing, action icons, right-click add/remove, drag-to-pin, saved layout, and left/right ribbon arrangements |
+| `dialog-text-selection` | Text remains selectable and Settings stays responsive on the reported deep-linked History tab |
 
 These are focused Chromium checks, not full product, physical-device, or
 cross-browser certification. The Clipboard browser journey currently sends
@@ -54,6 +58,15 @@ verification. Denied permissions and image copy/paste remain unverified.
 The selection journeys cover one rectangular desktop marquee, Deselect from
 the Selection menu, and whole-canvas resize with Undo/Redo. They do not prove
 mobile selection, moving/resizing a selection, lasso, or broader edit history.
+The Custom Actions journey checks LTR and RTL Desktop ribbon layouts (top,
+left, right, bottom, floating), plus a 390×844 RTL mobile-emulated flow. It verifies
+drag reordering, keyboard add, touch reorder/activation, cancel/remove,
+reload persistence, bounded viewport width, unchanged canvas pixels, and
+browser diagnostics. A separate configuration journey verifies compact empty
+state, complete icons, context-menu add/remove, drag-to-pin, both saved
+layouts, and left/right Ribbon orientation. The dialog selection journey
+replays the reported Settings History route in a fresh browser context. These
+checks do not certify physical mobile devices or other browsers.
 
 ## Reports
 

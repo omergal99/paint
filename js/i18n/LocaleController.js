@@ -9,6 +9,8 @@ import {
 	resolveLocale,
 } from './localeRegistry.js';
 import { createI18n, I18N_LOCALE_STORAGE_KEY, MESSAGE_CATALOGS, setDefaultLocale } from './messages.js';
+import { renderAnnotatedMessage } from './messageAnnotations.js';
+import { isRichTextMessage, renderRichText } from './richText.js';
 import { UI_TEXT_KEYS, UI_TEXT_PATTERNS } from './uiText.js';
 
 const STATUS_LABELS = Object.freeze({ ready: 'ready', planned: 'planned' });
@@ -36,13 +38,40 @@ const resolveText = (source) => {
 	return null;
 };
 
-const translateLeaf = (element, i18n) => {
+const translateLeaf = (element, i18n, annotationLinks = {}, richTextLinks = {}) => {
 	if (!element || SKIP_TAGS.has(element.tagName) || element.hasAttribute?.('data-i18n-ignore')) return;
 	const explicitKey = element.getAttribute?.('data-i18n');
+	const annotatedKey = element.getAttribute?.('data-i18n-annotated');
+	const richTextKey = element.getAttribute?.('data-i18n-rich-text');
 	const runtimeKey = element.getAttribute?.('data-i18n-runtime');
 	const runtimeSource = element.getAttribute?.('data-i18n-runtime-source') || trimText(element.textContent);
 	const resolved = resolveText(runtimeSource);
+	if (richTextKey) {
+		const message = i18n.getMessage(richTextKey);
+		if (message === undefined) throw new Error(`Missing Rich Text message "${richTextKey}"`);
+		if (!isRichTextMessage(message)) {
+			throw new TypeError(`Expected Rich Text message "${richTextKey}"`);
+		}
+		const fragment = renderRichText({
+			template: message.text,
+			ownerDocument: element.ownerDocument,
+			links: richTextLinks,
+		});
+		element.replaceChildren(fragment);
+		return;
+	}
 	const key = explicitKey || runtimeKey || resolved?.key;
+	if (annotatedKey) {
+		const message = i18n.getMessage(annotatedKey);
+		if (message === undefined) return;
+		const fragment = renderAnnotatedMessage({
+			message,
+			ownerDocument: element.ownerDocument,
+			links: annotationLinks,
+		});
+		element.replaceChildren(fragment);
+		return;
+	}
 	if (!key) return;
 	if (explicitKey || runtimeKey || !element.children?.length) {
 		if (!explicitKey && !runtimeKey) {
@@ -89,12 +118,12 @@ const translateAttributes = (element, i18n) => {
 	});
 };
 
-const applyTranslations = (root, i18n) => {
+const applyTranslations = (root, i18n, annotationLinks = {}, richTextLinks = {}) => {
 	if (!root?.querySelectorAll) return;
 	const elements = [root, ...root.querySelectorAll('*')];
 	elements.forEach((element) => {
 		if (element.nodeType !== 1) return;
-		translateLeaf(element, i18n);
+		translateLeaf(element, i18n, annotationLinks, richTextLinks);
 		translateDirectTextNodes(element, i18n);
 		translateAttributes(element, i18n);
 	});
@@ -109,6 +138,8 @@ export const createLocaleController = ({
 	catalogs = MESSAGE_CATALOGS,
 	storageKey = I18N_LOCALE_STORAGE_KEY,
 	i18n = createI18n({ storage, catalogs, storageKey }),
+	annotationLinks = {},
+	richTextLinks = {},
 } = {}) => {
 	let applying = false;
 	let observer = null;
@@ -166,7 +197,7 @@ export const createLocaleController = ({
 			root.dataset.locale = activeLocale;
 			if (!applying) {
 				applying = true;
-				try { applyTranslations(root, i18n); } finally { applying = false; }
+				try { applyTranslations(root, i18n, annotationLinks, richTextLinks); } finally { applying = false; }
 			}
 		}
 		if (select) select.value = activeLocale;
@@ -189,7 +220,7 @@ export const createLocaleController = ({
 				.filter((node) => node?.nodeType === 1);
 				if (additions.length === 0) return;
 				applying = true;
-				try { additions.forEach((node) => applyTranslations(node, i18n)); } finally { applying = false; }
+				try { additions.forEach((node) => applyTranslations(node, i18n, annotationLinks)); } finally { applying = false; }
 			});
 			observer.observe(root, { childList: true, subtree: true });
 		}

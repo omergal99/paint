@@ -19,6 +19,7 @@ let statusBar = null;
 let dialogService = null;
 let destroyEditor = null;
 let setPwaUpdateSafetyGuard = null;
+let setWorkingCanvasAutosave = null;
 let shouldRestoreLastImage = () => false;
 
 import { getDebugLoadingDelay, releaseRibbonLoading } from './core/initAppLoadingService.js';
@@ -154,7 +155,7 @@ const restoreWorkingCanvas = async () => {
 };
 
 const startEditorRuntime = async () => {
-  ({ canvasManager, eventBus, statusBar, dialogService, destroyEditor, setPwaUpdateSafetyGuard, shouldRestoreLastImage } = await import('./main.js'));
+  ({ canvasManager, eventBus, statusBar, dialogService, destroyEditor, setPwaUpdateSafetyGuard, setWorkingCanvasAutosave, shouldRestoreLastImage } = await import('./main.js'));
   markBoot('boot:main-module-evaluated');
   const disposeAutosave = installCanvasAutosave({
     canvas,
@@ -166,6 +167,7 @@ const startEditorRuntime = async () => {
     },
     onError: (failure) => { void showStorageFailure(failure); },
   });
+  setWorkingCanvasAutosave?.({ flush: disposeAutosave.flush });
   setPwaUpdateSafetyGuard?.({
     isSafeToReload: disposeAutosave.isSafeToReload,
     getState: disposeAutosave.getState,
@@ -213,7 +215,9 @@ const startEditorRuntime = async () => {
       // state (hydrated blank background or restored image) now that the
       // autosave listens, otherwise the next reload restores stale pixels and
       // the chosen background colour never persists (W4-15).
-      eventBus?.emit?.(EVENTS.documentChanged, { width: canvasManager?.width, height: canvasManager?.height });
+      if (canvasManager?.isCleanDocument?.() !== true) {
+        eventBus?.emit?.(EVENTS.documentChanged, { width: canvasManager.width, height: canvasManager.height });
+      }
       markBoot('boot:interactive');
       window.dispatchEvent(new CustomEvent('paint:ready'));
     });

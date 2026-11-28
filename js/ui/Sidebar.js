@@ -134,6 +134,8 @@ export class Sidebar {
 		// Initialization state tracking for race condition prevention
 		this._initComplete = false;
 		this._initPromise = null;
+		this._historyReadyPromise = null;
+		this._onHistoryReady = null;
 
 		// Restore sidebar state IMMEDIATELY before async init
 		this._restoreSidebarState();
@@ -147,17 +149,11 @@ export class Sidebar {
 	}
 
 	async init() {
-		try {
-			await this.globalHistory.init();
-		} catch (error) {
-			this.globalHistory.historyEnabled = false;
-			console.warn('Global history unavailable:', error);
-		}
-
 		this.saveLimitSelect.value = this.globalHistory.historyEnabled ? this.globalHistory.maxHistory.toString() : "0";
 
 		// History save limit dropdown: change setting, don't auto-clear
 		this.saveLimitSelect.addEventListener('change', async (e) => {
+			if (!await this.ensureHistoryReady()) return;
 			const val = parseInt(e.target.value, 10);
 			const enabled = val > 0;
 			await this.globalHistory.saveSettings(val, enabled);
@@ -195,6 +191,7 @@ export class Sidebar {
 				danger: true,
 			});
 			if (confirmed) {
+				if (!await this.ensureHistoryReady()) return;
 				await this.globalHistory.clearAll();
 				// Use retry logic to ensure render completes
 				if (this.activeTab === HISTORY_VIEWS.history) {
@@ -239,13 +236,37 @@ export class Sidebar {
 	async finishInit() {
 		await this._waitForInit();
 
-		if (this.activeTab === HISTORY_VIEWS.history && this.globalHistory.db) {
+		if (this.activeTab === HISTORY_VIEWS.history) {
 			await this._loadHistoryWithRetry();
 		}
 	}
 
+	async ensureHistoryReady() {
+		if (this.globalHistory.db) return true;
+		if (!this._historyReadyPromise) {
+			this._historyReadyPromise = this.globalHistory.init().then(() => {
+				this.saveLimitSelect.value = this.globalHistory.historyEnabled
+					? this.globalHistory.maxHistory.toString()
+					: "0";
+				this._onHistoryReady?.();
+				return true;
+			}).catch((error) => {
+				this.globalHistory.historyEnabled = false;
+				console.warn('Global history unavailable:', error);
+				return false;
+			});
+		}
+		return this._historyReadyPromise;
+	}
+
+	setHistoryReadyHandler(handler) {
+		this._onHistoryReady = typeof handler === 'function' ? handler : null;
+		if (this.globalHistory.db) this._onHistoryReady?.();
+	}
+
 	async resetSettings() {
 		await this._waitForInit();
+		if (!await this.ensureHistoryReady()) return;
 		return this.globalHistory.resetSettings();
 	}
 
@@ -348,6 +369,10 @@ export class Sidebar {
 			await this.refreshHistory();
 			return;
 		}
+		if (!await this.ensureHistoryReady()) {
+			await this.refreshHistory();
+			return;
+		}
 		const maxRetries = 5;
 
 		for (let attempt = 0; attempt < maxRetries; attempt++) {
@@ -400,6 +425,7 @@ export class Sidebar {
 
 	async saveCurrentToHistory() {
 		if (!this.globalHistory.historyEnabled || this.canvasManager.isCleanDocument?.() === true) return false;
+		if (!await this.ensureHistoryReady()) return false;
 		const blob = await this.canvasManager.toBlob('image/png');
 		const width = Number(this.canvasManager.canvas.width);
 		const height = Number(this.canvasManager.canvas.height);
@@ -423,6 +449,7 @@ export class Sidebar {
 	}
 
 	async saveDataUrlToHistory(dataUrl, width, height) {
+		if (!await this.ensureHistoryReady()) return false;
 		if (!this.globalHistory.historyEnabled) return false;
 		// Skip no-change saves: identical pixels to the newest entry are dropped.
 		try {
@@ -472,10 +499,7 @@ export class Sidebar {
 		if (this.groupSettingsContent) this.groupSettingsContent.style.display = 'none';
 		this.sidebar.style.display = 'flex';
 		this._saveSidebarState();
-		// Only refresh if globalHistory is ready
-		if (this.globalHistory.db) {
-			this.refreshHistory();
-		}
+		void this._loadHistoryWithRetry();
 	}
 
 	showAi() {
@@ -1032,7 +1056,40 @@ export class Sidebar {
 		}
 	}
 
+	_updateGlobalHistoryCard(item, entry, index, total) {
+		const img = item.querySelector('img');
+		if (img) img.alt = `Import history image ${index + 1} of ${total}`;
+		const info = item.querySelector('.history-info');
+		if (info) {
+			const date = new Date(entry.timestamp);
+			info.textContent = `${index + 1}/${total} · ${formatUnambiguousDate(date)}, ${formatUnambiguousTime(date)} · ${entry.width}x${entry.height}`;
+		}
+		item.querySelector('.history-delete')?.setAttribute('aria-label', `Delete history image ${index + 1} of ${total}`);
+		item.querySelector('.history-save')?.setAttribute('aria-label', `Save history image ${index + 1} of ${total} to computer`);
+	}
+
+	_removeGlobalHistoryCard(item) {
+		const historyKey = item?.dataset?.historyKey;
+		if (!historyKey) return;
+		this._historyRefreshGeneration = (this._historyRefreshGeneration || 0) + 1;
+		this._historyItemsByKey.delete(historyKey);
+		item.remove();
+		const cards = [...this.historyGrid.querySelectorAll('.history-item')];
+		if (cards.length === 0) {
+			const message = this.globalHistory.historyEnabled ? 'No history found' : 'History saving is off';
+			this.historyGrid.innerHTML = `<div class="history-empty">${message}</div>`;
+			return;
+		}
+		cards.forEach((card, index) => {
+			const record = this._historyItemsByKey.get(card.dataset.historyKey);
+			if (!record || record.type !== 'global') return;
+			record.index = index;
+			this._updateGlobalHistoryCard(card, record.entry, index, cards.length);
+		});
+	}
+
 	async refreshHistory() {
+		if (this.historyView !== HISTORY_VIEWS.session && !await this.ensureHistoryReady()) return 0;
 		const generation = (this._historyRefreshGeneration || 0) + 1;
 		this._historyRefreshGeneration = generation;
 		const scrollTop = this.historyGrid.scrollTop;
@@ -1189,7 +1246,7 @@ export class Sidebar {
 		if (actionElement.dataset.historyAction === 'delete') {
 			if (type === 'global') {
 				await this.globalHistory.deleteSession(entry.id);
-				await this.refreshHistory();
+				this._removeGlobalHistoryCard(item);
 				this.statusBar.flash(t('ui.historyItemDeleted'));
 			} else if (this.historyManager.removeSessionEntry(entry.id)) {
 				void this.refreshHistory();

@@ -42,6 +42,19 @@ dismiss (ADR 0001).
 - Use the existing menu icon sizing and `currentColor` stroke conventions.
   Do not replace a visible label with an icon-only control.
 
+## Custom Actions
+
+- The allowlisted catalog in `js/app/customActionCatalog.js` owns stable action
+  IDs, source controls, labels, and icon sources. Every available action must
+  render an icon.
+- Right-click and drag-and-drop are shortcuts for adding or removing catalog
+  actions; the saved settings contain IDs only, never executable data.
+- The saved layout means one or two actions per line: horizontal Ribbons use
+  rows, while left/right Ribbons use columns. The two-per-line layout is the
+  default.
+- Context menus use `ActionMenuController`; keep Escape, focus return, and
+  outside-click behavior shared with the rest of the app.
+
 ## Mirrored controls (one setting, many surfaces)
 
 `RibbonMirror` + the `js/ui/mirrors/*Mirror.js` descriptors render the ribbon's
@@ -74,6 +87,35 @@ pass**. Any node a feature fills at runtime must either opt out with
 `data-i18n-ignore`, or hand ownership to the locale controller with
 `data-i18n-runtime` when it holds a real message key. Two shipped bugs came from
 forgetting this: the sidebar header title and the History auto-save state.
+
+## Localized rich-text messages
+
+Keep the complete, natural sentence in each locale. Use the small, shared
+Rich Text grammar for semantic inline formatting; do not split a sentence into
+translated prefix/emphasis/suffix keys or use arbitrary HTML.
+
+```js
+savedFile: {
+  format: 'rich-text',
+  text: 'The file <bdi>{filename}</bdi> was saved.',
+}
+```
+
+In HTML, use `data-i18n-rich-text="ui.savedFile"`. `t()` continues to return
+plain text for labels, attributes, and status messages.
+
+- Supported tags are `strong`, `em`, `bdi`, and `<link:stable-id>`.
+- Use `&lt;`, `&gt;`, and `&amp;` for literal characters; raw `<`, `>`, and `&`
+  are invalid. The same parser validates runtime output and the catalogs.
+- Interpolation uses the existing `{name}` syntax. Dynamic values always
+  become text nodes and are never parsed as tags or entities; translators
+  explicitly wrap only values needing bidi isolation in `<bdi>`.
+- Preserve placeholder names and named-link IDs in every ready locale. Link
+  text and position are translated; application code supplies safe
+  destinations, for example `richTextLinks: { docs: { href: '/docs' } }`.
+  External links receive `target="_blank"` and `rel="noopener noreferrer"`.
+- Legacy annotation metadata remains supported for existing callers; prefer
+  the Rich Text grammar for new full-sentence inline formatting.
 
 ## Composition root wiring
 

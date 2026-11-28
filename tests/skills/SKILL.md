@@ -126,6 +126,8 @@ reflect local test fixtures or application state.
 - `tests/specs/browser/` owns browser journeys. The smoke tests verify app load,
   clean session state before app scripts, active Brush selection, desktop and
   mobile-emulated drawing, and text paste from the real browser Clipboard API.
+  Feature journeys separately cover Custom Actions configuration and selecting
+  text while the Settings dialog remains responsive.
 - `tests/unit/` groups the Node regression suite by app, canvas, harness,
   platform, storage, tools, and UI concerns.
 - `tests/run-local.mjs` composes the Paint server, generic runner, and specs.

@@ -13,6 +13,7 @@ const RIBBON_GROUP_ORDER = Object.freeze([
   'ribbon-group-shapes',
   'ribbon-group-colors',
   'ribbon-group-history',
+  'ribbon-group-custom-actions',
   'ribbon-group-extras',
 ]);
 

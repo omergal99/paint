@@ -18,8 +18,13 @@ export const createSettingsContextMenu = ({
 	let destroyed = false;
 
 	const focusTarget = (target) => target?.focus?.({ preventScroll: true });
+	const isInsideDialog = (event) => {
+		const target = event?.target;
+		return Boolean(target?.closest?.('dialog, [role="dialog"]'));
+	};
 
 	const open = (event, binding, keyboard = false) => {
+		if (isInsideDialog(event)) return;
 		event.preventDefault();
 		returnTargets.clear();
 		const trigger = event.target?.closest?.('button')

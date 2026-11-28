@@ -93,6 +93,7 @@ export const initHistoryControls = ({
 			statusBar.flash(t('status.exportedSessionImages', { count: entries.length }));
 			return;
 		}
+		if (!await sidebar.ensureHistoryReady()) return;
 		const sessions = await sidebar.globalHistory.getSessions();
 		if (!sessions.length) {
 			statusBar.flash(t('status.noHistoryToExport'));
@@ -217,6 +218,7 @@ export const initHistoryControls = ({
 			danger: true,
 		});
 		if (!confirmed) return;
+		if (!await sidebar.ensureHistoryReady()) return;
 		await sidebar.globalHistory.clearAll();
 		if (sidebar.activeTab === HISTORY_VIEWS.history) await sidebar.refreshHistory();
 		statusBar.flash(t('status.historyCleared'));

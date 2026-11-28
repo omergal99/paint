@@ -603,6 +603,77 @@ body {
 	height: var(--ribbon-control-band);
 }
 
+.custom-actions-ribbon-row {
+	align-items: center;
+	min-width: 0;
+}
+.custom-actions-toolbar {
+	display: grid;
+	grid-auto-flow: column;
+	grid-template-rows: repeat(2, minmax(0, 1fr));
+	grid-auto-columns: minmax(0, max-content);
+	gap: 2px;
+	width: fit-content;
+	max-width: 32vw;
+	min-width: 0;
+	height: var(--ribbon-control-band);
+	overflow-x: auto;
+	overflow-y: hidden;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	scrollbar-width: thin;
+}
+.custom-actions-toolbar[hidden] {
+	display: none;
+}
+.custom-actions-toolbar[data-layout="single"] {
+	display: flex;
+	align-items: center;
+	width: min(28rem, 32vw);
+}
+.custom-actions-toolbar[data-layout="grid"] .custom-action-command {
+	flex-direction: row;
+	justify-content: flex-start;
+	gap: 2px;
+	min-height: 22px;
+	max-width: 120px;
+	padding: 1px 3px;
+}
+.custom-actions-toolbar[data-layout="grid"] .custom-action-command .icon {
+	width: 13px;
+	height: 13px;
+}
+.custom-action-toolbar-item {
+	flex: 0 0 auto;
+	list-style: none;
+}
+.custom-action-command {
+	max-width: 104px;
+	min-height: 42px;
+}
+.custom-action-label {
+	display: block;
+	max-width: 78px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.custom-actions-manage {
+	flex: 0 0 auto;
+}
+.ribbon-group-custom-actions.custom-actions-drop-active {
+	outline: 2px dashed var(--w10-accent);
+	outline-offset: -2px;
+	background: var(--w10-hover);
+}
+.custom-actions-context-menu .custom-action-context-vertical {
+	display: block;
+}
+.custom-actions-context-menu [data-action-state="remove"] .custom-action-context-vertical {
+	display: none;
+}
+
 .rbtn-stack {
 	display: flex;
 	flex-direction: column;
@@ -759,7 +830,8 @@ body {
 .ribbon-group-tools .tool-grid .tool-btn[data-tool="fill"],
 .ribbon-group-tools .tool-grid .tool-btn[data-tool="eraser"],
 .ribbon-group-tools .tool-grid .tool-btn[data-tool="eyedropper"],
-.ribbon-group-tools .tool-grid .tool-btn[data-tool="zoom"] {
+.ribbon-group-tools .tool-grid .tool-btn[data-tool="zoom"],
+.ribbon-group-tools .tool-grid .tool-btn[data-tool="pan"] {
 	display: none;
 }
 .ribbon-group-tools .tool-grid {
@@ -1570,6 +1642,46 @@ html[dir="rtl"] .ci-toggle[aria-expanded="false"] .menu-arrow {
 	   natural height here. */
 	height: auto;
 }
+#app.ribbon-left .custom-actions-ribbon-row,
+#app.ribbon-right .custom-actions-ribbon-row {
+	flex-direction: column;
+	align-items: stretch;
+}
+#app.ribbon-left .custom-actions-toolbar,
+#app.ribbon-right .custom-actions-toolbar {
+	display: grid;
+	grid-auto-flow: row;
+	grid-template-rows: none;
+	grid-auto-rows: max-content;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	max-height: 170px;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+#app.ribbon-left .custom-actions-toolbar[data-layout="single"],
+#app.ribbon-right .custom-actions-toolbar[data-layout="single"] {
+	grid-template-columns: minmax(0, 1fr);
+}
+#app.ribbon-left .custom-action-command,
+#app.ribbon-right .custom-action-command {
+	flex-direction: column;
+	justify-content: center;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	min-height: 42px;
+}
+#app.ribbon-left .custom-action-label,
+#app.ribbon-right .custom-action-label {
+	max-width: 48px;
+}
+#app.ribbon-left .custom-actions-manage,
+#app.ribbon-right .custom-actions-manage {
+	width: 100%;
+}
 #app.ribbon-left .ribbon-group-colors .rbtn-row,
 #app.ribbon-right .ribbon-group-colors .rbtn-row {
 	flex-direction: column;
@@ -1642,6 +1754,24 @@ html[dir="rtl"] .ci-toggle[aria-expanded="false"] .menu-arrow {
 #app.ribbon-float .ribbon::-webkit-scrollbar {
 	display: block;
 	height: 8px;
+}
+@media (max-width: 520px) {
+	.custom-actions-toolbar[data-layout="single"] {
+		width: min(28rem, 36vw);
+		max-width: 36vw;
+	}
+	.custom-actions-toolbar[data-layout="grid"] {
+		max-width: 50vw;
+	}
+	.custom-actions-columns {
+		grid-template-columns: 1fr;
+	}
+	.custom-actions-dialog .dialog-body {
+		max-height: 72vh;
+	}
+	.custom-actions-list {
+		max-height: 24vh;
+	}
 }
 #app.ribbon-float .ribbon::-webkit-scrollbar-thumb {
 	background: var(--w10-border-strong);
@@ -1757,6 +1887,25 @@ html[dir="rtl"] .ci-toggle[aria-expanded="false"] .menu-arrow {
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
+}
+.custom-actions-layout {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	margin: 0;
+	padding: 5px 8px;
+	border: 1px solid var(--w10-border);
+	border-radius: 3px;
+}
+.custom-actions-layout legend {
+	padding: 0 4px;
+	color: var(--w10-text-dim);
+}
+.custom-actions-layout label {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 }
 .sidebar-resizer {
 	position: absolute;
@@ -3556,6 +3705,115 @@ dialog h3 {
 	width: min(430px, calc(100vw - 32px));
 	max-width: calc(100vw - 32px);
 }
+.custom-actions-dialog {
+	width: min(720px, calc(100vw - 32px));
+	max-width: calc(100vw - 32px);
+}
+.custom-actions-dialog .dialog-body {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	gap: 10px;
+	max-height: min(70vh, 680px);
+}
+.custom-actions-instructions {
+	margin: 0;
+}
+.custom-actions-columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 12px;
+	min-height: 0;
+}
+.custom-actions-section {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+}
+.custom-actions-section h3 {
+	margin: 0;
+}
+.custom-actions-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-height: 64px;
+	max-height: min(45vh, 380px);
+	overflow: auto;
+	margin: 0;
+	padding: 4px;
+	border: 1px solid var(--w10-border);
+	border-radius: 3px;
+	list-style: none;
+}
+.custom-action-available-item,
+.custom-action-selected-item {
+	list-style: none;
+}
+.custom-action-add {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 36px;
+	padding: 4px 6px;
+	border: 1px solid transparent;
+	border-radius: 2px;
+	background: transparent;
+	color: var(--w10-text);
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+.custom-action-add:hover,
+.custom-action-add:focus-visible {
+	background: var(--w10-hover);
+	border-color: var(--w10-hover-border);
+}
+.custom-action-add .icon {
+	flex: 0 0 18px;
+	width: 18px;
+	height: 18px;
+	fill: var(--w10-text);
+	stroke: var(--w10-text);
+}
+.custom-actions-section .custom-action-label {
+	max-width: none;
+}
+.custom-action-selected-item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) repeat(3, 34px);
+	align-items: center;
+	gap: 3px;
+	min-height: 38px;
+	padding: 2px;
+	border: 1px solid var(--w10-border);
+	border-radius: 2px;
+	background: var(--w10-surface);
+}
+.custom-action-name {
+	min-width: 0;
+	padding-inline: 5px;
+	overflow-wrap: anywhere;
+}
+.custom-action-control {
+	width: 34px;
+	height: 32px;
+	border: 1px solid var(--w10-border);
+	border-radius: 2px;
+	background: var(--w10-bg);
+	color: var(--w10-text);
+	font: inherit;
+	cursor: pointer;
+}
+.custom-action-control:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.custom-actions-empty {
+	margin: 4px 2px;
+	color: var(--w10-text-dim);
+}
 .adjustments-dialog {
 	width: min(460px, calc(100vw - 32px));
 	max-width: calc(100vw - 32px);
@@ -4980,10 +5238,6 @@ dialog h3 {
 	-webkit-user-select: text;
 	user-select: text;
 }
-#settings-dialog * {
-	-webkit-user-select: text;
-	user-select: text;
-}
 .settings-shell {
 	min-width: 0;
 }
@@ -5762,6 +6016,9 @@ button:not(:disabled):hover {
 		flex-direction: column;
 		height: 100dvh;
 		min-height: 100dvh;
+	}
+	.ribbon-group-tools .tool-grid .tool-btn[data-tool="pan"] {
+		display: inline-flex;
 	}
 	#settings-dialog {
 		max-width: 100%;
