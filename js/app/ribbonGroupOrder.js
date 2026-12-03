@@ -38,6 +38,8 @@ export const applyRibbonGroupOrder = (value, ribbon = globalThis.document?.getEl
 	const inspectorSeparator = ribbon.querySelector?.('.separator-after-color-inspector');
 	if (colorInspector) colorInspector.style.order = inspectorOrder;
 	if (inspectorSeparator) inspectorSeparator.style.order = String(order.length * 2 + 2);
+	const helpGroup = ribbon.querySelector?.('.ribbon-group-help');
+	if (helpGroup) helpGroup.style.order = String(order.length * 2 + 3);
 	return true;
 };
 

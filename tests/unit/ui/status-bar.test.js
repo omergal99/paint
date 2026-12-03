@@ -144,6 +144,18 @@ test('status flashes replace, expire, clear, and dispose their owned timers', ()
 	assert.equal(fixture.flashEl.textContent, '');
 });
 
+test('a startup flash only clears itself and cannot erase a newer status', () => {
+	const fixture = createFixture();
+	fixture.statusBar.flash('Loading app');
+	fixture.statusBar.flash('Restored recent image');
+	assert.equal(fixture.statusBar.clearFlash('Loading app'), false);
+	assert.equal(fixture.flashEl.textContent, 'Restored recent image');
+	assert.equal(fixture.statusBar.clearFlash('Restored recent image'), true);
+	assert.equal(fixture.flashEl.textContent, '');
+	assert.equal(fixture.timers.pending.size, 0);
+	fixture.statusBar.destroy();
+});
+
 test('default status duration is five seconds and each flash records its timestamp', () => {
 	const fixture = createFixture();
 	let recorded = null;

@@ -8,6 +8,17 @@ import { hexToRgb } from '../utils/color.js';
 import { t } from '../i18n/messages.js';
 import { createRecentTextDropdown } from '../ui/RecentTextDropdown.js';
 import {
+  normalizeTextDirectionMode,
+  resolveTextDirection,
+  TEXT_DIRECTION_MODES,
+} from '../document/textDirection.js';
+import {
+	normalizeTextStyleRanges,
+	rebaseTextStyleRanges,
+	setTextStyleForWholeObject,
+	setTextStyleRange,
+} from '../document/TextDocumentStore.js';
+import {
   TEXT_EDITOR_LAYOUT,
   getTextFont,
   getTextStrokeWidth,
@@ -41,10 +52,15 @@ export const createTextTool = () => {
   let historyDropdown = null;
   let context = null;
   let origin = null;
+  let activeEditorStyles = null;
+  let liveStyleRanges = [];
+  let lastKnownText = '';
   let historyUnsubscribe = null;
   let historyToolbarListener = null;
   let strokeStyleListener = null;
   let fontFamilyListener = null;
+  let textStyleListener = null;
+  let directionModeListener = null;
   let editorResizeObserver = null;
 
   const getEditorParent = (ctx) => ctx.scaleEl || ctx.stage;
@@ -62,7 +78,7 @@ export const createTextTool = () => {
 
     syncToolbarWidth(ctx);
     const fontSize = getRenderSize(ctx);
-    const styles = getStyleSet(ctx);
+    const styles = activeEditorStyles || getStyleSet(ctx);
     editor.style.font = getFontDeclaration(ctx, fontSize, styles);
     editor.style.lineHeight = `${getLineHeight(fontSize)}px`;
     editor.style.padding = '0';
@@ -104,11 +120,18 @@ export const createTextTool = () => {
     if (historyToolbarListener) window.removeEventListener('paint:text-history-toolbar-change', historyToolbarListener);
     if (strokeStyleListener) window.removeEventListener('paint:text-stroke-style-change', strokeStyleListener);
     if (fontFamilyListener) window.removeEventListener(EVENTS.textFontFamilyChanged, fontFamilyListener);
+    if (textStyleListener) window.removeEventListener('paint:text-style-change', textStyleListener);
+    if (directionModeListener) window.removeEventListener('paint:text-direction-mode-change', directionModeListener);
+    activeEditorStyles = null;
+    liveStyleRanges = [];
+    lastKnownText = '';
     historyUnsubscribe = null;
     editorResizeObserver = null;
     historyToolbarListener = null;
     strokeStyleListener = null;
     fontFamilyListener = null;
+    textStyleListener = null;
+    directionModeListener = null;
     historyDropdown?.destroy();
     editor = null;
     editorShell = null;
@@ -133,7 +156,11 @@ export const createTextTool = () => {
     const anchor = origin;
     const text = activeEditor.value;
     const fontSize = getRenderSize(ctx);
-    const styles = getStyleSet(ctx);
+    const styles = activeEditorStyles || getStyleSet(ctx);
+    const direction = activeEditor.dir === TEXT_DIRECTION_MODES.auto
+      ? resolveTextDirection(text)
+      : activeEditor.dir;
+    const styleRanges = normalizeTextStyleRanges(activeEditor._styleRanges || [], text.length);
     // Clear references before remove(): remove() can synchronously emit blur.
     clearEditorReferences();
     activeShell?.remove();
@@ -146,6 +173,7 @@ export const createTextTool = () => {
       strokeWidth: styles.has('black-outline') ? (ctx.getTextStrokeWidth?.() || 0) : 0,
       fontSize: ctx.getFontSize(),
       fontFamily: ctx.getFontFamily(),
+      direction,
     });
     // Text is a separate composited layer, so pixel signatures alone cannot
     // detect consecutive text commits. Force one snapshot for every object.
@@ -164,6 +192,7 @@ export const createTextTool = () => {
       strokeWidth: styles.has('black-outline') ? (ctx.getTextStrokeWidth?.() || 1) : 0,
       strokeColor: ctx.getTextStrokeColor?.() || '#000000',
       zIndex: Date.now(),
+      styleRanges,
     };
     const measured = measureTextObject({ context: canvasContext, object: draft });
     const textObject = ctx.textDocumentStore?.add({ ...draft, ...measured });
@@ -211,6 +240,11 @@ export const createTextTool = () => {
       placeholder: t('ui.recentTextPlaceholder'),
       onSelect: (entry) => {
         nextEditor.value = entry.text;
+        liveStyleRanges = [];
+        nextEditor._styleRanges = [];
+        activeEditorStyles = getTextStyleSet(entry.styles || ctx.getTextStyle?.() || []);
+        lastKnownText = nextEditor.value;
+        applyEditorStyle(ctx);
         nextEditor.focus();
         nextEditor.setSelectionRange(nextEditor.value.length, nextEditor.value.length);
       },
@@ -248,6 +282,9 @@ export const createTextTool = () => {
     editorShell = shell;
     context = ctx;
     origin = point;
+    activeEditorStyles = getStyleSet(ctx);
+    liveStyleRanges = [];
+    lastKnownText = nextEditor.value;
     strokeStyleListener = () => applyEditorStyle(ctx);
     window.addEventListener('paint:text-stroke-style-change', strokeStyleListener);
     fontFamilyListener = () => applyEditorStyle(ctx);
@@ -267,6 +304,85 @@ export const createTextTool = () => {
     window.addEventListener('paint:text-history-toolbar-change', historyToolbarListener);
 
     let dragState = null;
+    let editorDirectionMode = normalizeTextDirectionMode(
+      ctx.getTextDirectionMode?.(),
+      TEXT_DIRECTION_MODES.auto,
+    );
+    let savedSelection = { start: 0, end: 0, direction: 'none' };
+    const directionButton = document.createElement('button');
+    directionButton.type = 'button';
+    directionButton.className = 'text-editor-direction';
+    directionButton.dataset.tag = 'text-editor-direction';
+    const syncDirectionControls = () => {
+      nextEditor.dir = editorDirectionMode;
+      const directionLabel = editorDirectionMode === TEXT_DIRECTION_MODES.auto
+        ? t('ui.directionAuto')
+        : editorDirectionMode === TEXT_DIRECTION_MODES.rtl
+          ? t('ui.directionRtl')
+          : t('ui.directionLtr');
+      directionButton.textContent = directionLabel;
+      directionButton.setAttribute('aria-label', `${t('ui.textDirection')}: ${directionLabel}`);
+      directionButton.setAttribute('aria-pressed', String(editorDirectionMode !== TEXT_DIRECTION_MODES.auto));
+    };
+    const rememberSelection = () => {
+      savedSelection = {
+        start: nextEditor.selectionStart ?? nextEditor.value.length,
+        end: nextEditor.selectionEnd ?? nextEditor.value.length,
+        direction: nextEditor.selectionDirection || 'none',
+      };
+    };
+    const applyEditorDirection = (mode) => {
+      editorDirectionMode = normalizeTextDirectionMode(mode, editorDirectionMode);
+      syncDirectionControls();
+    };
+    directionButton.addEventListener('click', () => {
+      rememberSelection();
+      const currentDirection = editorDirectionMode === TEXT_DIRECTION_MODES.auto
+        ? resolveTextDirection(nextEditor.value)
+        : editorDirectionMode;
+      applyEditorDirection(currentDirection === TEXT_DIRECTION_MODES.rtl
+        ? TEXT_DIRECTION_MODES.ltr
+        : TEXT_DIRECTION_MODES.rtl);
+      nextEditor.focus({ preventScroll: true });
+      nextEditor.setSelectionRange(savedSelection.start, savedSelection.end, savedSelection.direction);
+    });
+    toolbar.insertBefore(directionButton, okButton);
+
+    textStyleListener = (event) => {
+      const style = event.detail?.style;
+      if (!style) {
+        applyEditorStyle(ctx);
+        return;
+      }
+      const start = nextEditor.selectionStart ?? 0;
+      const end = nextEditor.selectionEnd ?? start;
+      if (end <= start) {
+        activeEditorStyles = getTextStyleSet(event.detail?.styles || ctx.getTextStyle?.() || []);
+        liveStyleRanges = setTextStyleForWholeObject({
+          ranges: liveStyleRanges,
+          style,
+          textLength: nextEditor.value.length,
+        });
+      } else {
+        liveStyleRanges = setTextStyleRange({
+          ranges: liveStyleRanges,
+          start,
+          end,
+          style,
+          active: event.detail?.active === true,
+          baseActive: activeEditorStyles?.has(style) === true,
+          textLength: nextEditor.value.length,
+        });
+      }
+      nextEditor._styleRanges = normalizeTextStyleRanges(liveStyleRanges, nextEditor.value.length);
+      applyEditorStyle(ctx);
+    };
+    window.addEventListener('paint:text-style-change', textStyleListener);
+    directionModeListener = (event) => {
+      applyEditorDirection(event.detail?.mode ?? ctx.getTextDirectionMode?.());
+    };
+    window.addEventListener('paint:text-direction-mode-change', directionModeListener);
+
     const moveShell = (clientX, clientY) => {
       if (!dragState || !origin) return;
       const zoom = Math.max(0.01, Number(ctx.viewportManager.zoom || 100) / 100);
@@ -312,7 +428,19 @@ export const createTextTool = () => {
       editorResizeObserver.observe(nextEditor);
     }
     nextEditor.focus();
+    syncDirectionControls();
     if (initialText) nextEditor.setSelectionRange(nextEditor.value.length, nextEditor.value.length);
+    nextEditor.addEventListener('input', () => {
+      liveStyleRanges = rebaseTextStyleRanges({
+        ranges: liveStyleRanges,
+        previousText: lastKnownText,
+        nextText: nextEditor.value,
+      });
+      lastKnownText = nextEditor.value;
+      nextEditor._styleRanges = normalizeTextStyleRanges(liveStyleRanges, nextEditor.value.length);
+      rememberSelection();
+    });
+    nextEditor.addEventListener('select', rememberSelection);
     nextEditor.addEventListener('keydown', (event) => {
       event.stopPropagation();
       if (event.key === 'Escape') {
@@ -331,6 +459,12 @@ export const createTextTool = () => {
       // until focus has moved so selecting/restoring text does not commit it.
       setTimeout(() => {
         if (!editor || editorShell?.contains(document.activeElement)) return;
+        if (document.activeElement?.closest?.(
+          '.text-tool-menu, .text-style-picker, #text-font-family-picker, #text-direction-mode, #setting-text-direction-mode',
+        )) {
+          rememberSelection();
+          return;
+        }
         commit();
       }, 0);
     });
@@ -360,7 +494,15 @@ export const createTextTool = () => {
       // Drop trailing line breaks so pasted text does not leave an empty caret line
       text = text.replace(/\n+$/, '');
       if (editor) {
+        const previousText = editor.value;
         editor.value += text;
+        liveStyleRanges = rebaseTextStyleRanges({
+          ranges: liveStyleRanges,
+          previousText,
+          nextText: editor.value,
+        });
+        lastKnownText = editor.value;
+        editor._styleRanges = normalizeTextStyleRanges(liveStyleRanges, editor.value.length);
         editor.focus();
         editor.setSelectionRange(editor.value.length, editor.value.length);
         return;

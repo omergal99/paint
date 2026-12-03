@@ -44,6 +44,7 @@ export const createFillTool = () => {
       stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }
 
+    cm.markDocumentDirty?.();
     cm.ctx.putImageData(imageData, 0, 0);
     cm.persistToStorage();
   }

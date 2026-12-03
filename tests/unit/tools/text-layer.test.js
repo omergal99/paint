@@ -4,6 +4,14 @@ import test from 'node:test';
 
 import { measureTextObject, renderTextObject, getTextStrokeWidth } from '../../../js/document/TextLayerRenderer.js';
 import { copyTextToClipboard } from '../../../js/ui/TextSelectionOverlay.js';
+import {
+	createTextDocumentStore,
+	normalizeTextStyleRanges,
+	rebaseTextStyleRanges,
+	setTextStyleForWholeObject,
+	setTextStyleRange,
+} from '../../../js/document/TextDocumentStore.js';
+import { createTextLayerService } from '../../../js/document/TextLayerService.js';
 import { DEFAULT_TEXT_FONT_FAMILY, TEXT_FONT_FAMILIES } from '../../../js/core/constants.js';
 
 const fakeContext = () => {
@@ -40,6 +48,163 @@ test('text renderer measures and draws committed objects without a paint selecti
 		['fillText', 'Hello', 13, 24],
 		['fillText', 'Paint', 13, 48],
 	]);
+});
+
+test('text style ranges normalize to the active text and render without changing whole-object styles', () => {
+	const ranges = normalizeTextStyleRanges([
+		{ start: 2, end: 7, styles: ['bold', 'underline'] },
+		{ start: -10, end: 99, styles: ['italic'] },
+	], 10);
+	assert.deepEqual(ranges, [
+		{ start: 2, end: 7, styles: ['bold', 'underline'] },
+		{ start: 0, end: 10, styles: ['italic'] },
+	]);
+	const store = createTextDocumentStore();
+	const object = store.add({
+		text: 'Hello Paint',
+		styles: ['italic'],
+		styleRanges: [{ start: 6, end: 11, styles: ['bold'] }],
+	});
+	assert.deepEqual(object.styleRanges, [{ start: 6, end: 11, styles: ['bold'] }]);
+});
+
+test('selected text formatting overrides base styles without losing adjacent ranges', () => {
+	const ranges = setTextStyleRange({
+		ranges: [{ start: 1, end: 8, styles: ['italic'] }],
+		start: 3,
+		end: 6,
+		style: 'bold',
+		active: true,
+		baseActive: false,
+		textLength: 10,
+	});
+	assert.deepEqual(ranges, [
+		{ start: 1, end: 3, styles: ['italic'] },
+		{ start: 3, end: 6, styles: ['italic'] },
+		{ start: 6, end: 8, styles: ['italic'] },
+		{ start: 3, end: 6, styles: ['bold'] },
+	]);
+
+	const removeBaseStyle = setTextStyleRange({
+		start: 2,
+		end: 5,
+		style: 'bold',
+		active: false,
+		baseActive: true,
+		textLength: 8,
+	});
+	assert.deepEqual(removeBaseStyle, [
+		{ start: 2, end: 5, styles: [], removeStyles: ['bold'] },
+	]);
+});
+
+test('whole-text formatting clears only overrides for the changed style', () => {
+	assert.deepEqual(setTextStyleForWholeObject({
+		ranges: [
+			{ start: 0, end: 4, styles: ['bold', 'italic'] },
+			{ start: 5, end: 8, styles: [], removeStyles: ['bold', 'underline'] },
+		],
+		style: 'bold',
+		textLength: 8,
+	}), [
+		{ start: 0, end: 4, styles: ['italic'] },
+		{ start: 5, end: 8, styles: [], removeStyles: ['underline'] },
+	]);
+});
+
+test('text style ranges shift with edits and inherit only insertions inside a formatted range', () => {
+	assert.deepEqual(rebaseTextStyleRanges({
+		ranges: [{ start: 2, end: 5, styles: ['bold'] }],
+		previousText: 'abcdefg',
+		nextText: 'Xabcdefg',
+	}), [{ start: 3, end: 6, styles: ['bold'] }]);
+	assert.deepEqual(rebaseTextStyleRanges({
+		ranges: [{ start: 1, end: 4, styles: ['italic'] }],
+		previousText: 'abcdef',
+		nextText: 'abXcdef',
+	}), [
+		{ start: 1, end: 2, styles: ['italic'] },
+		{ start: 3, end: 5, styles: ['italic'] },
+		{ start: 2, end: 3, styles: ['italic'] },
+	]);
+	assert.deepEqual(rebaseTextStyleRanges({
+		ranges: [{ start: 1, end: 5, styles: ['underline'] }],
+		previousText: 'abcdef',
+		nextText: 'abef',
+	}), [
+		{ start: 1, end: 2, styles: ['underline'] },
+		{ start: 2, end: 3, styles: ['underline'] },
+	]);
+});
+
+test('text renderer removes a base style from only the selected range', () => {
+	const calls = [];
+	const context = fakeContext();
+	context.fillText = function fillText(text, x, y) {
+		calls.push({ text, font: this.font, x, y });
+	};
+	renderTextObject({
+		context,
+		object: {
+			text: 'ABC',
+			x: 0,
+			y: 0,
+			fontSize: 20,
+			color: { r: 0, g: 0, b: 0, a: 1 },
+			styles: ['bold'],
+			styleRanges: [{ start: 1, end: 2, styles: [], removeStyles: ['bold'] }],
+		},
+	});
+	assert.deepEqual(calls.map(({ text, font }) => [text, font.includes('700')]), [
+		['A', true],
+		['B', false],
+		['C', true],
+	]);
+});
+
+test('range font widths shape measured bounds and RTL segment placement', () => {
+	const context = fakeContext();
+	context.measureText = function measureText(text) {
+		return { width: String(text).length * (this.font.includes('700') ? 12 : 10) };
+	};
+	const object = {
+		text: 'ABC',
+		x: 10,
+		y: 4,
+		fontSize: 20,
+		direction: 'rtl',
+		color: { r: 0, g: 0, b: 0, a: 1 },
+		styleRanges: [{ start: 1, end: 2, styles: ['bold'] }],
+	};
+	assert.equal(measureTextObject({ context, object }).width, 32);
+	renderTextObject({ context, object });
+	assert.deepEqual(context.calls.filter((call) => Array.isArray(call) && call[0] === 'fillText'), [
+		['fillText', 'A', 43, 4],
+		['fillText', 'B', 33, 4],
+		['fillText', 'C', 21, 4],
+	]);
+});
+
+test('right-to-left committed text aligns to the visual box bounds', () => {
+	const context = fakeContext();
+	const object = {
+		text: 'עברית',
+		x: 10,
+		y: 4,
+		width: 50,
+		fontSize: 20,
+		direction: 'rtl',
+		color: { r: 0, g: 0, b: 0, a: 1 },
+		styles: ['underline'],
+	};
+
+	renderTextObject({ context, object });
+	assert.equal(context.direction, 'rtl');
+	assert.equal(context.textAlign, 'right');
+	assert.deepEqual(context.calls.find((call) => Array.isArray(call) && call[0] === 'fillText'),
+		['fillText', 'עברית', 61, 4]);
+	assert.deepEqual(context.calls.find((call) => Array.isArray(call) && call[0] === 'fillRect'),
+		['fillRect', 11, 25.6, 50, 1.2]);
 });
 
 test('committed black-outline text rasterizes its configured width and color', () => {
@@ -301,4 +466,66 @@ test('W4-11 wiring: the checkbox, storage key, overlay gate and CSS agree', () =
 	assert.match(toolbar, /'paint:text-layer-visibility-change'/);
 	// A hidden layer must not swallow pointer events over the canvas.
 	assert.match(styles, /\.text-object-focus-layer\.is-hidden\s*\{[^}]*pointer-events:\s*none/);
+});
+
+test('committed text move targets can cross canvas edges and stay keyboard reachable', async () => {
+	const { store } = makeTextOverlayDom();
+	const { createTextSelectionOverlay } = await import('../../../js/ui/TextSelectionOverlay.js');
+	const objects = [{ id: 'outside', text: 'Text', x: -12, y: -8, width: 40, height: 20 }];
+	localStorage.setItem('paint:text-layer-visible', 'true');
+	const overlay = createTextSelectionOverlay({
+		root: { appendChild() {} },
+		store: { getAll: () => objects, subscribe: () => () => {} },
+	});
+	const target = overlay.element.children[0];
+	assert.equal(target.style.left, '-16px');
+	assert.equal(target.style.top, '-12px');
+	assert.equal(target.getAttribute('role'), 'button');
+	assert.equal(target.tabIndex, 0);
+	overlay.destroy();
+	store.clear();
+});
+
+test('committed text movement allows negative and beyond-edge coordinates', () => {
+	const previousDocument = globalThis.document;
+	const context = {
+		save() {},
+		restore() {},
+		clearRect() {},
+		measureText: (text) => ({ width: String(text).length * 10 }),
+		fillText() {},
+	};
+	const canvas = {
+		width: 0,
+		height: 0,
+		className: '',
+		parentNode: null,
+		setAttribute() {},
+		getContext: () => context,
+		remove() {},
+	};
+	globalThis.document = { createElement: () => canvas };
+	try {
+		const store = createTextDocumentStore([{
+			id: 'move-me',
+			text: 'Text',
+			x: 5,
+			y: 10,
+			width: 20,
+			height: 12,
+		}]);
+		const service = createTextLayerService({
+			root: { querySelector: () => null, insertBefore() {} },
+			store,
+			canvasManager: { width: 100, height: 80 },
+		});
+		service.move({ id: 'move-me', dx: -25, dy: 90 });
+		const moved = store.getAll()[0];
+		assert.equal(moved.x, -20);
+		assert.equal(moved.y, 100);
+		service.destroy();
+	} finally {
+		if (previousDocument === undefined) delete globalThis.document;
+		else globalThis.document = previousDocument;
+	}
 });

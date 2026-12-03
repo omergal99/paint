@@ -1656,6 +1656,22 @@ html[dir="rtl"] .ci-toggle .menu-arrow {
 html[dir="rtl"] .ci-toggle[aria-expanded="false"] .menu-arrow {
 	transform: rotate(-90deg);
 }
+.ci-toggle[aria-expanded="true"] {
+	background: transparent;
+	border-color: var(--w10-border-strong);
+	box-shadow: none;
+	color: var(--w10-text-dim);
+}
+.ci-toggle[aria-expanded="true"]:focus-visible {
+	outline: 2px solid var(--w10-accent);
+	outline-offset: 2px;
+}
+.ci-toggle[aria-expanded="true"] .menu-arrow {
+	transform: rotate(-90deg);
+}
+html[dir="rtl"] .ci-toggle[aria-expanded="true"] .menu-arrow {
+	transform: rotate(90deg);
+}
 .ci-label {
 	color: var(--w10-text-dim);
 }
@@ -3499,6 +3515,20 @@ html[dir="rtl"] .resize-ghost {
 .text-editor-ok:focus-visible {
 	background: var(--w10-hover);
 }
+.text-editor-direction {
+	min-height: 24px;
+	padding: 2px 6px;
+	border: 1px solid var(--w10-border);
+	background: var(--w10-ribbon-bg);
+	color: var(--w10-text);
+	font: inherit;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.text-editor-direction:hover,
+.text-editor-direction:focus-visible {
+	background: var(--w10-hover);
+}
 .op-text-box {
 	position: relative;
 	align-self: stretch;
@@ -3517,6 +3547,9 @@ html[dir="rtl"] .resize-ghost {
 	z-index: 1;
 }
 .selection-rotate {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	position: absolute;
 	z-index: 8;
 	width: 24px;
@@ -3528,7 +3561,8 @@ html[dir="rtl"] .resize-ghost {
 	color: var(--w10-accent);
 	cursor: pointer;
 	font-size: 18px;
-	line-height: 20px;
+	line-height: 1;
+	text-align: center;
 	/* Same zoom-invariant sizing as the corner handles: it sits inside
 	   #canvas-scale, so it needs the inverse zoom to stay 24px on screen. */
 	transform: scale(var(--zoom-inverse, 1));

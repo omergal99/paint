@@ -10,6 +10,10 @@ const isArrowNavigationTarget = (target) => Boolean(target?.closest?.(
 	'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [role="slider"], [role="separator"], [tabindex]:not([tabindex="-1"])',
 ));
 
+const isProtectedArrowTarget = (target) => Boolean(target?.closest?.(
+	'[role="dialog"], [role="menu"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [role="tablist"], [role="slider"], [role="spinbutton"], [aria-haspopup="menu"]',
+));
+
 export const createGlobalShortcutController = ({
 	commandRegistry,
 	shortcutManager,
@@ -21,16 +25,14 @@ export const createGlobalShortcutController = ({
 		const activeElement = documentRef?.activeElement;
 		if (event.defaultPrevented || event.isComposing || isEditableTarget(activeElement)) return;
 
-		// When a selection is active, arrow keys always nudge it regardless of
-		// which element has focus. This keeps behavior consistent across platforms
-		// (e.g. macOS where focus may linger on a ribbon/sidebar control whose
-		// native arrow navigation would otherwise steal the keystroke).
+		// Let menus and native navigation widgets keep their arrow keys; otherwise,
+		// an active canvas selection can be nudged from a focused toolbar control.
 		const selection = getSelection ? getSelection() : null;
 		const selectionActive = Boolean(selection?.w && selection?.h);
 		if (
 			KEYBOARD_KEYS.arrows.includes(event.key) &&
-			!selectionActive &&
-			isArrowNavigationTarget(activeElement)
+			(isProtectedArrowTarget(activeElement)
+				|| (!selectionActive && isArrowNavigationTarget(activeElement)))
 		) return;
 
 		const shortcut = shortcutFromEvent(event);

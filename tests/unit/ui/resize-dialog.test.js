@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 
 import { initResizeDialog } from '../../../js/app/resizeDialog.js';
 
@@ -57,7 +58,7 @@ const createResizeDialogFixture = ({ selection = null, floatingCanvas = null } =
 		createElement({ dataset: { resizePreset: '1024x768' } }),
 		createElement({ dataset: { resizePreset: '1000x1000' } }),
 	];
-	const scalePresets = [50, 75, 100, 125, 150, 200].map((percent) => (
+	const scalePresets = [50, 60, 80, 90, 100, 120, 150].map((percent) => (
 		createElement({ dataset: { resizeScale: String(percent) } })
 	));
 	const previousDocument = globalThis.document;
@@ -134,6 +135,13 @@ const createResizeDialogFixture = ({ selection = null, floatingCanvas = null } =
 	};
 };
 
+test('resize dialog exposes the approved scale presets in its markup', () => {
+	const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
+	const presetGroup = html.match(/<div class="resize-scale-presets"[^>]*>([\s\S]*?)<\/div>/)?.[1] || '';
+	const values = [...presetGroup.matchAll(/data-resize-scale="(\d+)"/g)].map(([, value]) => Number(value));
+	assert.deepEqual(values, [50, 60, 80, 90, 100, 120, 150]);
+});
+
 test('dimension inputs preserve blank drafts until blur, then restore the target size', () => {
 	const fixture = createResizeDialogFixture();
 	try {
@@ -160,6 +168,10 @@ test('scale presets apply to the active target and expose their pressed state', 
 	const fixture = createResizeDialogFixture();
 	try {
 		fixture.controller.openResizeDialog();
+		assert.deepEqual(
+			fixture.scalePresets.map((button) => Number(button.dataset.resizeScale)),
+			[50, 60, 80, 90, 100, 120, 150],
+		);
 		const halfSize = fixture.scalePresets.find((button) => button.dataset.resizeScale === '50');
 		halfSize.dispatch('click');
 
@@ -187,18 +199,18 @@ test('Resize dialog targets the physical canvas for no selection and full-canvas
 			assert.equal(fixture.elements['resize-width'].value, '800');
 			assert.equal(fixture.elements['resize-height'].value, '600');
 
-			fixture.scalePresets.find((button) => button.dataset.resizeScale === '75').dispatch('click');
+			fixture.scalePresets.find((button) => button.dataset.resizeScale === '60').dispatch('click');
 			fixture.elements['resize-form'].dispatch('submit', { preventDefault() {} });
 
 			assert.deepEqual(
 				fixture.resampled.map(({ width, height }) => [width, height]),
-				[[600, 450]],
+				[[480, 360]],
 			);
 			assert.deepEqual(fixture.resized, [], 'whole-canvas scale resamples pixels instead of cropping via bounds-only resize');
 			assert.deepEqual(fixture.history, floatingCanvas
 				? ['commit-floating', 'snapshot', 'persist']
 				: ['snapshot', 'persist']);
-			assert.deepEqual([fixture.canvasManager.width, fixture.canvasManager.height], [600, 450]);
+			assert.deepEqual([fixture.canvasManager.width, fixture.canvasManager.height], [480, 360]);
 		} finally {
 			fixture.restoreDocument();
 		}

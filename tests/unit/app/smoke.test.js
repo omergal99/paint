@@ -51,6 +51,14 @@ test('Workspace strip has explicit management and split controls', () => {
 	assert.match(main, /createTabBar/);
 	assert.match(main, /createSplitView/);
 });
+test('First-use help follows the Color Inspector in the ribbon DOM order', () => {
+	const inspector = html.indexOf('<div class="color-inspector" id="color-inspector">');
+	const help = html.indexOf('id="first-use-help-button"');
+	const headerEnd = html.indexOf('</header>', inspector);
+	assert.ok(inspector >= 0 && inspector < help && help < headerEnd);
+	assert.match(html.slice(html.lastIndexOf('<section', help), help), /class="ribbon-group ribbon-group-help"/);
+	assert.match(html.slice(help, help + 240), /data-i18n="ui\.firstUseHelp"/);
+});
 test('About stats use one shared loading status and resolve their values', () => {
 	const aboutStart = html.indexOf('data-settings-panel="about"');
 	const aboutEnd = html.indexOf('data-settings-panel="release"');
@@ -176,7 +184,7 @@ test('status feedback is announced accessibly and its controller is disposable',
 	const statusBar = read('js/ui/StatusBar.js');
 	assert.match(statusBar, /eventTarget\?\.addEventListener\?\.\('paint:locale-change', refresh\)/);
 	assert.match(statusBar, /eventTarget\?\.removeEventListener\?\.\('paint:locale-change', refresh\)/);
-	assert.match(statusBar, /const clearFlash = \(\) =>/);
+	assert.match(statusBar, /const clearFlash = \(expectedMessage\) =>/);
 	assert.match(statusBar, /const destroy = \(\) =>/);
 	assert.match(main, /statusBar\.destroy\(\)/);
 });
@@ -1467,8 +1475,11 @@ test('Color-inspector toggle keeps the shared arrow and zoom buttons use SVG ico
   assert.match(css, /\.ci-toggle \{[^}]*width: 16px/s);
   assert.match(css, /\.ci-toggle \.menu-arrow\s*\{[^}]*rotate\(-90deg\)/s);
   assert.match(css, /\.ci-toggle\[aria-expanded="false"\] \.menu-arrow\s*\{[^}]*rotate\(90deg\)/s);
+  assert.match(css, /\.ci-toggle\[aria-expanded="true"\] \.menu-arrow\s*\{[^}]*rotate\(-90deg\)/s);
   assert.match(css, /html\[dir="rtl"\] \.ci-toggle \.menu-arrow\s*\{[^}]*rotate\(90deg\)/s);
   assert.match(css, /html\[dir="rtl"\] \.ci-toggle\[aria-expanded="false"\] \.menu-arrow\s*\{[^}]*rotate\(-90deg\)/s);
+  assert.match(css, /html\[dir="rtl"\] \.ci-toggle\[aria-expanded="true"\] \.menu-arrow\s*\{[^}]*rotate\(90deg\)/s);
+  assert.match(css, /\.ci-toggle\[aria-expanded="true"\]\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none/s);
   // Both zoom buttons carry currentColor SVG icons and keep their selector
   // contracts; the plain text glyphs are gone.
   const zoomOut = html.slice(html.indexOf('id="zoom-out"'), html.indexOf('</button>', html.indexOf('id="zoom-out"')));
@@ -1480,6 +1491,15 @@ test('Color-inspector toggle keeps the shared arrow and zoom buttons use SVG ico
   assert.match(zoomIn, /<svg[^>]*aria-hidden[^>]*>[\s\S]*currentColor/);
   assert.doesNotMatch(zoomIn, />\s*\+\s*</);
   assert.match(css, /\.zoom-controls button \.icon\s*\{[^}]*width: 20px/s);
+});
+
+test('Rotate Selection glyph is centered in its fixed-size handle', () => {
+  const css = read('css/styles.css');
+  const rotateRule = css.slice(css.indexOf('.selection-rotate {'), css.indexOf('/* Preview:', css.indexOf('.selection-rotate {')));
+  assert.match(rotateRule, /display:\s*inline-flex/);
+  assert.match(rotateRule, /align-items:\s*center/);
+  assert.match(rotateRule, /justify-content:\s*center/);
+  assert.match(rotateRule, /line-height:\s*1/);
 });
 
 test('Shape selection has one writer and clears the emoji highlight', () => {
@@ -1631,7 +1651,8 @@ test('text outline preview and raster defaults share a one-pixel width and store
   assert.match(main, /value >= 1 && value <= 20 \? value : 1/);
   assert.match(read('js/tools/TextTool.js'), /ctx\.getTextStrokeWidth\?\.\(\) \|\| 1/);
   assert.match(read('js/document/TextLayerRenderer.js'), /context\.strokeStyle = styleSet\.has\('black-outline'\)/);
-  assert.match(read('js/document/TextLayerRenderer.js'), /context\.strokeText\(line, lineX, lineY\)/);
+  assert.match(read('js/document/TextLayerRenderer.js'), /context\.strokeText\(text, segmentX, lineY\)/);
+  assert.match(read('js/document/TextLayerRenderer.js'), /context\.fillText\(text, segmentX, lineY\)/);
 });
 
 test('sidebar identity, panels and disclosure sections behave as one contract', () => {

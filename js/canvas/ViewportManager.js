@@ -86,7 +86,10 @@ export class ViewportManager {
       if (document.body.dataset.resizing === 'true') return;
       if (!event.ctrlKey && !event.metaKey) return; // let native scroll happen
       event.preventDefault();
-      this.setZoom(this.zoom + (event.deltaY < 0 ? this._zoomStep() : -this._zoomStep()));
+      this.setZoom(
+        this.zoom + (event.deltaY < 0 ? this._zoomStep() : -this._zoomStep()),
+        { anchor: { clientX: event.clientX, clientY: event.clientY } },
+      );
     };
     this._onGeometryChange = () => this.invalidateGeometry();
 
@@ -121,14 +124,31 @@ export class ViewportManager {
     this._updateZoomUI();
   }
 
-  setZoom(percent) {
+  setZoom(percent, { anchor = null } = {}) {
     percent = Number(percent);
     if (!Number.isFinite(percent)) return;
     percent = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(percent)));
+    const imageAnchor = this._zoomReady
+      && Number.isFinite(anchor?.clientX)
+      && Number.isFinite(anchor?.clientY)
+      ? this.clientToImage(anchor.clientX, anchor.clientY)
+      : null;
     this.zoom = percent;
     this._applyZoom();
+    if (imageAnchor) this._restorePointerAnchor(anchor, imageAnchor);
     this._persistZoom();
     if (this.onZoomChange) this.onZoomChange(this.zoom);
+  }
+
+  _restorePointerAnchor(anchor, imagePoint) {
+    const rect = this.canvasManager.canvas.getBoundingClientRect?.();
+    if (!rect) return;
+    const scale = this.zoom / 100;
+    const horizontalError = rect.left + imagePoint.x * scale - anchor.clientX;
+    const verticalError = rect.top + imagePoint.y * scale - anchor.clientY;
+    this.viewportEl.scrollLeft = (Number(this.viewportEl.scrollLeft) || 0) + horizontalError;
+    this.viewportEl.scrollTop = (Number(this.viewportEl.scrollTop) || 0) + verticalError;
+    this.invalidateGeometry();
   }
 
   /**

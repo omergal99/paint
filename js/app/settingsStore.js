@@ -15,6 +15,7 @@ import {
 } from '../core/constants.js';
 import { ADJUSTMENTS } from '../canvas/AdjustmentEngine.js';
 import { isValidCustomActionList } from './customActionCatalog.js';
+import { isValidTextDirectionMode } from '../document/textDirection.js';
 
 const isAdjustmentParams = (value) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -34,12 +35,17 @@ const isAdjustmentParams = (value) => {
 const SETTINGS_VALIDATORS = Object.freeze({
   showZoomReset: (value) => typeof value === 'boolean',
   selectionResizeKeepAspect: (value) => typeof value === 'boolean',
+  selectionPreviewWithoutFrame: (value) => typeof value === 'boolean',
+  keepSelectionFrameFixed: (value) => typeof value === 'boolean',
+  showRotateInSelection: (value) => typeof value === 'boolean',
   canvasBackground: (value) => ['none', 'solid', 'transparent', 'checkerboard', 'grid'].includes(value),
   solidBackgroundColor: (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value),
+  solidBackgroundColorCustomized: (value) => typeof value === 'boolean',
   canvasViewportPadding: (value) => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 30,
   canvasViewportBackgroundColor: (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value),
   defaultZoom: (value) => Number.isFinite(Number(value)) && Number(value) > 0,
   interfaceDirection: (value) => ['auto', 'ltr', 'rtl'].includes(value),
+  textDirectionMode: isValidTextDirectionMode,
   historyAutoSaveMode: (value) => ['all', 'close', 'lifecycle'].includes(value),
   historyLimit: (value) => HISTORY_LIMIT_OPTIONS.includes(Number(value)),
   statusFlashDuration: isValidStatusFlashDuration,
@@ -64,6 +70,19 @@ export const createPaintSettingsStore = ({ storage = globalThis.localStorage, ke
   key,
   defaults: DEFAULT_SETTINGS,
   validators: SETTINGS_VALIDATORS,
+  migrate: (stored) => {
+    const migrated = { ...stored };
+    if (migrated.keepSelectionFrameFixed === undefined) {
+      migrated.keepSelectionFrameFixed = false;
+    }
+    delete migrated.rotateSelectionFrameWithContent;
+    if (migrated.solidBackgroundColorCustomized === undefined) {
+      const savedColor = migrated.solidBackgroundColor;
+      migrated.solidBackgroundColorCustomized = typeof savedColor === 'string'
+        && /^#[0-9a-f]{6}$/i.test(savedColor);
+    }
+    return migrated;
+  },
 });
 
 export { SETTINGS_VALIDATORS };

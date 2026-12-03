@@ -30,11 +30,22 @@ const readRootProperty = (root, property) =>
 export const createSelectionSettings = ({
   root = globalThis.document?.documentElement,
   documentRef = globalThis.document,
+  initialPreview = false,
   onChange = null,
 } = {}) => {
   const controls = () => [...(documentRef?.querySelectorAll?.('[data-css-var]') || [])];
-  const previewToggle = () => documentRef?.getElementById('setting-selection-preview');
+  const previewToggles = () => [...(documentRef?.querySelectorAll?.('[data-selection-preview-toggle]') || [])];
+  const previewToggle = () => previewToggles()[0] || null;
   const valueBadge = () => documentRef?.getElementById('selection-handle-size-value');
+  let previewEnabled = initialPreview === true;
+  const syncPreviewToggles = (checked) => {
+    for (const toggle of previewToggles()) toggle.checked = checked;
+  };
+  const handlePreviewFocus = (event) => {
+    if (event.target?.matches?.('[data-selection-preview-toggle]')) {
+      event.target.checked = previewEnabled;
+    }
+  };
 
   const updateBadge = () => {
     const badge = valueBadge();
@@ -80,16 +91,20 @@ export const createSelectionSettings = ({
   };
 
   const handlePreviewToggle = (event) => {
-    if (event.target?.id !== 'setting-selection-preview') return;
+    if (!event.target?.matches?.('[data-selection-preview-toggle]')) return;
+    previewEnabled = event.target.checked === true;
+    syncPreviewToggles(previewEnabled);
     onChange?.(event.target);
   };
 
   const start = () => {
     syncFromRoot();
+    syncPreviewToggles(previewEnabled);
     documentRef?.addEventListener('input', handleControlInput);
     documentRef?.addEventListener('change', handleControlInput);
     documentRef?.addEventListener('click', handleReset);
     documentRef?.addEventListener('change', handlePreviewToggle);
+    documentRef?.addEventListener('focusin', handlePreviewFocus);
   };
 
   const destroy = () => {
@@ -97,6 +112,7 @@ export const createSelectionSettings = ({
     documentRef?.removeEventListener('change', handleControlInput);
     documentRef?.removeEventListener('click', handleReset);
     documentRef?.removeEventListener('change', handlePreviewToggle);
+    documentRef?.removeEventListener('focusin', handlePreviewFocus);
   };
 
   return Object.freeze({ start, destroy, syncFromRoot, controls, previewToggle, valueBadge });

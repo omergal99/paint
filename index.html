@@ -365,6 +365,10 @@
 											<input type="checkbox" id="selection-auto-scroll" />
 											<label for="selection-auto-scroll" data-i18n="ui.autoScroll">Auto-scroll at edges</label>
 										</div>
+										<div class="menu-checkbox">
+											<input type="checkbox" id="selection-preview-toggle" data-selection-preview-toggle>
+											<label for="selection-preview-toggle" data-i18n="ui.selectionPreview">Previous selection without frame</label>
+										</div>
 										<span class="menu-option-note" id="selection-auto-scroll-note"
 											data-i18n="ui.autoScrollShort">Scroll while dragging near an edge.</span>
 										<button type="button" id="btn-select-all" role="menuitem" title="Select All" data-action="selectAll"
@@ -453,6 +457,8 @@
 										<div class="menu-checkbox"><input type="checkbox" id="rotate-selection-toggle" checked> <label
 												for="rotate-selection-toggle" data-i18n="ui.showRotateInSelection">Show Rotate in
 												selection</label></div>
+										<div class="menu-checkbox"><input type="checkbox" id="keep-selection-frame-fixed-toggle"> <label
+												for="keep-selection-frame-fixed-toggle" data-i18n="ui.keepSelectionFrameFixed">Keep selection frame fixed while rotating</label></div>
 									</div>
 								</div>
 								<div class="action-menu action-submenu">
@@ -623,6 +629,14 @@
 								</div>
 								<div class="action-menu-items text-tool-menu-items menu-stay-open" role="menu"
 									aria-label="Text options">
+									<div class="settings-field choice-field">
+										<label for="text-direction-mode" data-i18n="ui.textDirection">Text direction</label>
+										<select id="text-direction-mode">
+											<option value="auto" data-i18n="ui.directionAuto">Automatic</option>
+											<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
+											<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>
+										</select>
+									</div>
 									<div class="menu-checkbox" title="Show or hide recent text controls in the editor">
 										<input type="checkbox" id="text-history-toolbar-toggle" /> <label
 											for="text-history-toolbar-toggle">Show Recent text toolbar</label>
@@ -1196,6 +1210,13 @@
 			</div>
 
 			<div class="separator separator-after-color-inspector"></div>
+			<section class="ribbon-group ribbon-group-help">
+				<div class="rbtn-row">
+					<button type="button" class="rbtn cell" id="first-use-help-button" data-tag="first-use-help"
+						data-i18n="ui.firstUseHelp" data-i18n-attr="title:ui.firstUseHelp"
+						title="New here?">New here?</button>
+				</div>
+			</section>
 
 		</header>
 
@@ -1459,11 +1480,12 @@
 						Canvas</span>
 					<div class="resize-scale-presets" role="group" aria-labelledby="resize-percent-label">
 						<button type="button" data-resize-scale="50" aria-pressed="false">50%</button>
-						<button type="button" data-resize-scale="75" aria-pressed="false">75%</button>
+						<button type="button" data-resize-scale="60" aria-pressed="false">60%</button>
+						<button type="button" data-resize-scale="80" aria-pressed="false">80%</button>
+						<button type="button" data-resize-scale="90" aria-pressed="false">90%</button>
 						<button type="button" data-resize-scale="100" aria-pressed="false">100%</button>
-						<button type="button" data-resize-scale="125" aria-pressed="false">125%</button>
+						<button type="button" data-resize-scale="120" aria-pressed="false">120%</button>
 						<button type="button" data-resize-scale="150" aria-pressed="false">150%</button>
-						<button type="button" data-resize-scale="200" aria-pressed="false">200%</button>
 					</div>
 				</div>
 			</div>
@@ -1542,6 +1564,14 @@
 				<div class="settings-field choice-field inline-choice-field">
 					<label for="setting-direction" data-i18n="ui.interfaceDirection">Interface direction</label>
 					<select id="setting-direction">
+						<option value="auto" data-i18n="ui.directionAuto">Automatic</option>
+						<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
+						<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>
+					</select>
+				</div>
+				<div class="settings-field choice-field inline-choice-field">
+					<label for="setting-text-direction-mode" data-i18n="ui.textDirection">Text direction</label>
+					<select id="setting-text-direction-mode">
 						<option value="auto" data-i18n="ui.directionAuto">Automatic</option>
 						<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
 						<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>

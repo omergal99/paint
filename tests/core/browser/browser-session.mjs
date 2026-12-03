@@ -100,7 +100,13 @@ export const createBrowserSession = async ({ webSocketUrl, config = createTestCo
       const deadline = Date.now() + timeoutMs;
       let lastValue;
       while (Date.now() < deadline) {
-        lastValue = await evaluate(expression);
+        try {
+          lastValue = await evaluate(expression);
+        } catch (error) {
+          if (!String(error?.message || '').includes('Inspected target navigated or closed')) throw error;
+          await new Promise((resolve) => setTimeout(resolve, pollMs));
+          continue;
+        }
         if (lastValue) return lastValue;
         await new Promise((resolve) => setTimeout(resolve, pollMs));
       }
@@ -163,6 +169,23 @@ export const createBrowserSession = async ({ webSocketUrl, config = createTestCo
     const navigate = async (url) => {
       const result = await send('Page.navigate', { url });
       if (result.errorText) throw new Error(`Browser navigation failed: ${result.errorText}`);
+    };
+    const reload = async () => {
+      let timeout;
+      let unsubscribe = () => {};
+      const loaded = new Promise((resolve) => {
+        timeout = setTimeout(() => {
+          unsubscribe();
+          resolve(false);
+        }, commandTimeoutMs);
+        unsubscribe = cdp.on('Page.loadEventFired', () => {
+          clearTimeout(timeout);
+          unsubscribe();
+          resolve(true);
+        });
+      });
+      await send('Page.reload');
+      if (!await loaded) throw new Error(`Browser reload did not finish within ${commandTimeoutMs}ms.`);
     };
     const installScriptOnNewDocument = async (source) => {
       if (typeof source !== 'string' || !source.trim()) {
@@ -241,6 +264,7 @@ export const createBrowserSession = async ({ webSocketUrl, config = createTestCo
       setViewport,
       setEnvironment,
       navigate,
+      reload,
       installScriptOnNewDocument,
       removeScriptOnNewDocument,
       clearOrigin,

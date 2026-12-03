@@ -301,7 +301,9 @@ export class HistoryManager {
 
   _captureEntry(options = {}) {
     const entry = this._newEntry(options);
-    entry.state = this.captureState?.();
+    entry.state = Object.hasOwn(options, 'state')
+      ? options.state
+      : this.captureState?.();
     const admission = this._snapshotAdmission();
     if (!admission.ok) {
       entry.failed = true;
@@ -578,6 +580,7 @@ export class HistoryManager {
   }
 
   async _undoNow() {
+    const stateBeforeFinalizing = this.captureState?.();
     // Finalize a float first: committing it also commits its open atomic
     // selection transaction, preserving exactly one pre-lift undo entry.
     this.onBeforeRestore?.();
@@ -592,7 +595,11 @@ export class HistoryManager {
     }
     const prev = this.undoStack[this.undoStack.length - 1];
     // Capture the current pixels before awaiting a pending old snapshot.
-    const current = this._captureEntry({ id: this._newId('redo'), kind: 'session' });
+    const current = this._captureEntry({
+      id: this._newId('redo'),
+      kind: 'session',
+      state: stateBeforeFinalizing,
+    });
     // Make the reservation owned before the first await. A fast/mock toBlob
     // can settle in the next microtask, and must not be mistaken for an orphan.
     if (!current.failed) this.redoStack.push(current);
@@ -636,6 +643,7 @@ export class HistoryManager {
   }
 
   async _redoNow() {
+    const stateBeforeFinalizing = this.captureState?.();
     this.onBeforeRestore?.();
     if (this._transaction) this.commitTransaction();
     if (this.redoStack.length === 0 || this._disposed) return false;
@@ -645,7 +653,11 @@ export class HistoryManager {
       return false;
     }
     const next = this.redoStack[this.redoStack.length - 1];
-    const current = this._captureEntry({ id: this._newId('session'), kind: 'session' });
+    const current = this._captureEntry({
+      id: this._newId('session'),
+      kind: 'session',
+      state: stateBeforeFinalizing,
+    });
     if (!current.failed) this.undoStack.push(current);
     this._trimToLimits();
     let moved = false;

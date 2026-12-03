@@ -9,6 +9,15 @@ import { applyRibbonGroupOrder } from './ribbonGroupOrder.js';
 
 const byId = (id) => document.getElementById(id);
 
+export const resolveSolidCanvasColor = ({
+  darkMode = false,
+  color = DEFAULT_SETTINGS.solidBackgroundColor,
+  customized = false,
+} = {}) => {
+  if (customized && /^#[0-9a-f]{6}$/i.test(color)) return color.toLowerCase();
+  return darkMode ? '#1a1a1a' : DEFAULT_SETTINGS.solidBackgroundColor;
+};
+
 /**
  * Resolved default zoom from the Settings selects.
  *
@@ -61,6 +70,19 @@ export const initSettingsHydration = ({
     else if (value === 'grid') viewport.classList.add('bg-grid');
   };
 
+  const applyThemeCanvasDefault = (darkMode) => {
+    const saved = readSettings();
+    const color = resolveSolidCanvasColor({
+      darkMode: darkMode === true,
+      color: saved.solidBackgroundColor,
+      customized: saved.solidBackgroundColorCustomized === true,
+    });
+    const colorInput = byId('setting-solid-background-color');
+    if (colorInput) colorInput.value = color;
+    canvasManager.setBackgroundColor(color);
+    return color;
+  };
+
   const syncDefaultCanvasInputsFromSelect = () => {
     const [width, height] = String(byId('setting-default-canvas-size')?.value || '800x600').split('x').map(Number);
     if (Number.isFinite(width) && width > 0) byId('setting-default-canvas-width').value = width;
@@ -88,16 +110,25 @@ const applySavedSettings = () => {
     setChecked('setting-show-ai-chat', saved.showAiChat === true);
     setChecked('setting-show-zoom-reset', saved.showZoomReset === true);
     setChecked('selection-keep-aspect-toggle', saved.selectionResizeKeepAspect !== false);
+    document.querySelectorAll('[data-selection-preview-toggle]').forEach((toggle) => {
+      toggle.checked = saved.selectionPreviewWithoutFrame === true;
+    });
     const zoomReset = byId('zoom-reset');
     if (zoomReset) zoomReset.hidden = saved.showZoomReset !== true;
     const directionSelect = byId('setting-direction');
     if (directionSelect) directionSelect.value = ['auto', 'ltr', 'rtl'].includes(saved.interfaceDirection)
       ? saved.interfaceDirection : 'auto';
+    const textDirectionMode = ['auto', 'ltr', 'rtl'].includes(saved.textDirectionMode)
+      ? saved.textDirectionMode : 'auto';
+    byId('text-direction-mode').value = textDirectionMode;
+    byId('setting-text-direction-mode').value = textDirectionMode;
     const bgSelect = byId('setting-canvas-bg');
     bgSelect.value = saved.canvasBackground || 'none';
-    const solidColor = /^#[0-9a-f]{6}$/i.test(saved.solidBackgroundColor || '')
-      ? saved.solidBackgroundColor.toLowerCase()
-      : DEFAULT_SETTINGS.solidBackgroundColor;
+    const solidColor = resolveSolidCanvasColor({
+      darkMode: saved.darkMode === true,
+      color: saved.solidBackgroundColor,
+      customized: saved.solidBackgroundColorCustomized === true,
+    });
     if (byId('setting-solid-background-color')) byId('setting-solid-background-color').value = solidColor;
     canvasManager.setBackgroundColor(solidColor);
     const vpBg = saved.canvasViewportBackgroundColor || DEFAULT_SETTINGS.canvasViewportBackgroundColor;
@@ -183,6 +214,8 @@ const ribbonVisibility = saved.ribbonVisibility || {};
     }
     const rotateToggle = byId('rotate-selection-toggle');
     if (rotateToggle) rotateToggle.checked = saved.showRotateInSelection !== false;
+    const frameToggle = byId('keep-selection-frame-fixed-toggle');
+    if (frameToggle) frameToggle.checked = saved.keepSelectionFrameFixed === true;
     // Settings is the stable escape hatch for ribbon configuration.
     const settingsButton = byId('btn-settings');
     if (settingsButton) { settingsButton.hidden = false; settingsButton.style.display = ''; }
@@ -231,6 +264,7 @@ const ribbonVisibility = saved.ribbonVisibility || {};
     applySavedSettings,
     renderSegmentedChoices,
     applyCanvasBackgroundMode,
+    applyThemeCanvasDefault,
     getDefaultZoom,
     syncDefaultCanvasInputsFromSelect,
     syncDefaultZoomInputFromSelect,

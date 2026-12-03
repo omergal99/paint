@@ -38,6 +38,9 @@ test('drag order moves groups before or after a target without losing other grou
 });
 
 test('ribbon group order is applied and read from the persisted visual order', () => {
+	const colorInspector = { style: {} };
+	const inspectorSeparator = { style: {} };
+	const helpGroup = { style: {} };
 	const groups = DEFAULT_RIBBON_GROUP_ORDER.map((key) => {
 		const separator = {
 			classList: { contains: (name) => name === 'separator' },
@@ -51,11 +54,21 @@ test('ribbon group order is applied and read from the persisted visual order', (
 		};
 		return [group, separator];
 	});
-	const ribbon = { children: groups.flat(), querySelector: () => null };
+	const ribbon = {
+		children: groups.flat(),
+		querySelector: (selector) => ({
+			'#color-inspector': colorInspector,
+			'.separator-after-color-inspector': inspectorSeparator,
+			'.ribbon-group-help': helpGroup,
+		})[selector] || null,
+	};
 	const order = [...DEFAULT_RIBBON_GROUP_ORDER].reverse();
 
 	assert.equal(applyRibbonGroupOrder(order, ribbon), true);
 	assert.deepEqual(readRibbonGroupOrder(ribbon), order);
 	assert.equal(groups.at(-1)[0].style.order, '1');
 	assert.equal(groups.at(-1)[1].style.order, '2');
+	assert.equal(colorInspector.style.order, String(order.length * 2 + 1));
+	assert.equal(inspectorSeparator.style.order, String(order.length * 2 + 2));
+	assert.equal(helpGroup.style.order, String(order.length * 2 + 3));
 });

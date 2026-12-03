@@ -19,6 +19,7 @@ export const createStatusBar = ({
 }) => {
   let currentPointer = null;
   let flashTimer = null;
+  let currentFlashMessage = '';
   let lastSelection = null;
   let destroyed = false;
   let pointerVisible = showPointer !== false;
@@ -118,21 +119,26 @@ export const createStatusBar = ({
     if (canvasSizeEl.textContent !== label) canvasSizeEl.textContent = label;
   }
 
-  const clearFlash = () => {
+  const clearFlash = (expectedMessage) => {
+    if (expectedMessage !== undefined && String(expectedMessage) !== currentFlashMessage) return false;
     if (flashTimer !== null) cancel(flashTimer);
     flashTimer = null;
+    currentFlashMessage = '';
     if (flashEl) flashEl.textContent = '';
+    return true;
   };
 
   const flash = (message, ms) => {
     if (destroyed || !flashEl) return;
     clearFlash();
+    currentFlashMessage = String(message);
     flashEl.textContent = message;
     onStatus({ message: String(message), timestamp: new Date().toISOString() });
     if (ms === undefined) ms = flashDuration;
     if (Number(ms) === 0) return;
     flashTimer = schedule(() => {
       flashTimer = null;
+      currentFlashMessage = '';
       if (!destroyed) flashEl.textContent = '';
     }, ms);
   }

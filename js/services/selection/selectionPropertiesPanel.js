@@ -28,8 +28,8 @@ export const buildSelectionPropertiesPanel = () => {
       <input type="color" id="setting-selection-active-color" value="#0b3d91" data-css-var="--selection-outline-active-color">
     </div>
     <div class="menu-checkbox">
-      <input type="checkbox" id="setting-selection-preview">
-      <label for="setting-selection-preview" data-i18n="ui.selectionPreview">Preview selection without frame</label>
+      <input type="checkbox" id="setting-selection-preview" data-selection-preview-toggle>
+      <label for="setting-selection-preview" data-i18n="ui.selectionPreview">Previous selection without frame</label>
     </div>
     <button type="button" class="btn selection-prop-reset" id="setting-selection-reset"
       data-i18n="ui.selectionReset">Reset to Defaults</button>`;

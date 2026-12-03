@@ -46,6 +46,7 @@ export const createShapeTool = () => {
     }
 
     ctx.historyManager.snapshot();
+    ctx.canvasManager.markDocumentDirty?.();
     draw(ctx.canvasManager.ctx, ctx, start, pt, button);
   }
 

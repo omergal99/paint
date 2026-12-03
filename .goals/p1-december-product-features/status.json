@@ -1,0 +1,68 @@
+{
+  "goal_id": "p1-december-product-features",
+  "status": "building",
+  "iteration": 5,
+  "builder_model": "general-purpose fallback (runtime-assigned)",
+  "inspector_model": "configured Goal Inspector (previously rejected as unsupported)",
+  "initial_sha": "c8b907e28d1e167ddec8299a482713ee7ae04356",
+  "created_at": "2026-12-03T20:07:46+02:00",
+  "execution_fallback": "User approved a general-purpose implementation agent and an independent code-review agent because the configured Goal Builder and Explore agents were rejected as unsupported by the runtime.",
+  "history": [
+    {
+      "iteration": 1,
+      "verdict": "BLOCKED",
+      "summary": "The required Goal Builder could not start: the runtime rejected its configured model as unsupported. No implementation or quality review was performed."
+    },
+    {
+      "iteration": 2,
+      "verdict": "BLOCKED",
+      "summary": "Implemented text range metadata, opt-in selection-frame-with-content behavior, first-use help, and off-canvas text recovery. Full acceptance and a final browser run were still pending."
+    },
+    {
+      "iteration": 3,
+      "verdict": "FAIL",
+      "summary": "Independent review found rotated content and selection bounds diverge in the default path, the direction-menu focus commits text editing, and legacy explicitly-white canvas colors may be overwritten. The independent full browser run also failed the off-canvas text-recovery focus step. Stage-0 coverage, sharpness evidence, accessibility/RTL, 10-sample performance data, and visual feature material remain incomplete."
+    },
+    {
+      "iteration": 4,
+      "verdict": "FAIL",
+      "summary": "Fresh independent review found default selection rotation still changes the pre-change natural-bounds behavior. Independent npm run test:local failed the off-canvas recovery journey (18/19); an isolated rerun also failed because the text-editor OK click was intercepted by a persistent dropdown trigger. Stage-0 inventory, sharpness/icon review, full accessibility/RTL/mobile coverage, feature visuals/lazy loading, and 10-sample performance evidence remain open."
+    }
+  ],
+  "evidence": {
+    "node_tests": "npm run test:local on 2026-12-03: 485 passed, 0 failed",
+    "browser_run": {
+      "status": "18 passed, 1 failed",
+      "run_id": "20261203201423-dcc77bd8-0b7a-42ca-bbc0-1a3d9d23c327",
+      "browser": "Google Chrome 151.0.7922.137 on Linux 6.8.0-149-generic",
+      "environment": "Node 24.11.1; Google Chrome 151.0.7922.137 on Linux 6.8.0-149-generic, x64; en-US, UTC, light, reduced motion, DPR 1 default; desktop 1280x800; suite includes mobile emulation and tests that explicitly exercise DPR 2"
+    },
+    "targeted_browser": "Independent full run failed p1-off-canvas-text-recovery at the focus-target condition. A targeted rerun (run_id 20261203201538-8efdb202-9419-4650-b5f7-c53d60add1f2) failed earlier because the persistent-dropdown-trigger intercepted the text-editor OK click. The builder-reported focus, text-direction, theme, range, history, help, and rendering journeys passed in its separate full run; independent reproducibility is not established.",
+    "rotation_unit": "selection-rotation.test.js passed default-frame and opt-in frame-following geometry at 90° and 37°, including center preservation and source-bound checks for clipping",
+    "typecheck": "passed on 2026-12-03",
+    "i18n": "passed: all 565 keys covered in en/es/pt-br/fr/de/ar/ja/he",
+    "build": "passed on 2026-12-03",
+    "verify_release": "passed on 2026-12-03",
+    "verify_docs": "passed on 2026-12-03",
+    "sw_check": "passed on 2026-12-03 after build sync",
+    "audit_runtime": "passed static contracts on 2026-12-03",
+    "audit_skills": "passed on 2026-12-03",
+    "syntax_diff": "changed .js/.mjs syntax checks and git diff --check passed on 2026-12-03",
+    "performance": "not collected: no separate P2 benchmark with at least 10 independent observations per condition",
+    "rendering_matrix": "Captured the 50/90/100/110/200% zoom × DPR 1/2 browser matrix and checked overlay/export pixel stability; objective raster/text/marquee sharpness comparison remains open.",
+    "mobile_rtl_accessibility": "Partial: first-use help has keyboard/visible-order coverage at 320/390/1280px in LTR and RTL; other journeys have selected narrow/RTL coverage but not the complete required keyboard/pointer/touch matrix.",
+    "first_use_help": "Help is keyboard reachable after Color Inspector and its loading status clears on paint:ready. The help content remains text-only; requested feature/release visuals and lazy-loading evidence are incomplete.",
+    "independent_inspector": "Iteration 4 code review returned FAIL: the pre-change default rotation behavior is still changed, and multiple acceptance criteria remain incomplete."
+  },
+  "known_blockers": [
+    "Stage-0 reproduction and classification is incomplete across all 16 request clusters; the original report observations still need a systematic baseline record.",
+    "No P2 benchmark with at least 10 independent observations per condition.",
+    "The screenshot matrix does not provide an objective comparison of raster, text, and marquee sharpness; the rotation icon and Color Inspector arrow still need rendered RTL/LTR review.",
+    "No complete LTR/RTL desktop and 320/390px keyboard/pointer/touch accessibility matrix across all affected journeys.",
+    "Independent Inspector PASS evidence is not available.",
+    "Accessible feature/release visuals for Brush, History, Emoji, and other selected features are not implemented or shown to lazy-load on demand.",
+    "The independent off-canvas failure came from synthetic arrow events sent to an unfocused target while the assertion required that target to be active. The updated journey uses real pointer focus and checks that app rerenders retain it. A later real-browser attempt also omitted CDP's Shift modifier, so the object moved one pixel per press; the corrected Chromium modifier flags now pass focused and full runs. Narrow/RTL coverage and repeatability remain open."
+    ,"The independently rerun off-canvas browser journey is not reliable: the full suite times out waiting for the text focus target, and the isolated journey's click on the editor OK button is intercepted by persistent-dropdown-trigger."
+    ,"Default rotation still differs from the pre-change behavior: it scales content into unchanged selection bounds rather than retaining natural rotated bounds."
+  ]
+}

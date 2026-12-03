@@ -5,6 +5,7 @@
 // state helpers, so there is exactly one owner for the rotation snapshot.
 import { rotateCanvas, rotateCanvasByAngle, flipCanvas, scaleCanvas } from '../utils/transform.js';
 import { flipPathInBounds, rotatePathToBounds } from '../services/selection/selectionGeometry.js';
+import { renderSelectionRotation } from '../services/selection/selectionRotation.js';
 import { t } from '../i18n/messages.js';
 
 // Rotation snapshot for the current selection. Kept module-scoped so
@@ -48,6 +49,7 @@ export const initCanvasTransforms = ({
   crop,
   backgroundRemovalController,
   getActiveToolName,
+  getKeepSelectionFrameFixed = () => false,
 }) => {
   const rotateSelectionHandle = document.getElementById('selection-rotate');
   let activeSelectionRotationDragCleanup = null;
@@ -177,7 +179,9 @@ const bindRotateSelectionHandle = () => {
 			const degrees = snapRotation(startDegrees + (angle - startAngle) * 180 / Math.PI);
 			if (Math.abs(degrees - startDegrees) > 1) moved = true;
 			rotationState.degrees = degrees;
-			const rendered = renderSelectionRotation(rotationState);
+			const rendered = renderSelectionRotation(rotationState, {
+				keepFrameFixed: getKeepSelectionFrameFixed(),
+			});
 			canvasManager.floatingCanvas = rendered.canvas;
 			setSelection(rendered.region);
 		};
@@ -225,7 +229,9 @@ const rotateSelectionByAngle = (degrees, { prepared = false } = {}) => {
 	const rotationState = beginSelectionRotation(selection);
 	rotationState.degrees += degrees;
 	rotationState.degrees = snapRotation(rotationState.degrees);
-	const rendered = renderSelectionRotation(rotationState);
+	const rendered = renderSelectionRotation(rotationState, {
+		keepFrameFixed: getKeepSelectionFrameFixed(),
+	});
 	canvasManager.floatingCanvas = rendered.canvas;
 	setSelection(rendered.region);
 	persistSession();
@@ -248,32 +254,6 @@ const snapRotation = (degrees) => {
 	const quarterTurn = Math.round(degrees / 90) * 90;
 	return Math.abs(degrees - quarterTurn) < 0.75 ? quarterTurn : degrees;
 }
-
-const renderSelectionRotation = (rotationState) => {
-	const { center, degrees, baseCanvas } = rotationState;
-	const quarterTurn = Math.round(degrees / 90) * 90;
-	// Always rotate the untouched source at its natural size. Fitting an
-	// already-rotated canvas into the old rectangle changes the shape's scale
-	// and can clip its corners. The resulting canvas is the true rotated
-	// bounding box, so the selection travels with the pixels.
-	const canvas = rotateCanvasByAngle(baseCanvas, degrees);
-	return {
-		canvas,
-		region: {
-			x: center.x - canvas.width / 2,
-			y: center.y - canvas.height / 2,
-			w: canvas.width,
-			h: canvas.height,
-			path: rotatePathToBounds(rotationState.selection.path, rotationState.selection, {
-				x: center.x - canvas.width / 2,
-				y: center.y - canvas.height / 2,
-				w: canvas.width,
-				h: canvas.height,
-			}, degrees),
-		},
-	};
-}
-
 
   return Object.freeze({
     applyTransformation,

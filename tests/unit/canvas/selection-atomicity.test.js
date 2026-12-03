@@ -116,6 +116,15 @@ test('undo finalizes the floating selection before restoring pixels', () => {
   assert.match(discard.slice(0, 400), /historyManager\.abortTransaction\(\);/);
 });
 
+test('redo snapshots selection metadata before floating pixels are finalized', () => {
+  const history = read('js/history/HistoryManager.js');
+  for (const method of ['async _undoNow()', 'async _redoNow()']) {
+    const body = history.slice(history.indexOf(method), history.indexOf('\n  }', history.indexOf(method)) + 4);
+    assert.match(body, /const stateBeforeFinalizing = this\.captureState\?\.\(\);[\s\S]*this\.onBeforeRestore\?\.\(\);/);
+    assert.match(body, /state: stateBeforeFinalizing/);
+  }
+});
+
 test('undo settles an open transaction before the empty-stack guard', () => {
   // The transaction's "before" entry is held outside the undo stack, so it must
   // be committed first or an in-flight move would be silently dropped.
@@ -149,20 +158,23 @@ test('the selection frame paints differently while selecting and when active', (
   assert.match(css, /--selection-outline-active-color:/);
 });
 
-test('preview mode hides the frame and every handle but keeps the float', () => {
+test('frame-free selection preview is shared by the Selection menu and sidebar', () => {
   const main = read('js/main.js');
   const overlay = read('js/app/selectionOverlayController.js');
   const appearance = read('js/services/selection/selectionAppearance.js');
   const panel = read('js/services/selection/selectionPropertiesPanel.js');
 
-  // Preview is a sidebar toggle; there is no canvas button.
+  // The sidebar and Selection menu share one setting contract.
   assert.match(panel, /id="setting-selection-preview"/);
+  const html = read('index.html');
+  assert.match(html, /id="selection-preview-toggle" data-selection-preview-toggle/);
+  assert.match(panel, /data-selection-preview-toggle/);
   assert.match(appearance, /if \(!context \|\| !region \|\| !region\.w \|\| !region\.h \|\| preview\) return false;/);
   assert.match(overlay, /preview: isPreviewActive\(\)/);
   // Handles, rotate and the frame all hide while previewing.
   assert.match(overlay, /const hidden = isPreviewActive\(\) \|\| !isToolActive\(\)/);
-  // The preview control lives in the sidebar panel, not the overlay.
-  assert.match(main, /document\.getElementById\("setting-selection-preview"\)\?\.checked === true/);
+  assert.match(main, /document\.querySelector\('\[data-selection-preview-toggle\]'\)\?\.checked === true/);
+  assert.match(main, /selectionPreviewWithoutFrame:/);
 });
 
 test('the clipboard service owns copy, cut and paste for every trigger', () => {
@@ -257,17 +269,17 @@ test('the marquee reports that the user is still defining the area', () => {
     'the marquee hint must not take over the selection slot');
 });
 
-test('preview is driven only from the sidebar, not the canvas overlay', () => {
-  // The overlay keeps a single unambiguous affordance (rotate); preview lives in
-  // Sidebar ▸ Image ▸ Selection Properties.
+test('frame-free selection preview remains separate from the canvas overlay', () => {
+  // The overlay keeps a single unambiguous affordance (rotate); preview is
+  // available from the Selection menu and the Image sidebar properties.
   const html = read('index.html');
   const overlay = html.slice(html.indexOf('class="selection-overlay-actions"'));
   assert.ok(overlay.includes('id="selection-rotate"'));
-  assert.ok(!html.includes('id="selection-preview"'), 'no canvas preview button');
+  assert.ok(!overlay.includes('data-selection-preview-toggle'), 'no canvas preview button');
   const main = read('js/main.js');
   const overlayController = read('js/app/selectionOverlayController.js');
   assert.doesNotMatch(main, /selectionPreviewButton/);
-  assert.match(main, /const isSelectionPreviewEnabled = \(\) =>\s*document\.getElementById\("setting-selection-preview"\)\?\.checked === true;/);
+  assert.match(main, /const isSelectionPreviewEnabled = \(\) =>\s*document\.querySelector\('\[data-selection-preview-toggle\]'\)\?\.checked === true;/);
   // Preview still hides the frame and every handle.
   assert.match(overlayController, /const hidden = isPreviewActive\(\) \|\|/);
 });

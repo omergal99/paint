@@ -97,6 +97,7 @@ const createFreehandTool = (name, { sizeAware = true } = {}) => {
 
 	const onDown = (point, ctx, event) => {
 		ctx.historyManager.snapshot();
+		ctx.canvasManager.markDocumentDirty?.();
 		drawing = true;
 		last = null;
 		lastRaw = null;

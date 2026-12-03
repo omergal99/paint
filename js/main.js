@@ -111,6 +111,7 @@ import { createCommandRegistry } from "./app/CommandRegistry.js";
 import { createCustomActionsController } from "./ui/CustomActionsController.js";
 import { createGlobalShortcutController } from "./app/GlobalShortcutController.js";
 import { createTextDocumentStore } from "./document/TextDocumentStore.js";
+import { isValidTextDirectionMode } from "./document/textDirection.js";
 import { createTextHistoryStore } from "./document/TextHistoryStore.js";
 import { createStatusHistoryStore } from "./storage/StatusHistoryStore.js";
 import { createTextLayerService } from "./document/TextLayerService.js";
@@ -283,6 +284,8 @@ const showStatusSelectionCheckbox = document.getElementById("setting-show-status
 const showZoomSliderCheckbox = document.getElementById("setting-show-zoom-slider");
 const showStatusBarFooterCheckbox = document.getElementById("setting-show-status-bar-footer");
 const directionSelect = document.getElementById("setting-direction");
+const textDirectionModeSelect = document.getElementById("text-direction-mode");
+const settingsTextDirectionModeSelect = document.getElementById("setting-text-direction-mode");
 const solidBackgroundColorInput = document.getElementById(
   "setting-solid-background-color",
 );
@@ -367,6 +370,9 @@ const saveSettings = () => {
       showColorInspector: ciCheckbox.checked,
       showAiChat: aiCheckbox?.checked === true,
       interfaceDirection: directionSelect?.value || "auto",
+      textDirectionMode: textDirectionModeSelect?.value
+        || settingsTextDirectionModeSelect?.value
+        || "auto",
       canvasBackground: bgSelect.value,
       solidBackgroundColor:
         solidBackgroundColorInput?.value ||
@@ -381,6 +387,10 @@ const saveSettings = () => {
       defaultZoom: getDefaultZoom(),
       showZoomReset: showZoomResetCheckbox?.checked === true,
       selectionResizeKeepAspect: keepSelectionAspectCheckbox?.checked !== false,
+      selectionPreviewWithoutFrame:
+        document.querySelector('[data-selection-preview-toggle]')?.checked === true,
+      solidBackgroundColorCustomized:
+        settingsStore.get().solidBackgroundColorCustomized === true,
       historyAutoSave,
       historyAutoSaveMode,
       // Phase 3 / step-01: the limit is owned by the store, never by a select.
@@ -395,6 +405,8 @@ const saveSettings = () => {
       buttonVisibility,
       showRotateInSelection:
         document.getElementById("rotate-selection-toggle")?.checked === true,
+      keepSelectionFrameFixed:
+        document.getElementById("keep-selection-frame-fixed-toggle")?.checked === true,
       shortcuts: shortcutManager.get(),
     });
     if (!result.persisted) reportSettingsSaveFailure(t("ui.settingsSaveFailed"));
@@ -460,6 +472,8 @@ let brushRotation = {
   angleJitter: initialBrush.angleJitter,
 };
 canvasManager.lineWidth = initialBrush.size;
+const textDocumentStore = createTextDocumentStore();
+let textSelectionOverlay = null;
 const adjustmentMask = createBrushAreaMask({
   width: canvasManager.width,
   height: canvasManager.height,
@@ -469,6 +483,8 @@ const viewportManagerRef = { current: null };
 const historyManager = new HistoryManager(canvasManager, {
   captureState: () => ({
     selection: canvasManager.selection ? { ...canvasManager.selection } : null,
+    textObjects: textDocumentStore.serialize(),
+    selectedTextId: textSelectionOverlay?.getSelectedId?.() || null,
     canvasStagePosition: viewportManagerRef.current
       ? {
           left: viewportManagerRef.current.stage.style.left,
@@ -476,8 +492,20 @@ const historyManager = new HistoryManager(canvasManager, {
         }
       : null,
   }),
-  restoreState: ({ selection, canvasStagePosition } = {}) => {
+  restoreState: ({ selection, textObjects, selectedTextId, canvasStagePosition } = {}) => {
     canvasManager.floatingCanvas = null;
+    let restoredTextObjects = [];
+    if (typeof textObjects === "string") {
+      try {
+        const parsedTextObjects = JSON.parse(textObjects);
+        if (Array.isArray(parsedTextObjects)) restoredTextObjects = parsedTextObjects;
+      } catch {
+        restoredTextObjects = [];
+      }
+    }
+    textDocumentStore.replace(restoredTextObjects);
+    textSelectionOverlay?.clear();
+    if (selectedTextId) textSelectionOverlay?.select(selectedTextId);
     setSelection(selection ? { ...selection } : null);
     const viewport = viewportManagerRef.current;
     if (canvasStagePosition && viewport) {
@@ -490,7 +518,6 @@ const historyManager = new HistoryManager(canvasManager, {
 const backgroundRemovalService = createBackgroundRemovalService({
   localProvider: createLocalColorKeyProvider(),
 });
-const textDocumentStore = createTextDocumentStore();
 const textHistoryStore = createTextHistoryStore();
 const statusHistoryStore = createStatusHistoryStore();
 const statusHistoryPanel = createStatusHistoryPanel({
@@ -744,7 +771,7 @@ canvasManager.setLayerComposer({
   clear: () => textLayerService.clear(),
 });
 
-const textSelectionOverlay = createTextSelectionOverlay({
+textSelectionOverlay = createTextSelectionOverlay({
   root: scaleEl,
   store: textDocumentStore,
   getZoom: () => Number(viewportManager.zoom || 100) / 100,
@@ -918,6 +945,17 @@ try {
 setColorInspectorCollapsed(colorInspectorCollapsed);
 colorInspectorToggle?.addEventListener("click", () => {
   setColorInspectorCollapsed(!colorInspectorEl.classList.contains("collapsed"));
+});
+
+const firstUseHelpButton = document.getElementById("first-use-help-button");
+firstUseHelpButton?.addEventListener("click", () => {
+  void dialogService.confirm({
+    title: t("ui.firstUseHelpTitle"),
+    message: t("ui.firstUseHelpBody"),
+    confirmLabel: t("common.actions.ok"),
+    cancelLabel: t("common.actions.cancel"),
+    actionTag: "first-use-help",
+  });
 });
 
 const colorPalette = createColorPalette({
@@ -1170,12 +1208,11 @@ const nudgeSelection = (dx, dy) => {
   return true;
 };
 
-// Preview mode hides the frame, the corner handles and the rotate control while
-// still compositing the floating pixels. It is driven solely by the
-// Sidebar ▸ Image ▸ Selection Properties checkbox; there is deliberately no
-// canvas button, so the overlay keeps one unambiguous affordance.
+// Preview mode hides the frame, corner handles and rotate control while still
+// compositing floating pixels. The Selection menu and sidebar mirror one
+// persisted setting; the canvas overlay remains a single-purpose affordance.
 const isSelectionPreviewEnabled = () =>
-  document.getElementById("setting-selection-preview")?.checked === true;
+  document.querySelector('[data-selection-preview-toggle]')?.checked === true;
 
 const setSelectionPreview = (active) => {
   const next = Boolean(active);
@@ -1189,9 +1226,11 @@ const setSelectionPreview = (active) => {
 // Selection appearance (handle size, outline colours) is owned by the stylesheet
 // through CSS custom properties; the Settings controls only write them.
 const selectionSettings = createSelectionSettings({
+  initialPreview: settingsStore.get().selectionPreviewWithoutFrame,
   onChange: () => {
     if (isSelectionPreviewEnabled()) setSelectionPreview(true);
     else setSelectionPreview(false);
+    saveSettings();
   },
 });
 selectionSettings.start();
@@ -1367,11 +1406,18 @@ const renderTextStyleControls = () => {
   }
 };
 
-const saveTextStyles = () => {
+const saveTextStyles = (changedStyle = null) => {
   try {
     localStorage.setItem(TEXT_STYLES_KEY, JSON.stringify(selectedTextStyles));
   } catch {}
   renderTextStyleControls();
+  window.dispatchEvent(new CustomEvent("paint:text-style-change", {
+    detail: {
+      styles: [...selectedTextStyles],
+      style: changedStyle,
+      active: changedStyle ? selectedTextStyles.includes(changedStyle) : false,
+    },
+  }));
 };
 
 const textStrokeWidthInput = document.getElementById(
@@ -1451,6 +1497,7 @@ const toolContext = {
   },
   getTextSelectAfterDraw: () => toolbar.getTextSelectAfterDraw?.() === true,
   getTextEnterSaves: () => toolbar.getTextEnterSaves?.() !== false,
+  getTextDirectionMode: () => settingsStore.get().textDirectionMode,
   selectTextObject: (id) => textSelectionOverlay?.select(id, true),
   flattenLayers: () => canvasManager.flattenLayers(),
   getEmoji: () => toolbar.getSelectedEmoji(),
@@ -1797,6 +1844,8 @@ const transforms = initCanvasTransforms({
   crop,
   backgroundRemovalController,
   getActiveToolName: () => activeToolName,
+  getKeepSelectionFrameFixed:
+    () => settingsStore.get().keepSelectionFrameFixed === true,
 });
 const { applyTransformation, destroyRotateSelectionHandleBinding } = transforms;
 const destroySelectionHandleBindings =
@@ -1838,6 +1887,7 @@ const deterministicAi = createDeterministicCommandService({
   setTheme: (theme) => {
     dmCheckbox.checked = theme === "dark";
     document.body.classList.toggle("dark-mode", dmCheckbox.checked);
+    hydration.applyThemeCanvasDefault(dmCheckbox.checked);
     saveSettings();
   },
   setCanvasBackground: (background) => {
@@ -2217,6 +2267,7 @@ if (newFileDialog) {
 
 dmCheckbox.addEventListener("change", (e) => {
   document.body.classList.toggle("dark-mode", e.target.checked);
+  hydration.applyThemeCanvasDefault(e.target.checked);
   saveSettings();
 });
 sbCheckbox.addEventListener("change", (e) => {
@@ -2288,11 +2339,13 @@ window.addEventListener("paint:ai-chat-visibility-change", (event) => {
 });
 bgSelect.addEventListener("change", (e) => {
   applyCanvasBackgroundMode(e.target.value);
+  hydration.applyThemeCanvasDefault(dmCheckbox.checked);
   saveSettings();
 });
 
 solidBackgroundColorInput?.addEventListener("input", (event) => {
   canvasManager.setBackgroundColor(event.target.value);
+  settingsStore.set({ solidBackgroundColorCustomized: true });
   saveSettings();
 });
 
@@ -2322,8 +2375,24 @@ const migrateRibbonGroupVisibility = () => {
   });
   if (!result.persisted) reportSettingsSaveFailure(t("ui.settingsSaveFailed"));
 };
+const syncTextDirectionMode = (mode) => {
+  if (!isValidTextDirectionMode(mode)) return;
+  if (textDirectionModeSelect) textDirectionModeSelect.value = mode;
+  if (settingsTextDirectionModeSelect) settingsTextDirectionModeSelect.value = mode;
+  window.dispatchEvent(new CustomEvent("paint:text-direction-mode-change", {
+    detail: { mode },
+  }));
+  saveSettings();
+};
+textDirectionModeSelect?.addEventListener("change", (event) => {
+  syncTextDirectionMode(event.target.value);
+});
+settingsTextDirectionModeSelect?.addEventListener("change", (event) => {
+  syncTextDirectionMode(event.target.value);
+});
 migrateRibbonGroupVisibility();
 applySavedSettings();
+setSelectionPreview(isSelectionPreviewEnabled());
 markBoot("boot:after-hydrate");
 
 // Ribbon groups exist now, so a remembered sidebar panel can be reopened.
@@ -2335,7 +2404,9 @@ sidebar.restorePendingPanel();
 // and running syncStageSize() exactly once with the correct canvas dimensions.
 // No mid-load resize, no jump. The loading mask stays until `paint:ready`,
 // which fires after both paths complete.
-statusBar.flash(t("ui.loadingApp"));
+const loadingMessage = t("ui.loadingApp");
+window.addEventListener("paint:ready", () => statusBar.clearFlash(loadingMessage), { once: true });
+statusBar.flash(loadingMessage);
 
 const restoreDialogFromUrl = () => {
   const { dialog, tab } = router.resolveDeepLink();
@@ -2440,7 +2511,7 @@ document.querySelectorAll(".text-style-option").forEach((button) => {
       }
       selectedTextStyles = [...selectedTextStyles, style];
     }
-    saveTextStyles();
+    saveTextStyles(style);
   });
 });
 document
@@ -2559,6 +2630,7 @@ document.addEventListener(
   (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest(".text-object-focus-target")) return;
+    if (target?.closest('[data-action="undo"], [data-action="redo"]')) return;
     const selectedTextId = textSelectionOverlay.getSelectedId?.();
     textSelectionOverlay.clear();
     // A committed text object temporarily activates Select so it can be moved.

@@ -80,12 +80,27 @@ browserTest({
 			window.addEventListener('paint:ready', () => {
 				window.__paintLocalTestReady = true;
 			}, { once: true });
+			window.__dialogTestContextEvents = [];
+			document.addEventListener('contextmenu', (event) => {
+				window.__dialogTestContextEvents.push({
+					target: event.target?.id || event.target?.tagName,
+					prevented: event.defaultPrevented,
+				});
+			}, true);
 		`);
 		await session.navigate(`${url.origin}${url.pathname}`);
 		await session.waitForApplication(
 			'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0',
 		);
 		await rightClickControl('#btn-new');
+		const contextState = await session.evaluate(`(() => ({
+			events: window.__dialogTestContextEvents,
+			buttonDisabled: document.querySelector('#btn-new')?.disabled,
+			menuHidden: document.querySelector('#custom-actions-context-menu')?.hidden,
+			menuOpen: document.querySelector('#custom-actions-context-menu')?.classList.contains('open'),
+		}))()`);
+		assert.ok(contextState.events.length > 0, `right click emitted no contextmenu event: ${JSON.stringify(contextState)}`);
+		assert.equal(contextState.menuOpen, true, `context action menu did not open: ${JSON.stringify(contextState)}`);
 		await session.waitForFunction(
 			'document.querySelector("#custom-actions-context-menu")?.classList.contains("open") === true',
 		);

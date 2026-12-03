@@ -87,7 +87,7 @@ export class CanvasManager {
       g.drawImage(this.canvas, 0, 0, this.width, this.height, 0, 0, w, h);
       const d = g.getImageData(0, 0, w, h).data;
       let hash = (this.width * 31 + this.height) | 0;
-      for (let i = 0; i < d.length; i += 16) {
+      for (let i = 0; i < d.length; i += 1) {
         hash = (((hash * 33) ^ d[i]) | 0) >>> 0;
       }
       return `${this.width}x${this.height}:${hash}`;

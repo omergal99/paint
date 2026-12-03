@@ -741,7 +741,7 @@ browserTest({
 	});
 
 	await step('Reload and verify the saved actions and layout', async () => {
-		await browser.navigate(process.env.LOCAL_BROWSER_BASE_URL);
+		await browser.reload();
 		await browser.waitForApplication(
 			'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0'
 				+ ' && document.querySelector("#ribbon")?.classList.contains("ribbon-loading") === false',

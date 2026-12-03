@@ -184,6 +184,33 @@ test('zoom clamps valid values, ignores invalid values, and preserves image coor
 	});
 });
 
+test('Ctrl+wheel zoom keeps the canvas point under the pointer anchored', () => {
+	withViewport((fixture) => {
+		const { manager, viewport, canvas } = fixture;
+		viewport.scrollTop = 0;
+		canvas.getBoundingClientRect = () => ({
+			left: 100 - viewport.scrollLeft,
+			top: 50 - viewport.scrollTop,
+		});
+		manager.setZoom(100);
+		manager.applyZoom();
+		const anchor = { clientX: 300, clientY: 150 };
+		const imagePoint = manager.clientToImage(anchor.clientX, anchor.clientY);
+
+		let prevented = false;
+		viewport.dispatch('wheel', {
+			ctrlKey: true,
+			deltaY: -1,
+			...anchor,
+			preventDefault() { prevented = true; },
+		});
+
+		assert.equal(prevented, true);
+		assert.equal(manager.zoom, 105);
+		assert.deepEqual(manager.clientToImage(anchor.clientX, anchor.clientY), imagePoint);
+	});
+});
+
 test('viewport teardown removes zoom controls and browser lifecycle listeners', () => {
 	withViewport((fixture) => {
 		const { manager, listeners, zoomResetBtn, viewport } = fixture;

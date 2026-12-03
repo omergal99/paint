@@ -83,11 +83,13 @@ export const createTextSelectionOverlay = ({
 	const readVisible = () => {
 		try { return localStorage.getItem(STORAGE_KEYS.textLayerVisible) === 'true'; } catch { return false; }
 	};
-		const applyVisibility = (forceVisible = false) => {
+	const applyVisibility = (forceVisible = false) => {
 		const visible = forceVisible ? true : readVisible();
 		layer.classList.toggle('is-hidden', !visible);
 		layer.setAttribute('aria-hidden', String(!visible));
 	};
+	const getFocusTarget = (id) => [...layer.querySelectorAll('.text-object-focus-target')]
+		.find((target) => target.dataset.textObjectId === id) || null;
 
 	const deleteSelected = () => {
 		if (!selectedId) return false;
@@ -98,17 +100,22 @@ export const createTextSelectionOverlay = ({
 		return true;
 	};
 
-	const select = (id, forceVisible = false) => {
+	const select = (id, forceVisible = false, focusTarget = false) => {
 		const object = store?.getAll().find((item) => item.id === id);
 		if (!object) return null;
 		selectedId = id;
 		render(store.getAll(), forceVisible);
+		if (focusTarget) getFocusTarget(id)?.focus({ preventScroll: true });
 		layer.dispatchEvent(new CustomEvent('paint:text-object-focus', { detail: object }));
 		return object;
 	};
 
 	const render = (objects = [], forceVisible = false) => {
 		if (dragState) return;
+		const focusedTarget = layer.contains?.(document.activeElement)
+			? document.activeElement.closest?.('.text-object-focus-target')
+			: null;
+		const focusedId = focusedTarget?.dataset.textObjectId || null;
 		applyVisibility(forceVisible);
 		layer.replaceChildren();
 		objects.forEach((object) => {
@@ -116,20 +123,23 @@ export const createTextSelectionOverlay = ({
 			target.type = 'button';
 			target.className = 'text-object-focus-target';
 			target.dataset.textObjectId = object.id;
+			target.setAttribute('role', 'button');
+			target.tabIndex = 0;
+			target.dir = object.direction === 'rtl' ? 'rtl' : 'ltr';
 			target.setAttribute('aria-label', labelFor(object));
 			target.title = object.id === selectedId
 				? 'Selected text. Drag to move.'
 				: 'Select text object. Drag to move.';
 			target.classList.toggle('selected', object.id === selectedId);
 			target.setAttribute('aria-pressed', String(object.id === selectedId));
-			target.style.left = `${Math.max(0, object.x - TEXT_TARGET_PADDING)}px`;
-			target.style.top = `${Math.max(0, object.y - TEXT_TARGET_PADDING)}px`;
+			target.style.left = `${object.x - TEXT_TARGET_PADDING}px`;
+			target.style.top = `${object.y - TEXT_TARGET_PADDING}px`;
 			target.style.width = `${Math.max(MIN_TEXT_TARGET_WIDTH, object.width + TEXT_TARGET_PADDING * 2)}px`;
 			target.style.height = `${Math.max(24, object.height + TEXT_TARGET_PADDING * 2)}px`;
 
 			// W4-13: Copy text box content to clipboard
 			const copyBtn = document.createElement('button');
-copyBtn.type = 'button';
+			copyBtn.type = 'button';
 
 			copyBtn.className = 'text-object-copy-btn';
 
@@ -170,12 +180,10 @@ copyBtn.type = 'button';
 					lastScrollTop: vp ? vp.top : 0,
 					moved: false,
 				};
-				select(object.id);
-				target.classList.add('selected');
-				target.setAttribute('aria-pressed', 'true');
+				select(object.id, false, true);
+				const activeTarget = getFocusTarget(object.id) || target;
 				onMoveStart?.({ id: object.id });
-				target.focus({ preventScroll: true });
-				target.setPointerCapture?.(event.pointerId);
+				activeTarget.setPointerCapture?.(event.pointerId);
 			});
 
 			target.addEventListener('pointermove', (event) => {
@@ -222,7 +230,7 @@ copyBtn.type = 'button';
 				if (!delta) return;
 				event.preventDefault();
 				event.stopPropagation();
-				select(object.id);
+				select(object.id, false, true);
 				onMoveStart?.({ id: object.id });
 				onMove?.({
 					id: object.id,
@@ -239,6 +247,11 @@ copyBtn.type = 'button';
 			});
 			layer.appendChild(target);
 		});
+		if (focusedId) {
+			[...layer.querySelectorAll('.text-object-focus-target')]
+				.find((target) => target.dataset.textObjectId === focusedId)
+				?.focus({ preventScroll: true });
+		}
 	};
 
 	const unsubscribe = store?.subscribe(render) || (() => {});
