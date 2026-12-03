@@ -1,23 +1,30 @@
 import { moveRibbonGroupOrder } from '../app/ribbonGroupOrder.js';
-import { OPEN_HAND_ICON_PATH, RIBBON_GROUP_KEYS } from '../core/constants.js';
+import {
+	OPEN_HAND_ICON_PATH,
+	RIBBON_DRAG_HANDLE_ICONS,
+	RIBBON_GROUP_KEYS,
+} from '../core/constants.js';
 import { t } from '../i18n/messages.js';
 import { createActionTransferController } from './ActionTransferController.js';
 
 const TRANSFER_TYPE = 'application/x-paint-ribbon-group';
 
-const createGripIcon = (documentRef) => {
+const createGripIcon = (documentRef, iconKind = RIBBON_DRAG_HANDLE_ICONS.hand) => {
 	const icon = documentRef.createElementNS('http://www.w3.org/2000/svg', 'svg');
 	icon.setAttribute('class', 'icon');
 	icon.setAttribute('viewBox', '0 0 20 20');
 	icon.setAttribute('aria-hidden', 'true');
 	icon.setAttribute('focusable', 'false');
-	const hand = documentRef.createElementNS('http://www.w3.org/2000/svg', 'path');
-	hand.setAttribute('d', OPEN_HAND_ICON_PATH);
-	hand.setAttribute('fill', 'none');
-	hand.setAttribute('stroke', 'currentColor');
-	hand.setAttribute('stroke-width', '1');
-	hand.setAttribute('stroke-linejoin', 'round');
-	icon.append(hand);
+	const grip = documentRef.createElementNS('http://www.w3.org/2000/svg', 'path');
+	grip.setAttribute('d', iconKind === RIBBON_DRAG_HANDLE_ICONS.grip
+		? 'M5 5h.1M10 5h.1M15 5h.1M5 10h.1M10 10h.1M15 10h.1M5 15h.1M10 15h.1M15 15h.1'
+		: OPEN_HAND_ICON_PATH);
+	grip.setAttribute('fill', 'none');
+	grip.setAttribute('stroke', 'currentColor');
+	grip.setAttribute('stroke-width', iconKind === RIBBON_DRAG_HANDLE_ICONS.grip ? '2' : '1');
+	grip.setAttribute('stroke-linecap', 'round');
+	grip.setAttribute('stroke-linejoin', 'round');
+	icon.append(grip);
 	return icon;
 };
 
@@ -26,6 +33,7 @@ export const createRibbonGroupDragController = ({
 	readOrder,
 	applyOrder,
 	saveSettings,
+	readSettings = () => ({}),
 } = {}) => {
 	const ribbon = documentRef?.getElementById('ribbon');
 	if (!ribbon || typeof readOrder !== 'function'
@@ -52,9 +60,26 @@ export const createRibbonGroupDragController = ({
 			|| title?.textContent.trim()
 			|| (key === 'history' ? t('ribbon.groups.history') : key);
 		handle.setAttribute('aria-label', t('ui.ribbonGroupDrag', { group: groupLabel }));
+		handle.setAttribute('aria-haspopup', 'menu');
+		handle.setAttribute('aria-expanded', 'false');
 		handle.title = handle.getAttribute('aria-label');
-		handle.append(createGripIcon(documentRef));
-		handle.addEventListener('click', (event) => event.stopPropagation(), {
+		handle.dataset.ribbonDragHandleIcon = readSettings().ribbonGroupDragHandleIcon;
+		handle.append(createGripIcon(documentRef, handle.dataset.ribbonDragHandleIcon));
+		handle.addEventListener('click', (event) => {
+			if (event.detail === 0) {
+				const rect = handle.getBoundingClientRect();
+				const ContextMenuEvent = documentRef.defaultView?.MouseEvent || globalThis.MouseEvent;
+				if (ContextMenuEvent) {
+					handle.dispatchEvent(new ContextMenuEvent('contextmenu', {
+						bubbles: true,
+						cancelable: true,
+						clientX: rect.left,
+						clientY: rect.bottom,
+					}));
+				}
+			}
+			event.stopPropagation();
+		}, {
 			signal: eventController.signal,
 		});
 		insertionPoint.prepend(handle);
@@ -73,7 +98,25 @@ export const createRibbonGroupDragController = ({
 		});
 	};
 
-	ribbon.querySelectorAll('.ribbon-group[data-ribbon-key]').forEach(createHandle);
+	const refresh = () => {
+		const settings = readSettings();
+		if (settings.showRibbonGroupDragHandle === false) {
+			ribbon.querySelectorAll('[data-ribbon-drag-handle]').forEach((handle) => handle.remove());
+			return;
+		}
+		const iconKind = Object.values(RIBBON_DRAG_HANDLE_ICONS).includes(settings.ribbonGroupDragHandleIcon)
+			? settings.ribbonGroupDragHandleIcon
+			: RIBBON_DRAG_HANDLE_ICONS.hand;
+		ribbon.querySelectorAll('.ribbon-group[data-ribbon-key]').forEach(createHandle);
+		ribbon.querySelectorAll('[data-ribbon-drag-handle]').forEach((handle) => {
+			if (handle.dataset.ribbonDragHandleIcon === iconKind) return;
+			handle.dataset.ribbonDragHandleIcon = iconKind;
+			handle.replaceChildren(createGripIcon(documentRef, iconKind));
+		});
+		updateHandleLabels();
+	};
+
+	refresh();
 	const transfer = createActionTransferController({
 		documentRef,
 		transferType: TRANSFER_TYPE,
@@ -121,6 +164,7 @@ export const createRibbonGroupDragController = ({
 	});
 
 	return Object.freeze({
+		refresh,
 		destroy() {
 			eventController.abort();
 			transfer.destroy();

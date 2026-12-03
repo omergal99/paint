@@ -21,6 +21,41 @@ browserTest({
     assert.equal(await session.evaluate(
       'getComputedStyle(document.querySelector("#text-editor-input")).direction',
     ), 'rtl');
+    assert.equal(
+      await session.evaluate('document.querySelector(".text-editor-direction").textContent.trim()'),
+      '⇄ Right to left',
+    );
+    assert.deepEqual(await session.evaluate(`(() => {
+      const chip = document.querySelector('.text-editor-direction');
+      return {
+        label: chip.getAttribute('aria-label'),
+        description: chip.getAttribute('aria-description'),
+        pressed: chip.getAttribute('aria-pressed'),
+      };
+    })()`), {
+      label: 'Text direction: Right to left',
+      description: 'Automatic',
+      pressed: 'false',
+    });
+    await session.evaluate(`(() => {
+      const input = document.querySelector('#text-editor-input');
+      input.setSelectionRange(0, input.value.length);
+    })()`);
+    await session.send('Input.insertText', { text: '123 English' });
+    assert.equal(
+      await session.evaluate('document.querySelector(".text-editor-direction").textContent.trim()'),
+      '⇄ Left to right',
+      'automatic direction and the chip update after editing the first strong character',
+    );
+    await session.evaluate(`(() => {
+      const input = document.querySelector('#text-editor-input');
+      input.setSelectionRange(0, input.value.length);
+    })()`);
+    await session.send('Input.insertText', { text: '123 שלום' });
+    assert.equal(
+      await session.evaluate('document.querySelector(".text-editor-direction").textContent.trim()'),
+      '⇄ Right to left',
+    );
   });
   await step('Focus the header direction select and preserve the live edit range', async () => {
     await session.evaluate(`(() => {
@@ -58,6 +93,11 @@ browserTest({
       direction: 'ltr',
       editorPresent: true,
     });
+    assert.equal(
+      await session.evaluate('document.querySelector(".text-editor-direction").textContent.trim()'),
+      '⇄ Left to right',
+      'the chip follows a manual direction-mode change',
+    );
 
     await session.evaluate(`(() => {
       const select = document.querySelector('#text-direction-mode');
@@ -78,6 +118,11 @@ browserTest({
     assert.equal(after.start, 2);
     assert.equal(after.end, 6);
     assert.equal(after.direction, 'rtl');
+    assert.equal(
+      await session.evaluate('document.querySelector(".text-editor-direction").textContent.trim()'),
+      '⇄ Right to left',
+      'the chip follows the resolved direction when automatic mode is restored',
+    );
     await clickVisible('#btn-text-menu');
   });
   await step('Manually override direction and retain the active text/caret', async () => {
@@ -101,6 +146,10 @@ browserTest({
     assert.equal(after.end, before.end);
     assert.equal(after.direction, 'ltr');
     assert.equal(after.focused, true);
+    assert.equal(
+      await session.evaluate('document.querySelector(".text-editor-direction").textContent.trim()'),
+      '⇄ Left to right',
+    );
     await session.evaluate(`(() => {
       const input = document.querySelector('#text-editor-input');
       input.setSelectionRange(input.value.length, input.value.length);

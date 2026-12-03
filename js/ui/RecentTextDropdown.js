@@ -1,4 +1,5 @@
 import { createPersistentDropdown } from './PersistentDropdown.js';
+import { highlightDialogSearchMatches, matchesDialogSearchText } from './DialogSearch.js';
 
 const normalizeEntryText = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 const OPTION_PREVIEW_LENGTH = 80;
@@ -14,7 +15,6 @@ export const createRecentTextDropdown = ({
   documentRef = globalThis.document,
   label,
   labelId,
-  placeholder,
   onSelect,
 } = {}) => {
   if (!documentRef?.createElement) throw new Error('Recent text dropdown requires a document');
@@ -25,14 +25,17 @@ export const createRecentTextDropdown = ({
   select.className = 'text-history-select';
   select.setAttribute('aria-label', label);
   if (labelId) select.setAttribute('aria-labelledby', labelId);
-  select.title = placeholder;
+  select.title = label;
   const persistentDropdown = createPersistentDropdown({
     select,
     documentRef,
     labelledBy: labelId,
+    emptyLabel: label,
   });
+  persistentDropdown.listbox.classList.add('text-history-dropdown-options');
 
   let entries = [];
+  let query = '';
   const handleChange = () => {
     const entry = entries.find((item) => item.id === select.value);
     if (!entry) return;
@@ -46,26 +49,27 @@ export const createRecentTextDropdown = ({
     entries = nextEntries.map((entry) => ({ ...entry }));
     select.replaceChildren();
 
-    const emptyOption = documentRef.createElement('option');
-    emptyOption.value = '';
-    emptyOption.textContent = placeholder;
-    emptyOption.title = placeholder;
-    emptyOption.disabled = entries.length === 0;
-    select.appendChild(emptyOption);
-
-    entries.forEach((entry) => {
+    const visibleEntries = entries.filter((entry) => matchesDialogSearchText(entry.text, query));
+    visibleEntries.forEach((entry) => {
       const option = documentRef.createElement('option');
       option.value = entry.id;
-      option.textContent = getPreviewText(entry.text, placeholder);
-      option.title = entry.text || placeholder;
+      option.textContent = getPreviewText(entry.text, label);
+      option.title = entry.text || label;
       select.appendChild(option);
     });
 
     select.disabled = entries.length === 0;
-    select.value = entries.some((entry) => entry.id === selectedId) ? selectedId : '';
+    select.value = visibleEntries.some((entry) => entry.id === selectedId) ? selectedId : '';
     const selected = entries.find((entry) => entry.id === select.value);
-    persistentDropdown.title = selected?.text || placeholder;
+    persistentDropdown.title = selected?.text || label;
     persistentDropdown.refresh();
+    highlightDialogSearchMatches(persistentDropdown.listbox.children, query);
+  };
+
+  const setQuery = (nextQuery = '') => {
+    query = String(nextQuery || '');
+    setEntries(entries);
+    return [...persistentDropdown.listbox.children];
   };
 
   const destroy = () => {
@@ -73,5 +77,11 @@ export const createRecentTextDropdown = ({
     persistentDropdown.destroy();
   };
 
-  return Object.freeze({ element: persistentDropdown.element, control: persistentDropdown, setEntries, destroy });
+  return Object.freeze({
+    element: persistentDropdown.element,
+    control: persistentDropdown,
+    setEntries,
+    setQuery,
+    destroy,
+  });
 };

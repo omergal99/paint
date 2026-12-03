@@ -11,13 +11,21 @@ class FakeElement {
 		this.children = [];
 		this.attributes = new Map();
 		this.listeners = new Map();
+		this.style = { left: '', right: '', top: '', visibility: '' };
 		this.textContent = '';
 		this.title = '';
 		this.disabled = false;
 		this.dataset = {};
+		const classes = new Set();
 		this.classList = {
-			add() {},
-			toggle() {},
+			add: (...names) => names.forEach((name) => classes.add(name)),
+			remove: (...names) => names.forEach((name) => classes.delete(name)),
+			toggle: (name, force = !classes.has(name)) => {
+				if (force) classes.add(name);
+				else classes.delete(name);
+				return force;
+			},
+			contains: (name) => classes.has(name),
 		};
 	}
 
@@ -41,6 +49,9 @@ class FakeElement {
 	dispatch(name, details = {}) { this.listeners.get(name)?.({ target: this, preventDefault() {}, ...details }); }
 	dispatchEvent(event) { this.dispatch(event.type); }
 	focus() { this.focused = true; }
+	getBoundingClientRect() {
+		return this.bounds || { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 };
+	}
 	scrollIntoView() {}
 	remove() { this.removed = true; }
 }
@@ -59,9 +70,26 @@ class FakeSelect extends FakeElement {
 
 const createDocument = () => {
 	const listeners = new Map();
+	const viewListeners = new Map();
+	const viewEvents = [];
+	const view = {
+		Event: class { constructor(type) { this.type = type; } },
+		innerWidth: 390,
+		innerHeight: 700,
+		addEventListener(type, listener, options) {
+			viewEvents.push({ action: 'add', type, listener, options });
+			viewListeners.set(type, listener);
+		},
+		removeEventListener(type, listener, options) {
+			viewEvents.push({ action: 'remove', type, listener, options });
+			viewListeners.delete(type);
+		},
+		dispatch(type) { viewListeners.get(type)?.({ type }); },
+	};
 	return {
 		createElement: (tagName) => tagName === 'select' ? new FakeSelect() : new FakeElement(tagName),
-		defaultView: { Event: class { constructor(type) { this.type = type; } } },
+		defaultView: view,
+		viewEvents,
 		addEventListener: (type, listener) => listeners.set(type, listener),
 		removeEventListener: (type) => listeners.delete(type),
 		dispatch: (type, details = {}) => listeners.get(type)?.({ target: null, ...details }),
@@ -75,7 +103,6 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 		documentRef,
 		label: 'Restore recent text',
 		labelId: 'text-history-label',
-		placeholder: 'Recent text…',
 		onSelect: (entry) => selected.push(entry),
 	});
 	const control = dropdown.control;
@@ -92,11 +119,11 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 	assert.equal(control.trigger.id, 'text-history-select', 'the labelable trigger carries the id');
 	assert.equal(root.getAttribute('name'), 'textHistorySelect');
 	assert.equal(control.trigger.getAttribute('aria-labelledby'), 'text-history-label');
-	assert.equal(control.title, 'Recent text…');
-	assert.equal(control.listbox.children[1].title, entry.text);
-	assert.match(control.listbox.children[1].textContent, /…$/);
+	assert.equal(control.title, 'Restore recent text');
+	assert.equal(control.listbox.children[0].title, entry.text);
+	assert.match(control.listbox.children[0].textContent, /…$/);
 	assert.equal(control.listbox.listeners.size, 1, 'the listbox owns one delegated option listener');
-	assert.equal(control.listbox.children[1].listeners.size, 0, 'rendered options own no click listeners');
+	assert.equal(control.listbox.children[0].listeners.size, 0, 'rendered options own no click listeners');
 
 	control.setValue(entry.id);
 	assert.equal(control.title, entry.text);
@@ -109,7 +136,7 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 	assert.equal(control.listbox.hidden, false);
 	const anotherEntry = { id: 'entry-2', text: 'Another entry' };
 	dropdown.setEntries([entry, anotherEntry]);
-	control.listbox.dispatch('click', { target: control.listbox.children[2] });
+	control.listbox.dispatch('click', { target: control.listbox.children[1] });
 	assert.deepEqual(selected.at(-1), anotherEntry, 'delegated clicks select the current rendered option');
 	assert.equal(control.listbox.hidden, true);
 	assert.equal(control.trigger.focused, true);
@@ -130,7 +157,6 @@ test('recent-text dropdown remains enabled only when history has entries', () =>
 	const dropdown = createRecentTextDropdown({
 		documentRef: createDocument(),
 		label: 'Restore recent text',
-		placeholder: 'Recent text…',
 	});
 	const control = dropdown.control;
 
@@ -138,7 +164,50 @@ test('recent-text dropdown remains enabled only when history has entries', () =>
 	assert.equal(control.disabled, true);
 	dropdown.setEntries([{ id: 'entry-1', text: 'Earlier text' }]);
 	assert.equal(control.disabled, false);
-	assert.equal(control.title, 'Recent text…');
+	assert.equal(control.title, 'Restore recent text');
+	dropdown.destroy();
+});
+
+test('persistent dropdown repositions on nested viewport scroll and removes its capture listener', () => {
+	const documentRef = createDocument();
+	const dropdown = createRecentTextDropdown({
+		documentRef,
+		label: 'Restore recent text',
+	});
+	const { trigger, listbox } = dropdown.control;
+	trigger.bounds = { left: 50, right: 100, top: 40, bottom: 60, width: 50, height: 20 };
+	listbox.bounds = { left: 0, right: 280, top: 0, bottom: 100, width: 280, height: 100 };
+	trigger.dispatch('click');
+	assert.equal(listbox.style.left, '50px');
+	trigger.bounds = { left: 250, right: 300, top: 40, bottom: 60, width: 50, height: 20 };
+	documentRef.defaultView.dispatch('scroll');
+	assert.equal(listbox.style.left, '102px', 'capture listener re-clamps after a nested scroll');
+
+	const registration = documentRef.viewEvents.find(({ action, type }) => action === 'add' && type === 'scroll');
+	assert.equal(registration.options, true, 'scroll capture observes nested scroll containers');
+	dropdown.destroy();
+	const removal = documentRef.viewEvents.find(({ action, type }) => action === 'remove' && type === 'scroll');
+	assert.equal(removal.listener, registration.listener);
+	assert.equal(removal.options, true);
+});
+
+test('recent-text search filters actual entries without adding a placeholder option', () => {
+	const dropdown = createRecentTextDropdown({
+		documentRef: createDocument(),
+		label: 'Restore recent text',
+	});
+
+	dropdown.setEntries([
+		{ id: 'one', text: 'Warm sunset' },
+		{ id: 'two', text: 'Blue ocean' },
+	]);
+	assert.equal(dropdown.control.source.options.length, 2);
+	const matches = dropdown.setQuery('sun');
+	assert.deepEqual(matches.map((option) => option.textContent), ['Warm sunset']);
+	assert.equal(matches[0].classList.contains('dialog-search-match'), true);
+	assert.equal(dropdown.control.source.options.length, 1);
+	assert.deepEqual(dropdown.setQuery('missing'), []);
+	assert.equal(dropdown.control.source.options.length, 0);
 	dropdown.destroy();
 });
 

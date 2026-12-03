@@ -6,6 +6,7 @@ const makeNode = (rect) => {
 	const listeners = new Map();
 	const node = {
 		dataset: {},
+		attributes: new Map(),
 		classList: { contains: () => false },
 		focused: 0,
 		addEventListener(type, listener) {
@@ -25,6 +26,8 @@ const makeNode = (rect) => {
 			return event;
 		},
 		focus() { node.focused += 1; },
+		setAttribute(name, value) { node.attributes.set(name, value); },
+		getAttribute(name) { return node.attributes.get(name) ?? null; },
 		closest(selector) {
 			return selector === '[data-settings-context-action]' && node.dataset.settingsContextAction
 				? node
@@ -169,5 +172,79 @@ test('context-menu binding does not override context menus inside dialogs', () =
 	header.dispatch('contextmenu', { clientX: 20, clientY: 20 });
 
 	assert.equal(opened.length, 0);
+	controller.destroy();
+});
+
+test('a scoped settings context menu opens only on its matched target', () => {
+	const { node: ribbon } = createNode();
+	const { node: menu } = createNode();
+	const handle = {};
+	const opened = [];
+	const controller = createSettingsContextMenu({
+		bindings: [{
+			target: ribbon,
+			menu,
+			matches: (target) => target === handle,
+		}],
+		openMenuAt: (...args) => opened.push(args),
+		documentRef: createDocument(),
+	});
+
+	const unrelated = ribbon.dispatch('contextmenu', { target: {}, clientX: 2, clientY: 3 });
+	const matched = ribbon.dispatch('contextmenu', { target: handle, clientX: 4, clientY: 5 });
+	assert.equal(unrelated.defaultPrevented, undefined);
+	assert.equal(matched.defaultPrevented, true);
+	assert.equal(opened.length, 1);
+	assert.deepEqual(opened[0][1], { x: 4, y: 5 });
+	controller.destroy();
+});
+
+test('menu triggers expose expanded state through open, selection, outside click, and Escape', () => {
+	const { node: ribbon } = createNode();
+	const { node: trigger } = createNode();
+	const { node: menu, menuItem } = createNode();
+	trigger.setAttribute('aria-haspopup', 'menu');
+	trigger.closest = (selector) => selector === 'button' ? trigger : null;
+	menuItem.dataset.settingsContextAction = 'ribbon-drag-settings';
+	const documentRef = createDocument();
+	const opened = [];
+	let menuIsOpen = false;
+	const controller = createSettingsContextMenu({
+		bindings: [{
+			target: ribbon,
+			menu,
+			matches: (target) => target === trigger,
+		}],
+		openMenuAt: (...args) => {
+			opened.push(args);
+			menuIsOpen = true;
+		},
+		closeMenus: () => { menuIsOpen = false; },
+		documentRef,
+	});
+
+	const open = () => ribbon.dispatch('contextmenu', {
+		target: trigger,
+		clientX: 20,
+		clientY: 30,
+	});
+	menu.classList.contains = () => menuIsOpen;
+
+	open();
+	assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+	documentRef.activeElement = menuItem;
+	documentRef.dispatch('click', { target: {} });
+	assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+	assert.equal(trigger.focused, 1);
+
+	open();
+	menu.dispatch('click', { target: menuItem });
+	assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+
+	open();
+	menu.dispatch('keydown', { key: 'Escape' });
+	assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+	assert.equal(trigger.focused, 2);
+	assert.equal(opened.length, 3);
 	controller.destroy();
 });

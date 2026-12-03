@@ -3,6 +3,7 @@
 // menus (including dynamically-created palette menus) from drifting.
 import { KEYBOARD_KEYS } from '../core/constants.js';
 import { closePersistentDropdowns } from './PersistentDropdown.js';
+import { positionPopup } from './PopupPositioner.js';
 
 const closeMenu = (menu) => {
   menu.classList.remove('open');
@@ -12,6 +13,10 @@ const closeMenu = (menu) => {
   items?.style.removeProperty('top');
   items?.style.removeProperty('left');
   items?.style.removeProperty('right');
+  items?.style.removeProperty('visibility');
+  items?.querySelectorAll?.('[role="menuitem"]')?.forEach((item) => {
+    item.style.removeProperty('visibility');
+  });
   if (items) delete items.dataset.direction;
   delete menu.dataset.submenuDirection;
 };
@@ -86,35 +91,16 @@ export const createActionMenuController = ({ root = document } = {}) => {
   };
 
   const measureMenu = (menuItems) => {
+    const previousVisibility = menuItems.style.visibility;
     menuItems.style.visibility = 'hidden';
     menuItems.style.display = 'grid';
     const { width = 180, height = 80 } = menuItems.getBoundingClientRect();
     menuItems.style.display = '';
-    menuItems.style.visibility = '';
+    menuItems.style.visibility = previousVisibility || 'visible';
     return { width, height };
   };
 
-  const clamp = (value, min, max) => Math.min(Math.max(min, value), Math.max(min, max));
-
   const isRtl = () => (root.documentElement?.dir || globalThis.document?.documentElement?.dir) === 'rtl';
-
-  // Position from the physical left edge internally, then write the matching
-  // physical side. This keeps pointer/context coordinates stable while making
-  // RTL menus use `right` instead of accidentally inheriting a left anchor.
-  const applyMenuPosition = (menuItems, { left, top, width, height, viewportWidth, viewportHeight }) => {
-    const margin = 8;
-    const maxLeft = viewportWidth - width - margin;
-    const clampedLeft = Math.round(clamp(left, margin, maxLeft));
-    const clampedTop = Math.round(clamp(top, margin, viewportHeight - height - margin));
-    menuItems.style.left = '';
-    menuItems.style.right = '';
-    if (isRtl()) {
-      menuItems.style.right = `${Math.round(viewportWidth - clampedLeft - width)}px`;
-    } else {
-      menuItems.style.left = `${clampedLeft}px`;
-    }
-    menuItems.style.top = `${clampedTop}px`;
-  };
 
   const positionMenu = (menu, menuItems, {
     x,
@@ -122,45 +108,28 @@ export const createActionMenuController = ({ root = document } = {}) => {
     anchor = null,
     placement = 'below',
   } = {}) => {
-    const { width: menuWidth, height: menuHeight } = measureMenu(menuItems);
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const margin = 8;
-    let requestedX = Number.isFinite(x) ? x : 0;
-    let requestedY = Number.isFinite(y) ? y : 0;
-    let direction = placement;
-
-    if (anchor) {
-      const anchorBounds = typeof anchor.getBoundingClientRect === 'function'
-        ? anchor.getBoundingClientRect()
-        : anchor;
-      const parentBounds = anchor.closest?.('.action-menu-items')?.getBoundingClientRect();
-      if (placement === 'submenu') {
-        const rtl = isRtl();
-        const canOpenLeft = anchorBounds.left - menuWidth - 2 >= margin;
-        const canOpenRight = anchorBounds.right + 2 + menuWidth <= viewportWidth - margin;
-        const openLeft = rtl ? canOpenLeft : !canOpenRight && canOpenLeft;
-        requestedX = openLeft ? anchorBounds.left - menuWidth - 2 : anchorBounds.right + 2;
-        requestedY = parentBounds?.top ? Math.max(parentBounds.top, anchorBounds.top) : anchorBounds.top;
-        direction = openLeft ? 'left' : 'right';
-      } else {
-        const openAbove = viewportHeight - anchorBounds.bottom < menuHeight + margin
-          && anchorBounds.top >= menuHeight + margin;
-        requestedX = isRtl() ? anchorBounds.right - menuWidth : anchorBounds.left;
-        requestedY = openAbove ? anchorBounds.top - menuHeight - 2 : anchorBounds.bottom + 2;
-        direction = openAbove ? 'up' : 'down';
-      }
-    }
-
-    applyMenuPosition(menuItems, {
-      left: requestedX,
-      top: requestedY,
-      width: menuWidth,
-      height: menuHeight,
-      viewportWidth,
-      viewportHeight,
+    const { width, height } = measureMenu(menuItems);
+    const parentBounds = anchor?.closest?.('.action-menu-items')?.getBoundingClientRect();
+    const { direction } = positionPopup({
+      popup: menuItems,
+      width,
+      height,
+      x,
+      y,
+      anchor,
+      parentBounds,
+      placement,
+      rtl: isRtl(),
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
     });
     menuItems.dataset.direction = direction;
+    if (menu.classList.contains('settings-context-menu')) {
+      menuItems.style.setProperty('visibility', 'visible', 'important');
+      menuItems.querySelectorAll('[role="menuitem"]').forEach((item) => {
+        item.style.setProperty('visibility', 'visible', 'important');
+      });
+    }
     if (placement === 'submenu') menu.dataset.submenuDirection = direction;
   };
 

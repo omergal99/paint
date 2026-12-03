@@ -3,7 +3,11 @@
 // input for reuse, but it does not claim that raster pixels are editable
 // objects or that a text entry owns a canvas region.
 
-import { LIMITS, STORAGE_KEYS } from '../core/constants.js';
+import {
+	DEFAULT_SETTINGS,
+	LIMITS,
+	STORAGE_KEYS,
+} from '../core/constants.js';
 
 const MAX_ENTRIES = LIMITS.maxTextHistoryEntries;
 const MAX_TEXT_LENGTH = 10000;
@@ -44,9 +48,12 @@ const readEntries = (storage, key) => {
 export const createTextHistoryStore = ({
 	storage = globalThis.localStorage,
 	key = STORAGE_KEYS.textHistory,
-	maxEntries = MAX_ENTRIES,
+	maxEntries = DEFAULT_SETTINGS.textHistoryLimit,
 } = {}) => {
-	const limit = Math.max(1, Math.min(MAX_ENTRIES, Number(maxEntries) || MAX_ENTRIES));
+	const requestedLimit = Number(maxEntries);
+	let limit = Number.isInteger(requestedLimit) && requestedLimit >= 1 && requestedLimit <= MAX_ENTRIES
+		? requestedLimit
+		: DEFAULT_SETTINGS.textHistoryLimit;
 	let entries = readEntries(storage, key).slice(0, limit);
 	const listeners = new Set();
 
@@ -98,6 +105,18 @@ export const createTextHistoryStore = ({
 		return true;
 	}
 
+	const setLimit = (nextLimit) => {
+		const normalized = Number(nextLimit);
+		if (!Number.isInteger(normalized) || normalized < 1 || normalized > MAX_ENTRIES) return false;
+		limit = normalized;
+		if (entries.length > limit) {
+			entries = entries.slice(0, limit);
+			persist();
+			notify();
+		}
+		return true;
+	}
+
 	const subscribe = (listener) => {
 		if (typeof listener !== 'function') return () => {};
 		listeners.add(listener);
@@ -109,6 +128,8 @@ export const createTextHistoryStore = ({
 		record,
 		remove,
 		clear,
+		setLimit,
+		getLimit: () => limit,
 		subscribe,
 	});
 }

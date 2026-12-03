@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict';
+import { browser, browserTest, paint } from './p1-browser-context.mjs';
+
+const clickCurrentCenter = async (session, selector) => {
+  let point = await session.evaluate(`(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    const rect = element?.getBoundingClientRect();
+    return rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  })()`);
+  for (let attempt = 0; point && attempt < 3; attempt += 1) {
+    await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+    const current = await session.evaluate(`(() => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      const rect = element?.getBoundingClientRect();
+      if (!rect) return null;
+      const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      return {
+        ...center,
+        hit: document.elementFromPoint(${point.x}, ${point.y})?.closest(${JSON.stringify(selector)}) === element,
+      };
+    })()`);
+    if (current?.hit) {
+      await session.send('Input.dispatchMouseEvent', {
+        type: 'mousePressed',
+        ...point,
+        button: 'left',
+        buttons: 1,
+        clickCount: 1,
+      });
+      await session.send('Input.dispatchMouseEvent', {
+        type: 'mouseReleased',
+        ...point,
+        button: 'left',
+        buttons: 0,
+        clickCount: 1,
+      });
+      return;
+    }
+    point = current && { x: current.x, y: current.y };
+  }
+  throw new Error(`Unable to click the current center of ${selector}`);
+};
+
+browserTest({
+  id: 'p1-text-history-clear-confirm',
+  name: 'Clearing recent text history requires an app confirmation',
+  category: 'e2e-feature',
+  device: 'Desktop',
+  viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
+}, async ({ browser: session, step }) => {
+  await step('Save text and open a new editor with a recent entry', async () => {
+    await paint.open({ width: 1280, height: 800, deviceScaleFactor: 1 });
+    await paint.selectTool('text');
+    const canvas = await paint.canvasGeometry();
+    await session.mouseClick({
+      x: canvas.left + canvas.width * 0.25,
+      y: canvas.top + canvas.height * 0.25,
+    });
+    await session.waitForFunction('document.querySelector("#text-editor-input")');
+    await session.send('Input.insertText', { text: 'Recent phrase for confirmation' });
+    await clickCurrentCenter(session, '.text-editor-ok');
+    await session.waitForFunction('document.querySelector("#text-editor-input") === null');
+
+    await session.mouseClick({
+      x: canvas.left + canvas.width * 0.35,
+      y: canvas.top + canvas.height * 0.35,
+    });
+    await session.waitForFunction('document.querySelector("#text-history-select-native")?.options.length === 1');
+    assert.deepEqual(await session.evaluate(`(() => ({
+      legacyLabelAbsent: document.querySelector('.text-editor-toolbar-label') === null,
+      searchPresent: Boolean(document.querySelector('.text-history-search')),
+      clearPresent: Boolean(document.querySelector('.text-history-clear')),
+      toolbarLimit: document.querySelector('#text-history-limit-toolbar')?.value,
+      settingsLimit: document.querySelector('#setting-text-history-limit')?.value,
+    }))()`), {
+      legacyLabelAbsent: true,
+      searchPresent: true,
+      clearPresent: true,
+      toolbarLimit: '20',
+      settingsLimit: '20',
+    });
+    await session.evaluate(`(() => {
+      const input = document.querySelector('.text-history-search');
+      input.value = 'confirmation';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await session.waitForFunction(`(() => {
+      const option = document.querySelector('.persistent-dropdown-options .persistent-dropdown-option');
+      return document.querySelector('#text-history-select-native')?.options.length === 1
+        && option?.classList.contains('dialog-search-match') === true;
+    })()`);
+    await session.evaluate(`(() => {
+      const input = document.querySelector('.text-history-search');
+      input.value = 'no matching phrase';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await session.waitForFunction(
+      'document.querySelector("#text-history-select-native")?.options.length === 0',
+    );
+    await session.evaluate(`(() => {
+      const input = document.querySelector('.text-history-search');
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await session.waitForFunction(
+      'document.querySelector("#text-history-select-native")?.options.length === 1',
+    );
+    const indicator = await session.evaluate(`(() => {
+      const button = document.querySelector('.text-history-clear');
+      return {
+        hasCornerIndicator: Boolean(button?.querySelector('.dialog-arrow-icon-corner')),
+        markup: button?.outerHTML,
+      };
+    })()`);
+    assert.equal(
+      indicator.hasCornerIndicator,
+      true,
+      `the destructive clear control has the shared corner dialog indicator: ${indicator.markup}`,
+    );
+  });
+
+  await step('Cancel confirmation and retain the saved phrase', async () => {
+    await clickCurrentCenter(session, '.text-history-clear');
+    await session.waitForFunction('document.querySelector("#app-dialog")?.open === true');
+    assert.match(
+      await session.evaluate('document.querySelector("#app-dialog-message")?.textContent || ""'),
+      /clear all recent text history/i,
+    );
+    await clickCurrentCenter(session, '#app-dialog-cancel');
+    await session.waitForFunction('document.querySelector("#app-dialog")?.open === false');
+    assert.deepEqual(await session.evaluate(`(() => ({
+      editorPresent: Boolean(document.querySelector('#text-editor-input')),
+      historyEntries: document.querySelector('#text-history-select-native')?.options.length,
+      editorFocused: document.activeElement === document.querySelector('#text-editor-input'),
+    }))()`), {
+      editorPresent: true,
+      historyEntries: 1,
+      editorFocused: true,
+    });
+  });
+
+  await step('Confirm clearing and remove the saved phrase', async () => {
+    await clickCurrentCenter(session, '.text-history-clear');
+    await session.waitForFunction('document.querySelector("#app-dialog")?.open === true');
+    await clickCurrentCenter(session, '#app-dialog-confirm');
+    await session.waitForFunction('document.querySelector("#app-dialog")?.open === false');
+    await session.waitForFunction('document.querySelector("#text-history-select-native")?.options.length === 0');
+    assert.equal(
+      await session.evaluate('document.querySelector("#text-history-select-native")?.disabled'),
+      true,
+    );
+  });
+});

@@ -1,6 +1,46 @@
 import assert from 'node:assert/strict';
 import { browser, browserTest, paint } from './p1-browser-context.mjs';
 
+const clickCurrentCenter = async (session, selector) => {
+  let point = await session.evaluate(`(() => {
+    const element = document.querySelector(${JSON.stringify(selector)});
+    const rect = element?.getBoundingClientRect();
+    return rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  })()`);
+  for (let attempt = 0; point && attempt < 3; attempt += 1) {
+    await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+    const current = await session.evaluate(`(() => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      const rect = element?.getBoundingClientRect();
+      if (!rect) return null;
+      const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      return {
+        ...center,
+        hit: document.elementFromPoint(${point.x}, ${point.y}) === element,
+      };
+    })()`);
+    if (current?.hit) {
+      await session.send('Input.dispatchMouseEvent', {
+        type: 'mousePressed',
+        ...point,
+        button: 'left',
+        buttons: 1,
+        clickCount: 1,
+      });
+      await session.send('Input.dispatchMouseEvent', {
+        type: 'mouseReleased',
+        ...point,
+        button: 'left',
+        buttons: 0,
+        clickCount: 1,
+      });
+      return;
+    }
+    point = current && { x: current.x, y: current.y };
+  }
+  throw new Error(`Unable to click the current center of ${selector}`);
+};
+
 browserTest({
   id: 'p1-off-canvas-text-recovery',
   name: 'Committed text remains keyboard reachable beyond canvas edges',
@@ -59,7 +99,17 @@ browserTest({
       'text-editor-ok',
       `editor OK control must be the top DOM hit before pointer input: ${JSON.stringify(okHitTest)}`,
     );
-    await session.mouseClick(okHitTest.point);
+    await clickCurrentCenter(session, '.text-editor-ok');
+    const clickState = await session.evaluate(`(() => ({
+      clickCount: window.__textEditorOkClickCount,
+      editorExists: Boolean(document.querySelector('#text-editor-input')),
+      events: window.__textEditorPointerEvents,
+    }))()`);
+    assert.equal(
+      clickState.editorExists,
+      false,
+      `OK click did not close the editor: ${JSON.stringify({ okHitTest, clickState })}`,
+    );
     await session.waitForFunction('document.querySelector("#text-editor-input") === null');
     const clickEvidence = await session.evaluate(`(() => {
       const button = document.querySelector('.text-editor-ok');
@@ -83,7 +133,16 @@ browserTest({
       checkbox.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
     await session.waitForFunction(
-      'document.querySelector(".text-object-focus-layer")?.getAttribute("aria-hidden") === "false"',
+      `(() => {
+        const layer = document.querySelector('.text-object-focus-layer');
+        const target = layer?.querySelector('.text-object-focus-target');
+        if (layer?.getAttribute('aria-hidden') !== 'false' || !target) return false;
+        const style = getComputedStyle(target);
+        const rect = target.getBoundingClientRect();
+        return style.visibility === 'visible'
+          && style.pointerEvents === 'auto'
+          && document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === target;
+      })()`,
     );
   });
   await step('Move the text focus target beyond the left edge with keyboard input', async () => {

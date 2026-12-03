@@ -12,6 +12,15 @@ export const createSettingsDialog = ({
   const panelList = [...panels];
   let activeTab = tabList.find((tab) => tab.classList.contains('active'))?.dataset.settingsTab || 'general';
   let returnFocus = null;
+  let highlightedRow = null;
+  let highlightTimer = 0;
+
+  const clearHighlight = () => {
+    if (highlightTimer) globalThis.clearTimeout(highlightTimer);
+    highlightTimer = 0;
+    highlightedRow?.classList.remove('settings-target-highlight');
+    highlightedRow = null;
+  };
 
   const sync = (name = activeTab) => {
     activeTab = tabList.some((tab) => tab.dataset.settingsTab === name) ? name : 'general';
@@ -56,6 +65,27 @@ export const createSettingsDialog = ({
 
   const close = () => dialog?.close();
 
+  const openSetting = ({ tab = 'general', controlId, trigger = document.activeElement } = {}) => {
+    clearHighlight();
+    open(tab, trigger);
+    if (!controlId) return;
+    const focusControl = () => {
+      const control = dialog?.querySelector?.(`#${controlId}`);
+      if (!control) return;
+      const row = control.closest?.('.settings-field, .checkbox-row') || control;
+      row.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+      row.classList.add('settings-target-highlight');
+      highlightedRow = row;
+      control.focus?.({ preventScroll: true });
+      highlightTimer = globalThis.setTimeout(clearHighlight, 1000);
+    };
+    if (typeof globalThis.requestAnimationFrame === 'function') {
+      globalThis.requestAnimationFrame(focusControl);
+    } else {
+      globalThis.setTimeout(focusControl, 0);
+    }
+  };
+
   const bind = () => {
     const tabListEl = tabList[0]?.parentElement;
     tabListEl?.setAttribute('role', 'tablist');
@@ -75,6 +105,7 @@ export const createSettingsDialog = ({
       });
     });
     dialog?.addEventListener('close', () => {
+      clearHighlight();
       const focusTarget = returnFocus;
       returnFocus = null;
       focusTarget?.focus?.();
@@ -82,6 +113,6 @@ export const createSettingsDialog = ({
     sync();
   };
 
-  return Object.freeze({ bind, open, close, setTab, sync, getTab: () => activeTab });
+  return Object.freeze({ bind, open, openSetting, close, setTab, sync, getTab: () => activeTab });
 };
 import { KEYBOARD_KEYS } from '../core/constants.js';

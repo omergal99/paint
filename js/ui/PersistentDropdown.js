@@ -1,3 +1,5 @@
+import { positionPopup } from './PopupPositioner.js';
+
 const getEnabledOptions = (select) => [...select.options].filter((option) => !option.disabled);
 const openDropdowns = new Set();
 
@@ -9,6 +11,7 @@ export const createPersistentDropdown = ({
 	select,
 	documentRef = globalThis.document,
 	labelledBy,
+	emptyLabel = '',
 } = {}) => {
 	if (!select || !documentRef?.createElement) {
 		throw new TypeError('Persistent dropdown requires a select element and document');
@@ -75,8 +78,38 @@ export const createPersistentDropdown = ({
 	let activeIndex = -1;
 	let isOpen = false;
 	let destroyed = false;
+	const view = documentRef.defaultView;
 
-	const updateActive = (index) => {
+	const positionOptions = () => {
+		if (!isOpen || !view?.innerWidth || !view?.innerHeight
+			|| typeof listbox.getBoundingClientRect !== 'function') return;
+		const previousVisibility = listbox.style.visibility;
+		listbox.style.visibility = 'hidden';
+		const { width, height } = listbox.getBoundingClientRect();
+		positionPopup({
+			popup: listbox,
+			width,
+			height,
+			anchor: trigger,
+			placement: 'below',
+			rtl: documentRef.documentElement?.dir === 'rtl',
+			viewportWidth: view.innerWidth,
+			viewportHeight: view.innerHeight,
+		});
+		listbox.style.visibility = previousVisibility;
+	};
+
+	const restoreListbox = () => {
+		if (listbox.parentNode !== wrapper) wrapper.append(listbox);
+		if (listbox.style) {
+			listbox.style.left = '';
+			listbox.style.right = '';
+			listbox.style.top = '';
+			listbox.style.visibility = '';
+		}
+	};
+
+	const updateActive = (index, { scrollIntoView = true } = {}) => {
 		const enabled = getEnabledOptions(select);
 		if (!enabled.length) {
 			activeIndex = -1;
@@ -90,17 +123,17 @@ export const createPersistentDropdown = ({
 		[...listbox.children].forEach((option) => {
 			option.classList.toggle('is-active', option === activeItem);
 		});
-		active.scrollIntoView?.({ block: 'nearest' });
+		if (scrollIntoView) active.scrollIntoView?.({ block: 'nearest' });
 	};
 
 	const selectValue = (value, { dispatch = true } = {}) => {
 		select.value = value;
 		refresh();
+		close({ restoreFocus: true });
 		if (dispatch) {
 			const EventConstructor = documentRef.defaultView?.Event || globalThis.Event;
 			select.dispatchEvent(new EventConstructor('change', { bubbles: true }));
 		}
-		close({ restoreFocus: true });
 	};
 
 	const onOptionClick = (event) => {
@@ -116,8 +149,9 @@ export const createPersistentDropdown = ({
 		isOpen = true;
 		listbox.hidden = false;
 		trigger.setAttribute('aria-expanded', 'true');
+		positionOptions();
 		const selectedIndex = getEnabledOptions(select).findIndex((option) => option.value === select.value);
-		updateActive(selectedIndex >= 0 ? selectedIndex : 0);
+		updateActive(selectedIndex >= 0 ? selectedIndex : 0, { scrollIntoView: false });
 	};
 
 	const close = ({ restoreFocus = false } = {}) => {
@@ -126,13 +160,14 @@ export const createPersistentDropdown = ({
 		listbox.hidden = true;
 		trigger.setAttribute('aria-expanded', 'false');
 		trigger.removeAttribute('aria-activedescendant');
+		restoreListbox();
 		if (restoreFocus) trigger.focus();
 	};
 
 	const refresh = () => {
 		const selected = [...select.options].find((option) => option.value === select.value);
-		trigger.textContent = selected?.textContent || '';
-		trigger.title = selected?.title || select.title || selected?.textContent || '';
+		trigger.textContent = selected?.textContent || emptyLabel;
+		trigger.title = selected?.title || select.title || selected?.textContent || emptyLabel;
 		trigger.disabled = select.disabled;
 		listbox.replaceChildren();
 		[...select.options].forEach((option, index) => {
@@ -154,7 +189,7 @@ export const createPersistentDropdown = ({
 			listbox.hidden = false;
 			trigger.setAttribute('aria-expanded', 'true');
 			const selectedIndex = getEnabledOptions(select).findIndex((option) => option.value === select.value);
-			updateActive(selectedIndex >= 0 ? selectedIndex : 0);
+			updateActive(selectedIndex >= 0 ? selectedIndex : 0, { scrollIntoView: false });
 		}
 	};
 
@@ -193,7 +228,7 @@ export const createPersistentDropdown = ({
 	const onSourceChange = () => refresh();
 	const onLocaleChange = () => refresh();
 	const onDocumentPointerDown = (event) => {
-		if (isOpen && !wrapper.contains?.(event.target)) close();
+		if (isOpen && !wrapper.contains?.(event.target) && !listbox.contains?.(event.target)) close();
 	};
 	trigger.addEventListener('click', onTriggerClick);
 	trigger.addEventListener('keydown', onKeyDown);
@@ -201,6 +236,8 @@ export const createPersistentDropdown = ({
 	select.addEventListener('change', onSourceChange);
 	documentRef.addEventListener?.('pointerdown', onDocumentPointerDown, true);
 	documentRef.documentElement?.addEventListener('paint:locale-change', onLocaleChange);
+	view?.addEventListener?.('resize', positionOptions);
+	view?.addEventListener?.('scroll', positionOptions, true);
 	refresh();
 
 	const api = {
@@ -231,6 +268,8 @@ export const createPersistentDropdown = ({
 			select.removeEventListener('change', onSourceChange);
 			documentRef.removeEventListener?.('pointerdown', onDocumentPointerDown, true);
 			documentRef.documentElement?.removeEventListener('paint:locale-change', onLocaleChange);
+			view?.removeEventListener?.('resize', positionOptions);
+			view?.removeEventListener?.('scroll', positionOptions, true);
 			if (parent) {
 				wrapper.replaceWith(select);
 				select.id = original.id;

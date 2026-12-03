@@ -21,7 +21,12 @@ export const initHistoryControls = ({
 }) => {
 	const syncHistoryControls = (saved) => {
 		const prefs = saved
-			? { autoSave: saved.historyAutoSave !== false, mode: saved.historyAutoSaveMode === 'close' ? 'lifecycle' : (saved.historyAutoSaveMode || 'lifecycle') }
+			? {
+				autoSave: saved.historyAutoSave !== false,
+				mode: saved.historyAutoSaveMode === 'close'
+					? 'lifecycle'
+					: (saved.historyAutoSaveMode || DEFAULT_SETTINGS.historyAutoSaveMode),
+			}
 			: getHistoryPrefs();
 		const t1 = document.getElementById('history-auto-save-toggle');
 		const t2 = document.getElementById('setting-history-auto-save');
@@ -174,7 +179,7 @@ export const initHistoryControls = ({
 	const persistHistoryPrefs = () => {
 		const state = {
 			historyAutoSave: autoSaveToggle ? autoSaveToggle.checked : (settingAutoSave ? settingAutoSave.checked : true),
-			historyAutoSaveMode: settingAutoMode ? settingAutoMode.value : 'all',
+			historyAutoSaveMode: settingAutoMode ? settingAutoMode.value : DEFAULT_SETTINGS.historyAutoSaveMode,
 		};
 		try {
 			settingsStore.set(state);

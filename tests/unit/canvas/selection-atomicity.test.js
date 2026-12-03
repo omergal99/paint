@@ -416,12 +416,13 @@ test('the text editor shell previews at true canvas scale, chrome stays fixed', 
   const shell = css.slice(css.indexOf('.text-editor-shell {'), css.indexOf('.text-editor-shell > .text-editor-resize {'));
   assert.ok(!/transform:\s*scale\(var\(--zoom-inverse/.test(shell),
     'the editor shell must not be zoom-inverted: it is a preview of canvas output');
-  // The toolbar and its children share one screen-space layout box, so flex
-  // sizing is constrained by the zoomed editor width instead of overflowing it.
+  // The toolbar remains constrained to the zoomed editor width. The recent
+  // text control fills its row; its popup may be wider than the trigger.
   assert.match(css, /\.text-editor-toolbar \{[\s\S]{0,900}?transform: scale\(var\(--zoom-inverse, 1\)\)/);
   assert.match(css, /\.text-editor-toolbar \{[\s\S]{0,120}?position: absolute;[\s\S]{0,100}?top: 100%;/);
   assert.match(css, /\.text-editor-toolbar \{[\s\S]{0,500}?width: 100%;/);
-  assert.match(css, /\.text-history-select \{[\s\S]{0,240}?flex: 0 1 160px;[\s\S]{0,180}?min-width: 0;/);
+  assert.match(css, /\.text-history-select \{[\s\S]{0,240}?flex: 0 1 auto;[\s\S]{0,180}?width: 100%;[\s\S]{0,100}?min-width: 0;/);
+  assert.match(css, /\.persistent-dropdown-options \{[\s\S]{0,300}?width: max\(100%, 280px\);[\s\S]{0,100}?max-width: min\(360px, calc\(100vw - 24px\)\);/);
   const textTool = read('js/tools/TextTool.js');
   assert.match(textTool, /toolbar\.style\.width = `\$\{editor\.offsetWidth \* zoom\}px`/);
   assert.match(textTool, /new ResizeObserver\(\(\) => syncToolbarWidth\(ctx\)\)/);

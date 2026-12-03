@@ -103,7 +103,9 @@ import {
   SHORTCUT_DEFINITIONS,
   STORAGE_KEYS,
   DEFAULT_TEXT_FONT_FAMILY,
+  RIBBON_DRAG_HANDLE_ICONS,
   TEXT_FONT_FAMILIES,
+  TEXT_HISTORY_LIMIT_OPTIONS,
   isValidStatusFlashDuration,
 } from "./core/constants.js";
 import { createPaintSettingsStore } from "./app/settingsStore.js";
@@ -277,6 +279,17 @@ const dmCheckbox = document.getElementById("setting-dark-mode");
 const sbCheckbox = document.getElementById("setting-show-status-bar");
 const ciCheckbox = document.getElementById("setting-show-color-inspector");
 const aiCheckbox = document.getElementById("setting-show-ai-chat");
+const ribbonDragHandleVisibleCheckbox = document.getElementById("setting-ribbon-drag-handle-visible");
+const ribbonDragHandleIconSelect = document.getElementById("setting-ribbon-drag-handle-icon");
+if (ribbonDragHandleVisibleCheckbox) {
+  ribbonDragHandleVisibleCheckbox.checked = readSettings().showRibbonGroupDragHandle !== false;
+}
+if (ribbonDragHandleIconSelect) {
+  ribbonDragHandleIconSelect.value = readSettings().ribbonGroupDragHandleIcon
+    || RIBBON_DRAG_HANDLE_ICONS.hand;
+  ribbonDragHandleIconSelect.disabled =
+    ribbonDragHandleVisibleCheckbox?.checked === false;
+}
 const statusFlashDurationSelect = document.getElementById("setting-status-flash-duration");
 const statusFlashDurationCustomInput = document.getElementById("setting-status-flash-duration-custom");
 const showStatusPointerCheckbox = document.getElementById("setting-show-status-pointer");
@@ -359,7 +372,7 @@ const saveSettings = () => {
       document.getElementById("setting-history-auto-save")?.checked ??
       true;
     const historyAutoSaveMode =
-      document.getElementById("setting-history-auto-save-mode")?.value || "all";
+      document.getElementById("setting-history-auto-save-mode")?.value || DEFAULT_SETTINGS.historyAutoSaveMode;
     const result = settingsStore.set({
       darkMode: dmCheckbox.checked,
       showStatusBar: sbCheckbox.checked,
@@ -397,6 +410,13 @@ const saveSettings = () => {
       historyLimit: Number(
         readSettings().historyLimit ?? DEFAULT_SETTINGS.historyLimit,
       ),
+      showRibbonGroupDragHandle:
+        ribbonDragHandleVisibleCheckbox?.checked !== false,
+      ribbonGroupDragHandleIcon: ribbonDragHandleIconSelect?.value
+        || RIBBON_DRAG_HANDLE_ICONS.hand,
+      textHistoryLimit: Number(
+        readSettings().textHistoryLimit ?? DEFAULT_SETTINGS.textHistoryLimit,
+      ),
       restoreLastImage:
         document.getElementById("setting-restore-last-image")?.checked === true,
       ribbonLayout: readRibbonLayout(),
@@ -426,7 +446,7 @@ const getHistoryPrefs = () => {
     mode:
       s.historyAutoSaveMode === "close"
         ? "lifecycle"
-        : s.historyAutoSaveMode || "lifecycle",
+        : s.historyAutoSaveMode || DEFAULT_SETTINGS.historyAutoSaveMode,
   };
 };
 
@@ -518,7 +538,26 @@ const historyManager = new HistoryManager(canvasManager, {
 const backgroundRemovalService = createBackgroundRemovalService({
   localProvider: createLocalColorKeyProvider(),
 });
-const textHistoryStore = createTextHistoryStore();
+const textHistoryStore = createTextHistoryStore({
+  maxEntries: readSettings().textHistoryLimit ?? DEFAULT_SETTINGS.textHistoryLimit,
+});
+const textHistoryLimitControl = document.getElementById("setting-text-history-limit");
+if (textHistoryLimitControl) textHistoryLimitControl.value = String(textHistoryStore.getLimit());
+const applyTextHistoryLimit = (rawValue) => {
+  const limit = Number(rawValue);
+  if (!TEXT_HISTORY_LIMIT_OPTIONS.includes(limit)) return false;
+  settingsStore.set({ textHistoryLimit: limit });
+  textHistoryStore.setLimit(limit);
+  if (textHistoryLimitControl) textHistoryLimitControl.value = String(limit);
+  window.dispatchEvent(new CustomEvent("paint:text-history-limit-change", {
+    detail: { limit },
+  }));
+  saveSettings();
+  return true;
+};
+textHistoryLimitControl?.addEventListener("change", (event) => {
+  applyTextHistoryLimit(event.currentTarget.value);
+});
 const statusHistoryStore = createStatusHistoryStore();
 const statusHistoryPanel = createStatusHistoryPanel({
   root: document.getElementById("status-history-panel"),
@@ -1463,8 +1502,12 @@ if (textStrokeColorInput) {
 const toolContext = {
   canvasManager,
   historyManager,
+  dialogService,
   textDocumentStore,
   textHistoryStore,
+  getTextHistoryLimit: () =>
+    readSettings().textHistoryLimit ?? DEFAULT_SETTINGS.textHistoryLimit,
+  setTextHistoryLimit: applyTextHistoryLimit,
   textLayerService,
   viewportManager,
   stage,
@@ -1817,6 +1860,7 @@ const ribbonGroupDragController = createRibbonGroupDragController({
   readOrder: readRibbonGroupOrder,
   applyOrder: (order) => applyRibbonGroupOrder(order),
   saveSettings,
+  readSettings,
 });
 const globalShortcutController = createGlobalShortcutController({
   commandRegistry,
@@ -2011,10 +2055,23 @@ const settingsContextMenu = createSettingsContextMenu({
       menu: document.getElementById("footer-context-menu"),
       focusTarget: statusFooter,
     },
+    {
+      target: document.getElementById("ribbon"),
+      menu: document.getElementById("ribbon-drag-context-menu"),
+      matches: (target) => Boolean(target?.closest?.("[data-ribbon-drag-handle]")),
+    },
   ].filter((binding) => binding.target && binding.menu),
   openMenuAt: actionMenuController.openAt,
   closeMenus: actionMenuController.closeAll,
   onSelect: ({ action, trigger }) => {
+    if (action === "ribbon-drag-settings") {
+      settingsDialogController.openSetting({
+        tab: "ribbon",
+        controlId: "setting-ribbon-drag-handle-visible",
+        trigger,
+      });
+      return;
+    }
     openSettingsDialog(action === "footer" ? "footer" : getLastSettingsTab(), trigger);
   },
 });
@@ -2088,6 +2145,17 @@ settingsRibbonPositionButtons.forEach((button, index) => {
     settingsRibbonPositionButtons[nextIndex]?.focus();
     settingsRibbonPositionButtons[nextIndex]?.click();
   });
+});
+ribbonDragHandleVisibleCheckbox?.addEventListener("change", () => {
+  if (ribbonDragHandleIconSelect) {
+    ribbonDragHandleIconSelect.disabled = !ribbonDragHandleVisibleCheckbox.checked;
+  }
+  saveSettings();
+  ribbonGroupDragController.refresh();
+});
+ribbonDragHandleIconSelect?.addEventListener("change", () => {
+  saveSettings();
+  ribbonGroupDragController.refresh();
 });
 
 const aboutPanel = initAboutPanel();

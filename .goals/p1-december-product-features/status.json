@@ -1,7 +1,11 @@
 {
   "goal_id": "p1-december-product-features",
   "status": "building",
-  "iteration": 5,
+  "iteration": 8,
+  "iteration_5_status": "Historical end-of-iteration-5 result: independent npm run test:local PASS (486 Node, 19/19 Chromium); independent code review FAIL / progress review. The goal remained incomplete.",
+  "iteration_6_status": "Bounded iteration-6 changes independently reviewed PASS; overall goal remains INCOMPLETE. User-reported `npm run test:local` passed 488 Node tests and 21/21 Chromium journeys (Chrome 151 Linux; run 20261203221952-eb057c19-6cc0-4b2f-b6c2-0f05788020cd). `npm run build && npm run verify:release && npm run sw:check && git diff --check && git diff --cached --check` all exited 0; build synchronized 161 SW assets and 152 app modules. Remaining acceptance blockers are preserved below.",
+  "iteration_7_status": "INCOMPLETE progress iteration: recent-text search/filter/highlight and configurable limit UI were implemented with focused coverage; default History Exit/refresh behavior remains covered, while Session cadence/limits are deferred. Ribbon handle settings/deep-link wiring is partial and its Chromium integration attempt failed because the context-menu item rendered at 0x0; do not claim C complete. The full local run 20261203223527-a829561d-fcd3-4b73-a282-c6757e984492 passed 491 Node tests but failed 2/22 Chromium journeys at that point. The latest focused set passed 93 Node tests, the recent-text browser journey passed (run 20261203224400-b57d6ca7-f875-4432-8b05-d7ed6e63028b), and i18n passed 572 keys. No full-suite rerun or independent iteration-7 review was completed. Overall goal remains INCOMPLETE.",
+  "iteration_8_status": "INCOMPLETE progress iteration: corrected transformed-ancestor popup positioning, restored capture-phase scroll remeasurement, keyboard/context-menu Ribbon handle management, accessible expanded state, Settings deep-link/focus/highlight, and hide/icon persistence. Focused 320/390px LTR/RTL popup and Ribbon browser journeys pass. The latest full local run passed 497 Node tests but failed 1/23 Chromium journeys in the existing custom-actions-configuration journey; a prior complete rerun passed 23/23, and the isolated custom-actions journey also failed, so overall suite repeatability remains unresolved. Independent review identified two findings that were fixed and covered, but no post-fix independent PASS was obtained. Overall P1 remains INCOMPLETE.",
   "builder_model": "general-purpose fallback (runtime-assigned)",
   "inspector_model": "configured Goal Inspector (previously rejected as unsupported)",
   "initial_sha": "c8b907e28d1e167ddec8299a482713ee7ae04356",
@@ -27,42 +31,142 @@
       "iteration": 4,
       "verdict": "FAIL",
       "summary": "Fresh independent review found default selection rotation still changes the pre-change natural-bounds behavior. Independent npm run test:local failed the off-canvas recovery journey (18/19); an isolated rerun also failed because the text-editor OK click was intercepted by a persistent dropdown trigger. Stage-0 inventory, sharpness/icon review, full accessibility/RTL/mobile coverage, feature visuals/lazy loading, and 10-sample performance evidence remain open."
+    },
+    {
+      "iteration": 5,
+      "verdict": "FAIL",
+      "summary": "Independent npm run test:local passed 486 Node tests and 19/19 Chromium journeys (run 20261203211820-ec2f093b-48aa-41c3-87e1-6627078ead6b), but code review returned FAIL/progress review: the off-canvas journey is desktop-only, rotation lacks browser-rendered/pixel comparison, and stage-0, objective sharpness, comprehensive accessibility/RTL/mobile, feature visuals/lazy loading, and P2 measurements remain incomplete."
+    },
+    {
+      "iteration": 6,
+      "verdict": "PASS_FOR_ITERATION_DELTA",
+      "summary": "Independent reviewer PASS applies only to iteration-6 changes; the overall goal is explicitly INCOMPLETE. User-reported `npm run test:local` passed 488 Node tests and 21/21 Chromium journeys on Chrome 151/Linux, run 20261203221952-eb057c19-6cc0-4b2f-b6c2-0f05788020cd. The user also reports `npm run build && npm run verify:release && npm run sw:check && git diff --check && git diff --cached --check` all exited 0; build synchronized 161 SW assets and 152 app modules. Stage-0 reproduction, objective sharpness, comprehensive accessibility/RTL/mobile, visuals/lazy loading, and P2 performance evidence remain open."
+    },
+    {
+      "iteration": 7,
+      "verdict": "INCOMPLETE",
+      "summary": "Implemented A2 recent-text search/filter/highlight and configurable history limit with focused unit and browser coverage. `npm run test:local` run 20261203223527-a829561d-fcd3-4b73-a282-c6757e984492 passed 491 Node tests but failed 2/22 Chromium journeys at that point; the recent-text journey subsequently passed in run 20261203224400-b57d6ca7-f875-4432-8b05-d7ed6e63028b. Latest focused Node set passed 93 tests and `npm run check:i18n` passed 572 keys. Ribbon context-menu integration remained partial: browser evidence showed its menu item at 0x0 and C is deferred. Session autosave cadence/limits and the full P1 gates remain incomplete; no independent iteration-7 review or commit."
+    },
+    {
+      "iteration": 8,
+      "verdict": "INCOMPLETE",
+      "summary": "Completed the Ribbon handle manage/settings route and recent-text popup viewport work for this bounded iteration. Added capture-phase scroll re-positioning and aria-expanded lifecycle coverage after independent review found those gaps. The focused Ribbon and popup browser journeys passed, and a full `npm run test:local` rerun passed 497 Node tests and 23/23 Chromium journeys (run 20261203232723-e90be9cf-971e-4d06-b89a-642c7bf4ddb7). A later full run (20261203232931-6a539212-3f40-43eb-8739-715c24606304) passed 497 Node tests but failed the existing custom-actions-configuration journey; that journey also failed in isolation (20261203233106-3e3c08c7-cc3a-4053-b4b8-23567adf7773). Do not attribute or conceal this unresolved suite failure. The independent reviewer findings were addressed, but there was no post-fix independent PASS. Whole-goal blockers remain; no commit."
     }
   ],
   "evidence": {
-    "node_tests": "npm run test:local on 2026-12-03: 485 passed, 0 failed",
+    "node_tests": "Independent user rerun of `npm run test:local`: 486 passed, 0 failed.",
     "browser_run": {
-      "status": "18 passed, 1 failed",
-      "run_id": "20261203201423-dcc77bd8-0b7a-42ca-bbc0-1a3d9d23c327",
+      "status": "19 passed, 0 failed",
+      "run_id": "20261203211820-ec2f093b-48aa-41c3-87e1-6627078ead6b",
       "browser": "Google Chrome 151.0.7922.137 on Linux 6.8.0-149-generic",
-      "environment": "Node 24.11.1; Google Chrome 151.0.7922.137 on Linux 6.8.0-149-generic, x64; en-US, UTC, light, reduced motion, DPR 1 default; desktop 1280x800; suite includes mobile emulation and tests that explicitly exercise DPR 2"
+      "environment": "Independent run on 2026-12-03; Node 24.11.1; Google Chrome 151.0.7922.137 on Linux 6.8.0-149-generic, x64; en-US, UTC, light, reduced motion, DPR 1 default; desktop 1280x800; mobile brush journey 390x844; other journeys record their own viewports"
     },
-    "targeted_browser": "Independent full run failed p1-off-canvas-text-recovery at the focus-target condition. A targeted rerun (run_id 20261203201538-8efdb202-9419-4650-b5f7-c53d60add1f2) failed earlier because the persistent-dropdown-trigger intercepted the text-editor OK click. The builder-reported focus, text-direction, theme, range, history, help, and rendering journeys passed in its separate full run; independent reproducibility is not established.",
+    "iteration_6_node_tests": "PASS: 63 focused tests, 0 failed. Command: node --test tests/unit/canvas/viewport-manager.test.js tests/unit/ui/resize-dialog.test.js tests/unit/document/text-direction.test.js tests/unit/app/contracts.test.js. This is not a full npm test/local run.",
+    "iteration_6_full_node_tests": "PASS: `npm test`; TAP count check reported 488 tests. The browser-inclusive `npm run test:local` was intentionally not rerun.",
+    "iteration_6_browser_runs": [
+      {
+        "test_id": "p1-resize-layout",
+        "status": "PASS",
+        "run_id": "20261203221240-5906019a-0aa1-48c5-8f02-a0951c6d35e1",
+        "environment": "Chrome 151 / Linux; desktop 1280x800 plus 390x844 and 320x844 emulation, LTR and RTL."
+      },
+      {
+        "test_id": "p1-text-direction",
+        "status": "PASS",
+        "run_id": "20261203221659-5b582de2-fa24-4ba2-b72e-012f0a1fbb8c",
+        "environment": "Chrome 151 / Linux; desktop 1280x800; updated live chip follows Hebrew/Latin input and mode changes."
+      },
+      {
+        "test_id": "p1-text-history-clear-confirm",
+        "status": "PASS",
+        "run_id": "20261203221442-1af3c14a-d2ae-4975-b064-404d4eb2917b",
+        "environment": "Chrome 151 / Linux; desktop 1280x800; app-dialog cancel preserves editor/history and confirm clears entries."
+      }
+    ],
+    "iteration_6_independent_browser_run": {
+      "command": "npm run test:local",
+      "status": "PASS: 488 Node tests and 21/21 Chromium journeys",
+      "run_id": "20261203221952-eb057c19-6cc0-4b2f-b6c2-0f05788020cd",
+      "browser": "Chrome 151 on Linux",
+      "source": "User-reported independent run"
+    },
+    "iteration_6_build_release_sw_checks": {
+      "command": "npm run build && npm run verify:release && npm run sw:check && git diff --check && git diff --cached --check",
+      "status": "PASS: every command exited 0",
+      "build": "Synchronized 161 Service Worker assets and 152 app modules",
+      "source": "User-reported independent verification"
+    },
+    "iteration_7_focused_node_tests": "PASS: 93 tests; command `node --test tests/unit/ui/recent-text-dropdown.test.js tests/unit/ui/settings-context-menu.test.js tests/unit/app/contracts.test.js tests/unit/canvas/selection-atomicity.test.js`.",
+    "iteration_7_i18n": "PASS: `npm run check:i18n`, 572 keys across en, es, pt-br, fr, de, ar, ja, he.",
+    "iteration_7_final_checks": "`npm run verify:docs` PASS (23 guides); `npm run audit:skills` PASS (8 loadable skills valid, 33 sessions recorded); changed-JS/browser syntax checks, goal-status JSON parse, `git diff --check`, and `git diff --cached --check` PASS.",
+    "iteration_7_text_history_browser": {
+      "test_id": "p1-text-history-clear-confirm",
+      "status": "PASS: search filters and highlights, clear uses the app confirmation, cancel preserves entries, confirm clears them.",
+      "run_id": "20261203224400-b57d6ca7-f875-4432-8b05-d7ed6e63028b",
+      "browser": "Chrome 151 on Linux"
+    },
+    "iteration_7_full_test_local": {
+      "command": "npm run test:local",
+      "status": "491 Node tests passed; 20/22 Chromium journeys passed, 2 failed.",
+      "run_id": "20261203223527-a829561d-fcd3-4b73-a282-c6757e984492",
+      "failures": "At run time the recent-text clear control lost its shared corner indicator after label translation; fixed by separating translated label text from the SVG. The new Ribbon settings browser journey could not reach its zero-sized context-menu item and was removed/deferred."
+    },
+    "iteration_8_full_test_local": {
+      "command": "npm run test:local",
+      "latest_status": "497 Node tests passed; 22/23 Chromium journeys passed; custom-actions-configuration failed at the custom-actions sidebar management step.",
+      "latest_run_id": "20261203232931-6a539212-3f40-43eb-8739-715c24606304",
+      "earlier_popup_failure": "Run 20261203232454-cfb9bca7-cdc3-44a3-86a8-a019842fdda7 passed 497 Node tests but failed the recent-text popup viewport assertion at 320px LTR (popup right edge 329px). The focused popup journey and the subsequent full rerun passed.",
+      "prior_full_pass": "497 Node tests and 23/23 Chromium journeys passed in run 20261203232723-e90be9cf-971e-4d06-b89a-642c7bf4ddb7.",
+      "isolated_failure": "custom-actions-configuration also failed in isolation at the sidebar custom-actions manage control, run 20261203233106-3e3c08c7-cc3a-4053-b4b8-23567adf7773. This unrelated suite repeatability issue remains unresolved."
+    },
+    "iteration_8_focused_browser": {
+      "ribbon": "PASS: Enter/Space and context-menu route, focus/one-second highlight, hide/icon persistence, narrow RTL and aria-expanded lifecycle; run 20261203232911-07a27242-b612-4c1c-8eee-bfaa8462c928.",
+      "recent_text_popup": "PASS: popup remains visible and usable in 320px/390px LTR/RTL; run 20261203232706-51d78625-a932-4f15-9d39-4971b4efdb75."
+    },
+    "iteration_8_independent_review": "Independent reviewer found two medium findings: nested scroll listener needed capture phase, and Ribbon handle aria-expanded state was missing. Both were fixed with focused unit/browser coverage. No post-fix independent PASS was obtained; do not claim independent review clearance.",
+    "iteration_8_quality_gates": "PASS: `npm run typecheck`; `npm run check:i18n` (572 keys, 443 UI labels); `npm run verify:docs` (23 guides); `npm run audit:runtime`; `npm run build && npm run verify:release && npm run sw:check && git diff --check && git diff --cached --check`; changed JS/MJS syntax checks; status JSON and skill JSONL parsing; and `npm run audit:skills` (8 valid skills, 34 sessions). The latest full `npm run test:local` result remains mixed as recorded above.",
+    "iteration_7_typecheck": "PASS: `npm run typecheck` before the final translated-label fix; changed JavaScript subsequently passed focused browser execution and syntax checks are still required at wrap-up.",
+    "targeted_browser": "The initial iteration-5 reproduction (run_id 20261203210525-b659a10a-38e4-44e4-80ac-8d8755a1bf71) timed out after the editor OK click; screenshot showed the editor still open. Earlier evidence also showed the persistent-dropdown trigger intercepting the button. Stale pre-pointer hit testing was corrected by remeasuring the current center and hit target after pointer movement; subsequent full runs passed the journey. The journey is still defined for desktop only; narrow/RTL repeatability is not covered.",
     "rotation_unit": "selection-rotation.test.js passed default-frame and opt-in frame-following geometry at 90° and 37°, including center preservation and source-bound checks for clipping",
-    "typecheck": "passed on 2026-12-03",
-    "i18n": "passed: all 565 keys covered in en/es/pt-br/fr/de/ar/ja/he",
+    "typecheck": "Iteration 6 passed `npm run typecheck` on 2026-12-04.",
+    "i18n": "Iteration 6 passed `npm run check:i18n`: all 566 keys covered in en/es/pt-br/fr/de/ar/ja/he; 437 UI labels mapped.",
     "build": "passed on 2026-12-03",
     "verify_release": "passed on 2026-12-03",
-    "verify_docs": "passed on 2026-12-03",
+    "verify_docs": "Iteration 6 passed `npm run verify:docs` on 2026-12-04 (23 guides checked).",
     "sw_check": "passed on 2026-12-03 after build sync",
-    "audit_runtime": "passed static contracts on 2026-12-03",
-    "audit_skills": "passed on 2026-12-03",
-    "syntax_diff": "changed .js/.mjs syntax checks and git diff --check passed on 2026-12-03",
+    "audit_runtime": "Iteration 6 passed `npm run audit:runtime` on 2026-12-04; static contracts pass, with documented limits on browser/device performance evidence.",
+    "audit_skills": "Iteration 6 passed `npm run audit:skills` on 2026-12-04; 8 loadable skills valid, 32 sessions recorded.",
+    "syntax_diff": "Iteration 6 changed JS/MJS syntax checks, status JSON parse, `git diff --check`, and `git diff --cached --check` all passed on 2026-12-04.",
     "performance": "not collected: no separate P2 benchmark with at least 10 independent observations per condition",
     "rendering_matrix": "Captured the 50/90/100/110/200% zoom × DPR 1/2 browser matrix and checked overlay/export pixel stability; objective raster/text/marquee sharpness comparison remains open.",
     "mobile_rtl_accessibility": "Partial: first-use help has keyboard/visible-order coverage at 320/390/1280px in LTR and RTL; other journeys have selected narrow/RTL coverage but not the complete required keyboard/pointer/touch matrix.",
     "first_use_help": "Help is keyboard reachable after Color Inspector and its loading status clears on paint:ready. The help content remains text-only; requested feature/release visuals and lazy-loading evidence are incomplete.",
-    "independent_inspector": "Iteration 4 code review returned FAIL: the pre-change default rotation behavior is still changed, and multiple acceptance criteria remain incomplete."
+    "independent_inspector": "Iteration 6 independent code review returned PASS for iteration-6 changes only and explicitly INCOMPLETE for the overall goal. This does not close stage-0, objective sharpness, full accessibility/RTL/mobile, feature visuals/lazy-loading, off-canvas narrow/RTL, rotation browser-pixel, or P2 measurement blockers."
+  },
+  "stage_progress_percent": {
+    "0": 35,
+    "1": 67,
+    "2": 75,
+    "3": 65,
+    "4": 35,
+    "5": 80,
+    "6": 52,
+    "7": 35
   },
   "known_blockers": [
     "Stage-0 reproduction and classification is incomplete across all 16 request clusters; the original report observations still need a systematic baseline record.",
     "No P2 benchmark with at least 10 independent observations per condition.",
     "The screenshot matrix does not provide an objective comparison of raster, text, and marquee sharpness; the rotation icon and Color Inspector arrow still need rendered RTL/LTR review.",
     "No complete LTR/RTL desktop and 320/390px keyboard/pointer/touch accessibility matrix across all affected journeys.",
-    "Independent Inspector PASS evidence is not available.",
+    "Independent review passed only the iteration-6 delta; the overall goal remains incomplete and has no whole-goal PASS.",
     "Accessible feature/release visuals for Brush, History, Emoji, and other selected features are not implemented or shown to lazy-load on demand.",
-    "The independent off-canvas failure came from synthetic arrow events sent to an unfocused target while the assertion required that target to be active. The updated journey uses real pointer focus and checks that app rerenders retain it. A later real-browser attempt also omitted CDP's Shift modifier, so the object moved one pixel per press; the corrected Chromium modifier flags now pass focused and full runs. Narrow/RTL coverage and repeatability remain open."
-    ,"The independently rerun off-canvas browser journey is not reliable: the full suite times out waiting for the text focus target, and the isolated journey's click on the editor OK button is intercepted by persistent-dropdown-trigger."
-    ,"Default rotation still differs from the pre-change behavior: it scales content into unchanged selection bounds rather than retaining natural rotated bounds."
+    "Off-canvas recovery passes in the independent full browser run after the hit-test fix, but its fixture is desktop-only; narrow/RTL coverage is absent.",
+    "Selection rotation has unit geometry coverage but no browser-rendered mode comparison or pixel proof.",
+    "A2 recent-text popup bounds and search behavior now have 320/390px LTR/RTL browser coverage; changing the history limit and verifying Settings mirror/reload, plus the full keyboard/assistive-technology matrix, remain open.",
+    "C Ribbon handle management, keyboard/context-menu access, Settings deep-link/focus/highlight, hide/icon persistence, and narrow RTL have focused passing coverage. The complete app-wide accessibility/touch matrix and post-fix independent review remain open; the whole goal is not complete.",
+    "E Sessions autosave cadence, interval/action policies, and separate Session save-limit controls remain deferred. Deduplication is also deferred because sampled signatures are not exact and synchronous full-image hashing/serialization is unmeasured.",
+    "The new report of text softness at 100% remains unverified; no render change was made.",
+    "No P2 performance run was collected; the requirement of at least 10 independent observations per condition remains open.",
+    "Iteration 6 has independent `npm run test:local` evidence (488 Node tests, 21/21 Chromium, run 20261203221952-eb057c19-6cc0-4b2f-b6c2-0f05788020cd) and reviewer PASS for that delta only. Iteration 8's reviewer findings were addressed, but full-suite repeatability and post-fix review remain open; neither closes whole-goal acceptance."
   ]
 }

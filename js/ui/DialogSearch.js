@@ -9,6 +9,22 @@ const SEARCHABLE_SELECTOR = [
 	'.shortcut-setting-row', '.ribbon-setting-row',
 ].join(',');
 
+export const matchesDialogSearchText = (text, rawQuery) => {
+	const query = String(rawQuery || '').trim().toLocaleLowerCase();
+	return query.length < 2 || String(text || '').toLocaleLowerCase().includes(query);
+};
+
+export const highlightDialogSearchMatches = (items, rawQuery) => {
+	const query = String(rawQuery || '').trim().toLocaleLowerCase();
+	const candidates = [...(items || [])];
+	candidates.forEach((item) => item.classList.remove('dialog-search-match', 'dialog-search-active'));
+	if (query.length < 2) return [];
+	const matches = candidates.filter((item) => String(item.textContent || '').toLocaleLowerCase().includes(query));
+	matches.forEach((item) => item.classList.add('dialog-search-match'));
+	matches[0]?.classList.add('dialog-search-active');
+	return matches;
+};
+
 const resultOwner = (element, panel) => element.closest(SEARCHABLE_SELECTOR) || panel;
 
 const addDeepestOwner = (owners, owner) => {

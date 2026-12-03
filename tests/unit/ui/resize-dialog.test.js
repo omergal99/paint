@@ -137,9 +137,14 @@ const createResizeDialogFixture = ({ selection = null, floatingCanvas = null } =
 
 test('resize dialog exposes the approved scale presets in its markup', () => {
 	const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
+	const css = readFileSync(new URL('../../../css/styles.css', import.meta.url), 'utf8');
 	const presetGroup = html.match(/<div class="resize-scale-presets"[^>]*>([\s\S]*?)<\/div>/)?.[1] || '';
 	const values = [...presetGroup.matchAll(/data-resize-scale="(\d+)"/g)].map(([, value]) => Number(value));
 	assert.deepEqual(values, [50, 60, 80, 90, 100, 120, 150]);
+	assert.match(css, /\.resize-scale-presets\s*\{[^}]*grid-template-columns:\s*repeat\(7,\s*minmax\(0,\s*1fr\)\)/s);
+	assert.match(html, /<div class="resize-dimensions">[\s\S]*?id="resize-width"[\s\S]*?id="resize-height"/);
+	assert.match(css, /\.resize-dimensions\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
+	assert.match(css, /@media\s*\(max-width:\s*420px\)\s*\{\s*\.resize-dimensions\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
 });
 
 test('dimension inputs preserve blank drafts until blur, then restore the target size', () => {

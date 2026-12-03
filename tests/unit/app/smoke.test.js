@@ -959,11 +959,13 @@ test('Mobile status bar stays on one line and hides app branding', () => {
 
 test('Action menus choose their direction from available viewport space', () => {
   const actionMenus = read('js/ui/ActionMenuController.js');
+  const popupPositioner = read('js/ui/PopupPositioner.js');
   const css = read('css/styles.css');
   assert.match(actionMenus, /const measureMenu = \(menuItems\)/);
-  assert.match(actionMenus, /const clamp = \(value, min, max\)/);
-  assert.match(actionMenus, /placement === 'submenu'/);
-  assert.match(actionMenus, /menuItems\.style\.right/);
+  assert.match(popupPositioner, /const clamp = \(value, min, max\)/);
+  assert.match(popupPositioner, /placement === 'submenu'/);
+  assert.match(popupPositioner, /popup\.style\.right/);
+  assert.match(actionMenus, /positionPopup\(/);
   assert.match(actionMenus, /const isRtl = \(\) =>/);
   assert.match(actionMenus, /const openSubmenuKey = isRtl\(\) \? KEYBOARD_KEYS\.arrowLeft/);
   assert.match(actionMenus, /const closeSubmenuKey = isRtl\(\) \? KEYBOARD_KEYS\.arrowRight/);
@@ -1301,7 +1303,7 @@ test('Round-2 stabilization: alpha, text commit, and nested image actions', () =
 	assert.match(read('js/ui/FontFamilyPicker.js'), /preview\.textContent = 'Aa'/);
 	assert.match(read('js/ui/FontFamilyPicker.js'), /preview\.style\.fontFamily = family\.value/);
 	assert.match(textTool, /EVENTS\.textFontFamilyChanged/);
-	assert.match(textTool, /control\.hidden = !historyVisible/);
+	assert.match(textTool, /historyControls\.hidden = !historyVisible/);
 	assert.match(controller, /const ancestorsOf = \(menu\) =>/);
 	assert.match(controller, /const handleKeyboard = \(event\) =>/);
 	assert.match(controller, /event\.key === KEYBOARD_KEYS\.arrowLeft/);

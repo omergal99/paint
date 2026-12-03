@@ -32,7 +32,14 @@ import {
 	WORKING_CANVAS_MAX_AUTOSAVE_PIXELS,
 	WORKING_CANVAS_SCHEMA_VERSION,
 } from '../../../js/storage.js';
-import { DEFAULT_SETTINGS, EVENTS, HISTORY_LIMIT_OPTIONS, LIMITS } from '../../../js/core/constants.js';
+import {
+	DEFAULT_SETTINGS,
+	EVENTS,
+	HISTORY_LIMIT_OPTIONS,
+	LIMITS,
+	RIBBON_DRAG_HANDLE_ICONS,
+	TEXT_HISTORY_LIMIT_OPTIONS,
+} from '../../../js/core/constants.js';
 
 const memoryStorage = () => {
 	const values = new Map();
@@ -944,16 +951,20 @@ test('text document store keeps revisions and serializable editable objects', ()
 
 test('text history is newest-first, de-duplicated, persisted, and bounded', () => {
 	const storage = memoryStorage();
-	const store = createTextHistoryStore({ storage, maxEntries: 3 });
+	const store = createTextHistoryStore({ storage, maxEntries: 4 });
 	store.record({ text: 'first', fontSize: 20 });
 	store.record({ text: 'second', fontSize: 20 });
 	store.record({ text: 'third', fontSize: 20 });
 	store.record({ text: 'fourth', fontSize: 20 });
-	assert.deepEqual(store.getAll().map((entry) => entry.text), ['fourth', 'third', 'second']);
+	assert.deepEqual(store.getAll().map((entry) => entry.text), ['fourth', 'third', 'second', 'first']);
 	store.record({ text: 'third', fontSize: 20 });
-	assert.deepEqual(store.getAll().map((entry) => entry.text), ['third', 'fourth', 'second']);
-	assert.equal(JSON.parse(storage.getItem('paint:text-history')).length, 3);
-	const restored = createTextHistoryStore({ storage, maxEntries: 3 });
+	assert.deepEqual(store.getAll().map((entry) => entry.text), ['third', 'fourth', 'second', 'first']);
+	assert.equal(JSON.parse(storage.getItem('paint:text-history')).length, 4);
+	assert.equal(store.setLimit(2), true);
+	assert.deepEqual(store.getAll().map((entry) => entry.text), ['third', 'fourth']);
+	assert.equal(JSON.parse(storage.getItem('paint:text-history')).length, 2);
+	assert.equal(store.setLimit(0), false);
+	const restored = createTextHistoryStore({ storage, maxEntries: 4 });
 	assert.equal(restored.getAll()[0].text, 'third');
 	assert.equal(restored.clear(), true);
 	assert.equal(storage.getItem('paint:text-history'), null);
@@ -1396,6 +1407,59 @@ test('historyLimit is a validated setting with one shared option list', () => {
   assert.equal(reloaded.get().historyLimit, 20, 'the save limit survives a reload');
   store.set({ historyLimit: 37 });
   assert.equal(store.get().historyLimit, DEFAULT_SETTINGS.historyLimit, 'an unsupported value falls back to the default');
+});
+
+test('new profiles default to lifecycle History saves without overwriting existing modes', () => {
+	const storage = memoryStorage();
+	const settings = createPaintSettingsStore({ storage });
+	assert.equal(settings.get().historyAutoSaveMode, 'lifecycle');
+
+	settings.set({ historyAutoSaveMode: 'all' });
+	assert.equal(
+		createPaintSettingsStore({ storage }).get().historyAutoSaveMode,
+		'all',
+		'existing all-events preference survives a new settings-store instance',
+	);
+
+	settings.set({ historyAutoSaveMode: 'close' });
+	assert.equal(
+		createPaintSettingsStore({ storage }).get().historyAutoSaveMode,
+		'close',
+		'existing close preference remains available for the existing lifecycle alias',
+	);
+});
+
+test('recent-text limits and Ribbon handle preferences persist and validate', () => {
+	const storage = memoryStorage();
+	const settings = createPaintSettingsStore({ storage });
+	assert.equal(settings.get().textHistoryLimit, DEFAULT_SETTINGS.textHistoryLimit);
+	assert.equal(settings.get().showRibbonGroupDragHandle, true);
+	assert.equal(
+		settings.get().ribbonGroupDragHandleIcon,
+		RIBBON_DRAG_HANDLE_ICONS.hand,
+	);
+
+	settings.set({
+		textHistoryLimit: TEXT_HISTORY_LIMIT_OPTIONS[1],
+		showRibbonGroupDragHandle: false,
+		ribbonGroupDragHandleIcon: RIBBON_DRAG_HANDLE_ICONS.grip,
+	});
+	const restored = createPaintSettingsStore({ storage }).get();
+	assert.equal(restored.textHistoryLimit, TEXT_HISTORY_LIMIT_OPTIONS[1]);
+	assert.equal(restored.showRibbonGroupDragHandle, false);
+	assert.equal(restored.ribbonGroupDragHandleIcon, RIBBON_DRAG_HANDLE_ICONS.grip);
+
+	settings.set({
+		textHistoryLimit: 99,
+		showRibbonGroupDragHandle: 'hidden',
+		ribbonGroupDragHandleIcon: 'unknown',
+	});
+	assert.equal(settings.get().textHistoryLimit, DEFAULT_SETTINGS.textHistoryLimit);
+	assert.equal(settings.get().showRibbonGroupDragHandle, true);
+	assert.equal(
+		settings.get().ribbonGroupDragHandleIcon,
+		RIBBON_DRAG_HANDLE_ICONS.hand,
+	);
 });
 
 test('zoom reset visibility and selection resize proportions persist with defaults', () => {

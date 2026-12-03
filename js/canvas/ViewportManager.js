@@ -51,6 +51,7 @@ export class ViewportManager {
     this.scaleEl = scaleEl; // inner box - image-pixel size + zoom transform
     this.viewportEl = stage.parentElement; // the scrollable viewport wrapper
     this.canvasManager = canvasManager;
+    this.overlayCanvas = this.viewportEl.querySelector?.('#overlay-canvas') || canvasManager.canvas;
     this.zoomInBtn = zoomInBtn;
     this.zoomOutBtn = zoomOutBtn;
     this.zoomResetBtn = zoomResetBtn;
@@ -88,7 +89,11 @@ export class ViewportManager {
       event.preventDefault();
       this.setZoom(
         this.zoom + (event.deltaY < 0 ? this._zoomStep() : -this._zoomStep()),
-        { anchor: { clientX: event.clientX, clientY: event.clientY } },
+        {
+          anchor: this._canvasOverflowsViewport()
+            ? { clientX: event.clientX, clientY: event.clientY }
+            : null,
+        },
       );
     };
     this._onGeometryChange = () => this.invalidateGeometry();
@@ -149,6 +154,13 @@ export class ViewportManager {
     this.viewportEl.scrollLeft = (Number(this.viewportEl.scrollLeft) || 0) + horizontalError;
     this.viewportEl.scrollTop = (Number(this.viewportEl.scrollTop) || 0) + verticalError;
     this.invalidateGeometry();
+  }
+
+  _canvasOverflowsViewport() {
+    const rect = this.overlayCanvas.getBoundingClientRect?.();
+    if (!rect) return false;
+    return Number(rect.width) > Number(this.viewportEl.clientWidth)
+      || Number(rect.height) > Number(this.viewportEl.clientHeight);
   }
 
   /**

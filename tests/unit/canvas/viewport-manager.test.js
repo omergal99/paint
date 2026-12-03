@@ -24,7 +24,10 @@ const makeEventTarget = () => {
 	};
 };
 
-const withViewport = (run) => {
+const withViewport = (
+	run,
+	{ canvasSize = { width: 800, height: 600 }, viewportSize = { width: 400, height: 300 } } = {},
+) => {
 	const savedGlobals = {
 		document: globalThis.document,
 		localStorage: globalThis.localStorage,
@@ -50,13 +53,27 @@ const withViewport = (run) => {
 		target.click = () => target.dispatch('click');
 		return target;
 	};
+	let manager = null;
 	const viewport = {
 		...makeEventTarget(),
-		clientWidth: 400,
-		clientHeight: 300,
-		scrollWidth: 400,
-		scrollHeight: 300,
-		scrollLeft: 0,
+		clientWidth: viewportSize.width,
+		clientHeight: viewportSize.height,
+		_scrollLeft: 0,
+		_scrollTop: 0,
+		get scrollWidth() {
+			return Math.max(this.clientWidth, Math.ceil(canvasSize.width * (manager?.zoom || 100) / 100));
+		},
+		get scrollHeight() {
+			return Math.max(this.clientHeight, Math.ceil(canvasSize.height * (manager?.zoom || 100) / 100));
+		},
+		get scrollLeft() { return this._scrollLeft; },
+		set scrollLeft(value) {
+			this._scrollLeft = Math.min(this.scrollWidth - this.clientWidth, Math.max(0, Number(value) || 0));
+		},
+		get scrollTop() { return this._scrollTop; },
+		set scrollTop(value) {
+			this._scrollTop = Math.min(this.scrollHeight - this.clientHeight, Math.max(0, Number(value) || 0));
+		},
 	};
 	const stage = { parentElement: viewport, style: {} };
 	const styleProperties = new Map();
@@ -66,8 +83,15 @@ const withViewport = (run) => {
 		},
 	};
 	const canvas = {
-		getBoundingClientRect: () => ({ left: 20, top: 30 }),
+		getBoundingClientRect: () => ({
+			left: 20 - viewport.scrollLeft,
+			top: 30 - viewport.scrollTop,
+			width: canvasSize.width * (manager?.zoom || 100) / 100,
+			height: canvasSize.height * (manager?.zoom || 100) / 100,
+		}),
 	};
+	const overlayCanvas = { getBoundingClientRect: () => canvas.getBoundingClientRect() };
+	viewport.querySelector = (selector) => selector === '#overlay-canvas' ? overlayCanvas : null;
 	const canvasManager = { canvas, width: 800, height: 600 };
 	const zoomInBtn = createButton();
 	const zoomOutBtn = createButton();
@@ -80,7 +104,7 @@ const withViewport = (run) => {
 		setAttribute(name, value) { sliderAttributes.set(name, value); },
 		getAttribute(name) { return sliderAttributes.get(name) ?? null; },
 	};
-	const manager = new ViewportManager({
+	manager = new ViewportManager({
 		stage,
 		scaleEl,
 		canvasManager,
@@ -191,6 +215,8 @@ test('Ctrl+wheel zoom keeps the canvas point under the pointer anchored', () => 
 		canvas.getBoundingClientRect = () => ({
 			left: 100 - viewport.scrollLeft,
 			top: 50 - viewport.scrollTop,
+				width: 800 * manager.zoom / 100,
+				height: 600 * manager.zoom / 100,
 		});
 		manager.setZoom(100);
 		manager.applyZoom();
@@ -209,6 +235,52 @@ test('Ctrl+wheel zoom keeps the canvas point under the pointer anchored', () => 
 		assert.equal(manager.zoom, 105);
 		assert.deepEqual(manager.clientToImage(anchor.clientX, anchor.clientY), imagePoint);
 	});
+});
+
+test('Ctrl+wheel anchors only when the overlay canvas overflows on either axis', () => {
+	const cases = [
+		{ name: 'horizontal only', canvasSize: { width: 500, height: 250 }, overflowX: true, overflowY: false },
+		{ name: 'vertical only', canvasSize: { width: 300, height: 400 }, overflowX: false, overflowY: true },
+		{ name: 'both axes', canvasSize: { width: 500, height: 400 }, overflowX: true, overflowY: true },
+		{ name: 'neither axis', canvasSize: { width: 300, height: 200 }, overflowX: false, overflowY: false },
+	];
+
+	for (const scenario of cases) {
+		withViewport((fixture) => {
+			const { manager, viewport, canvas } = fixture;
+			manager.setZoom(100);
+			manager.applyZoom();
+			const anchor = { clientX: 250, clientY: 150 };
+			const before = manager.clientToImage(anchor.clientX, anchor.clientY);
+
+			viewport.dispatch('wheel', {
+				ctrlKey: true,
+				deltaY: -1,
+				...anchor,
+				preventDefault() {},
+			});
+
+			assert.equal(manager.zoom, 105, scenario.name);
+			if (scenario.overflowX) {
+				assert.ok(viewport.scrollLeft > 0, `${scenario.name}: overflowing width pans to preserve the pointer anchor`);
+				assert.ok(Math.abs(manager.clientToImage(anchor.clientX, anchor.clientY).x - before.x) < 1e-8);
+			} else {
+				assert.equal(viewport.scrollLeft, 0, `${scenario.name}: fitting width does not invent horizontal scroll`);
+			}
+			if (scenario.overflowY) {
+				assert.ok(viewport.scrollTop > 0, `${scenario.name}: overflowing height pans to preserve the pointer anchor`);
+				assert.ok(Math.abs(manager.clientToImage(anchor.clientX, anchor.clientY).y - before.y) < 1e-8);
+			} else {
+				assert.equal(viewport.scrollTop, 0, `${scenario.name}: fitting height does not invent vertical scroll`);
+			}
+			if (!scenario.overflowX && !scenario.overflowY) {
+				const after = manager.clientToImage(anchor.clientX, anchor.clientY);
+				assert.ok(Math.abs(after.x - before.x * 100 / 105) < 1e-8);
+				assert.ok(Math.abs(after.y - before.y * 100 / 105) < 1e-8);
+			}
+			assert.equal(canvas.getBoundingClientRect().width, scenario.canvasSize.width * 1.05);
+		}, { canvasSize: scenario.canvasSize });
+	}
 });
 
 test('viewport teardown removes zoom controls and browser lifecycle listeners', () => {

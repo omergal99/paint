@@ -166,6 +166,7 @@ export const TEXT_FONT_FAMILIES = Object.freeze([
 // Phase 3 / step-01: the save-limit options live next to the setting so the
 // validator, the two selects, and the migration check share one list.
 export const HISTORY_LIMIT_OPTIONS = Object.freeze([0, 10, 20, 50, 100]);
+export const TEXT_HISTORY_LIMIT_OPTIONS = Object.freeze([5, 10, 20]);
 
 export const RIBBON_POSITIONS = Object.freeze({
 	top: 'top',
@@ -173,6 +174,10 @@ export const RIBBON_POSITIONS = Object.freeze({
 	right: 'right',
 	bottom: 'bottom',
 	float: 'float',
+});
+export const RIBBON_DRAG_HANDLE_ICONS = Object.freeze({
+	hand: 'hand',
+	grip: 'grip',
 });
 
 export const CUSTOM_ACTION_LAYOUTS = Object.freeze({
@@ -286,8 +291,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	selectionResizeKeepAspect: true,
 	selectionPreviewWithoutFrame: false,
 	historyAutoSave: true,
-	historyAutoSaveMode: 'all',
+	historyAutoSaveMode: 'lifecycle',
 	historyLimit: 50,
+	textHistoryLimit: 20,
 	statusFlashDuration: STATUS_FLASH_DURATION.defaultMs,
 	showStatusPointer: true,
 	showStatusSelection: true,
@@ -305,6 +311,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	customActionsLayout: CUSTOM_ACTION_LAYOUTS.grid,
 	customActionsDisplay: CUSTOM_ACTION_DISPLAY_MODES.labels,
 	ribbonGroupOrder: DEFAULT_RIBBON_GROUP_ORDER,
+	showRibbonGroupDragHandle: true,
+	ribbonGroupDragHandleIcon: RIBBON_DRAG_HANDLE_ICONS.hand,
 	showRotateInSelection: true,
 	keepSelectionFrameFixed: false,
 	shortcuts: DEFAULT_SHORTCUT_BINDINGS,

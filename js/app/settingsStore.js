@@ -9,6 +9,8 @@ import {
   CUSTOM_ACTION_DISPLAY_MODES,
   CUSTOM_ACTION_LAYOUTS,
   HISTORY_LIMIT_OPTIONS,
+  RIBBON_DRAG_HANDLE_ICONS,
+  TEXT_HISTORY_LIMIT_OPTIONS,
   isValidRibbonGroupOrder,
   isValidStatusFlashDuration,
   STORAGE_KEYS,
@@ -48,6 +50,7 @@ const SETTINGS_VALIDATORS = Object.freeze({
   textDirectionMode: isValidTextDirectionMode,
   historyAutoSaveMode: (value) => ['all', 'close', 'lifecycle'].includes(value),
   historyLimit: (value) => HISTORY_LIMIT_OPTIONS.includes(Number(value)),
+  textHistoryLimit: (value) => TEXT_HISTORY_LIMIT_OPTIONS.includes(Number(value)),
   statusFlashDuration: isValidStatusFlashDuration,
   showStatusPointer: (value) => typeof value === 'boolean',
   showStatusSelection: (value) => typeof value === 'boolean',
@@ -57,6 +60,8 @@ const SETTINGS_VALIDATORS = Object.freeze({
   customActionsLayout: (value) => Object.values(CUSTOM_ACTION_LAYOUTS).includes(value),
   customActionsDisplay: (value) => Object.values(CUSTOM_ACTION_DISPLAY_MODES).includes(value),
   ribbonGroupOrder: isValidRibbonGroupOrder,
+  showRibbonGroupDragHandle: (value) => typeof value === 'boolean',
+  ribbonGroupDragHandleIcon: (value) => Object.values(RIBBON_DRAG_HANDLE_ICONS).includes(value),
   adjustParams: isAdjustmentParams,
 });
 
