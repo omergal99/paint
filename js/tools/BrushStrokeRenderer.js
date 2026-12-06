@@ -51,6 +51,9 @@ export const createBrushStrokeRenderer = (context, brush, {
 		: [];
 	const useStampColors = (colorMode === 'random' || colorMode === 'series') && stampColors.length > 1;
 	const randomShape = brush?.randomShape === true;
+	const randomTipShapes = Array.isArray(brush?.randomTipShapes)
+		? brush.randomTipShapes.filter((shape) => BRUSH_TIP_OPTIONS.includes(shape))
+		: BRUSH_TIP_OPTIONS;
 	let seriesIndex = 0;
 	const supportsEllipse = typeof context.ellipse === 'function';
 	let previous = null;
@@ -80,7 +83,7 @@ export const createBrushStrokeRenderer = (context, brush, {
 	};
 
 	const resolveShape = () => (randomShape
-		? BRUSH_TIP_OPTIONS[Math.floor(random() * BRUSH_TIP_OPTIONS.length) % BRUSH_TIP_OPTIONS.length]
+		? randomTipShapes[Math.floor(random() * randomTipShapes.length) % randomTipShapes.length] || tipShape
 		: tipShape);
 
 	const stamp = (point, stampAlpha = alpha, sizeMultiplier = 1) => {
@@ -100,26 +103,28 @@ export const createBrushStrokeRenderer = (context, brush, {
 		if (blendMode !== 'source-over') context.globalCompositeOperation = blendMode;
 		context.fillStyle = stampColor;
 		if (shape === 'square') {
+			const stampWidth = stampSize * roundness;
 			if (rotation) {
 				context.translate(x, y);
 				context.rotate(rotation);
-				context.fillRect(-radius, -radius, stampSize, stampSize);
+				context.fillRect(-stampWidth / 2, -radius, stampWidth, stampSize);
 			} else {
-				context.fillRect(x - radius, y - radius, stampSize, stampSize);
+				context.fillRect(x - stampWidth / 2, y - radius, stampWidth, stampSize);
 			}
 		} else if (shape === 'diamond') {
 			// Half-diagonal r*sqrt(2): exactly the size x size square rotated 45
 			// degrees, so the diamond matches the square tip's footprint and the
 			// pointer overlay's `rotate(45deg)` box stays pixel-accurate.
 			const reach = radius * Math.SQRT2;
-			if (rotation) {
+			const horizontalReach = reach * roundness;
+			if (rotation || roundness < 1) {
 				context.translate(x, y);
-				context.rotate(rotation);
+				if (rotation) context.rotate(rotation);
 				context.beginPath();
 				context.moveTo(0, -reach);
-				context.lineTo(reach, 0);
+				context.lineTo(horizontalReach, 0);
 				context.lineTo(0, reach);
-				context.lineTo(-reach, 0);
+				context.lineTo(-horizontalReach, 0);
 			} else {
 				context.beginPath();
 				context.moveTo(x, y - reach);
@@ -129,6 +134,28 @@ export const createBrushStrokeRenderer = (context, brush, {
 			}
 			context.closePath();
 			context.fill();
+		} else if (shape === 'ellipse') {
+			if (rotation) context.translate(x, y);
+			if (rotation) context.rotate(rotation);
+			if (supportsEllipse) {
+				context.beginPath();
+				context.ellipse(rotation ? 0 : x, rotation ? 0 : y,
+					radius * roundness, radius * 0.55, 0, 0, Math.PI * 2);
+				context.fill();
+			} else {
+				context.fillRect(x - radius * roundness, y - radius * 0.55,
+					radius * 2 * roundness, radius * 1.1);
+			}
+		} else if (shape === 'line') {
+			if (rotation) {
+				context.translate(x, y);
+				context.rotate(rotation);
+				context.fillRect(-radius * roundness, -radius * 0.12,
+					radius * 2 * roundness, radius * 0.24);
+			} else {
+				context.fillRect(x - radius * roundness, y - radius * 0.12,
+					radius * 2 * roundness, radius * 0.24);
+			}
 		} else {
 			const elliptical = (roundness < 1 || rotation) && supportsEllipse;
 			context.beginPath();

@@ -2,12 +2,29 @@ const findDialogTitle = (dialog) => dialog.querySelector(
 	'h1, h2, h3, [role="heading"]',
 );
 
+export const appendCloseIcon = ({ button, documentRef = globalThis.document } = {}) => {
+	if (!button || !documentRef?.createElement) return button;
+	button.replaceChildren();
+	const icon = documentRef.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	icon.setAttribute('viewBox', '0 0 20 20');
+	icon.setAttribute('class', 'icon');
+	icon.setAttribute('aria-hidden', 'true');
+	const path = documentRef.createElementNS('http://www.w3.org/2000/svg', 'path');
+	path.setAttribute('d', 'M5 5l10 10M15 5L5 15');
+	path.setAttribute('fill', 'none');
+	path.setAttribute('stroke', 'currentColor');
+	path.setAttribute('stroke-width', '1.8');
+	path.setAttribute('stroke-linecap', 'round');
+	icon.append(path);
+	button.append(icon);
+	return button;
+};
+
 const configureCloseButton = (button, dialog, documentRef) => {
 	if (!button) {
 		button = documentRef.createElement('button');
 		button.type = 'button';
 		button.className = 'settings-close';
-		button.textContent = '×';
 		button.setAttribute('aria-label', 'Close');
 		button.setAttribute('title', 'Close');
 		button.setAttribute('data-i18n-attr', 'aria-label:common.actions.close,title:common.actions.close');
@@ -20,6 +37,7 @@ const configureCloseButton = (button, dialog, documentRef) => {
 		button.classList.add('settings-close');
 		button.classList.remove('app-dialog-close');
 	}
+	appendCloseIcon({ button, documentRef });
 	return button;
 };
 

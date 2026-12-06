@@ -165,6 +165,22 @@ export class HistoryManager {
     this._pendingEntries = new Set();
     this._disposed = false;
     this.onChange = null; // callback(canUndo, canRedo)
+    this._sessionPersistence = {
+      enabled: true,
+      mode: 'lifecycle',
+      limit: MAX_HISTORY,
+      intervalSeconds: 60,
+    };
+    this._sessionActionCount = 0;
+    this._sessionLastPersistAt = 0;
+    this._sessionLifecycleHandler = () => {
+      if (this._sessionPersistence.enabled
+        && this._sessionPersistence.limit > 0
+        && this._sessionPersistence.mode === 'lifecycle') {
+        this._persistSessionBackup();
+      }
+    };
+    this.eventTarget?.addEventListener?.('pagehide', this._sessionLifecycleHandler);
     this._restoreSessionBackup();
   }
 
@@ -276,7 +292,7 @@ export class HistoryManager {
     const wasManaged = this._removeManagedEntry(entry);
     this._releaseEntry(entry);
     if (wasManaged) {
-      this._persistSessionBackup();
+      this._maybePersistSessionBackup();
       this._notify();
     }
     return null;
@@ -294,7 +310,7 @@ export class HistoryManager {
     // canonical bytes and the URL is revoked by every removal path below.
     this._createObjectUrl(entry);
     const trimmed = this._trimToLimits();
-    if ((entry._persistOnSettle && this._isManagedEntry(entry)) || trimmed) this._persistSessionBackup();
+    if ((entry._persistOnSettle && this._isManagedEntry(entry)) || trimmed) this._maybePersistSessionBackup();
     this._notify();
     return entry;
   }
@@ -374,7 +390,63 @@ export class HistoryManager {
 
   // Session survives refresh (sessionStorage dies only with the browser tab).
   // Store thumbnails only: object URLs and Blobs cannot survive a reload.
+  configureSessionPersistence({
+    enabled = true,
+    mode = 'lifecycle',
+    limit = MAX_HISTORY,
+    intervalSeconds = 60,
+  } = {}) {
+    const normalizedLimit = Number.isInteger(Number(limit)) ? Math.max(0, Number(limit)) : MAX_HISTORY;
+    const normalizedInterval = Number.isFinite(Number(intervalSeconds))
+      ? Math.max(10, Number(intervalSeconds))
+      : 60;
+    this._sessionPersistence = {
+      enabled: Boolean(enabled),
+      mode: ['all', 'lifecycle', 'interval', 'actions10'].includes(mode) ? mode : 'lifecycle',
+      limit: normalizedLimit,
+      intervalSeconds: normalizedInterval,
+    };
+    this._sessionActionCount = 0;
+    this._sessionLastPersistAt = 0;
+    if (!enabled || normalizedLimit <= 0) this._persistSessionBackup();
+  }
+
+  _maybePersistSessionBackup() {
+    if (!this._sessionPersistence?.enabled || this._sessionPersistence.limit <= 0) {
+      this._persistSessionBackup();
+      return;
+    }
+    const mode = this._sessionPersistence.mode;
+    if (mode === 'all') {
+      this._persistSessionBackup();
+      return;
+    }
+    if (mode === 'actions10') {
+      this._sessionActionCount += 1;
+      if (this._sessionActionCount >= 10) {
+        this._sessionActionCount = 0;
+        this._persistSessionBackup();
+      }
+      return;
+    }
+    if (mode === 'interval') {
+      const now = Date.now();
+      const elapsed = now - this._sessionLastPersistAt;
+      if (!this._sessionLastPersistAt
+        || elapsed >= this._sessionPersistence.intervalSeconds * 1000) {
+        this._sessionLastPersistAt = now;
+        this._persistSessionBackup();
+      }
+    }
+  }
+
   _persistSessionBackup() {
+    if (!this._sessionPersistence?.enabled || this._sessionPersistence.limit <= 0) {
+      this._sessionBackupGeneration += 1;
+      try { this._sessionStorage?.removeItem?.(SESSION_BACKUP_KEY); } catch {}
+      this._sessionBackup = null;
+      return;
+    }
     try {
       const generation = ++this._sessionBackupGeneration;
       const snapshots = this._getSnapshotEntries()
@@ -383,7 +455,7 @@ export class HistoryManager {
         if (generation !== this._sessionBackupGeneration) return;
         const serializable = entries
           .filter((entry) => entry && isInlineDataUrl(entry.dataUrl))
-          .slice(0, MAX_HISTORY)
+          .slice(0, this._sessionPersistence.limit)
           .map((entry) => ({
             id: entry.id,
             kind: 'session',
@@ -444,7 +516,7 @@ export class HistoryManager {
     this._notify();
     // Legacy data-URL entries can be persisted now. Blob entries call this
     // again after their thumbnail has safely settled.
-    if (!entry.pending) this._persistSessionBackup();
+    if (!entry.pending) this._maybePersistSessionBackup();
     return true;
   }
 
@@ -504,7 +576,7 @@ export class HistoryManager {
     this._trimToLimits();
     this._showCurrent = true;
     this._notify();
-    if (!transaction.entry.pending) this._persistSessionBackup();
+    if (!transaction.entry.pending) this._maybePersistSessionBackup();
     return true;
   }
 
@@ -625,7 +697,7 @@ export class HistoryManager {
       }
       // Once decoded into the active canvas, this popped source has no owner.
       this._releaseEntry(prev);
-      this._persistSessionBackup();
+      this._maybePersistSessionBackup();
       this._notify();
       return true;
     } catch {
@@ -680,7 +752,7 @@ export class HistoryManager {
         return false;
       }
       this._releaseEntry(next);
-      this._persistSessionBackup();
+      this._maybePersistSessionBackup();
       this._notify();
       return true;
     } catch {
@@ -733,6 +805,7 @@ export class HistoryManager {
   // Any previously persisted small sessionStorage backup is intentionally kept.
   dispose() {
     if (this._disposed) return;
+    this.eventTarget?.removeEventListener?.('pagehide', this._sessionLifecycleHandler);
     this._sessionBackupGeneration += 1;
     this._releaseEntries(this.undoStack);
     this._releaseEntries(this.redoStack);
@@ -835,7 +908,7 @@ export class HistoryManager {
     if (undoIndex >= 0) {
       const [entry] = this.undoStack.splice(undoIndex, 1);
       this._releaseEntry(entry);
-      this._persistSessionBackup();
+      this._maybePersistSessionBackup();
       this._notify();
       return true;
     }
@@ -844,7 +917,7 @@ export class HistoryManager {
     this._sessionBackup = this._sessionBackup.filter((entry) => entry.id !== id);
     const changed = before !== this._sessionBackup.length;
     if (changed) {
-      this._persistSessionBackup();
+      this._maybePersistSessionBackup();
       this._notify();
     }
     return changed;

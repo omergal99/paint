@@ -8,6 +8,15 @@
 }
 
 :root {
+	--spacing-unit: 8px;
+	--space-1: calc(var(--spacing-unit) * .25);
+	--space-2: calc(var(--spacing-unit) * .5);
+	--space-3: calc(var(--spacing-unit) * .75);
+	--space-4: calc(var(--spacing-unit) * 1);
+	--space-5: calc(var(--spacing-unit) * 1.25);
+	--space-6: calc(var(--spacing-unit) * 1.5);
+	--space-7: calc(var(--spacing-unit) * 2);
+	--space-8: calc(var(--spacing-unit) * 3);
 	/* Selection frame. Two states: the marquee being dragged paints with the
 	   thin "selecting" colour, an established selection switches to the
 	   thicker/darker "active" colour. Overridable from Settings. */
@@ -2082,7 +2091,7 @@ html[dir="rtl"] .ci-toggle[aria-expanded="true"] .menu-arrow {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	padding: 8px 10px;
+	padding: var(--space-4) var(--space-5);
 	background: var(--w10-ribbon-bg);
 	border-bottom: 1px solid var(--w10-border);
 }
@@ -2094,15 +2103,19 @@ html[dir="rtl"] .ci-toggle[aria-expanded="true"] .menu-arrow {
 }
 
 .sidebar-close {
+	width: 32px;
+	height: 32px;
+	display: grid;
+	place-items: center;
 	background: transparent;
 	border: 1px solid transparent;
 	border-radius: 3px;
-	font-size: 18px;
 	cursor: pointer;
 	line-height: 1;
-	padding: 0 4px;
+	padding: 0;
 	color: var(--w10-text);
 }
+.sidebar-close .icon { width: 16px; height: 16px; }
 body.dark-mode .sidebar-close {
 	color: var(--w10-text);
 	background: transparent;
@@ -2119,6 +2132,7 @@ body.dark-mode .sidebar-close {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
+	padding: var(--space-4);
 	overflow: auto;
 	min-width: 0;
 	min-height: 0;
@@ -2480,7 +2494,7 @@ body.dark-mode .mirror-shape-tile {
 
 /* History Content */
 .history-controls {
-	padding: 10px;
+	padding: var(--space-2);
 	border-bottom: 1px solid var(--w10-border);
 	display: flex;
 	flex-direction: column;
@@ -2570,7 +2584,7 @@ body.dark-mode .history-undo-row button:focus-visible:not(:disabled) {
 .history-grid {
 	flex: 1;
 	overflow-y: auto;
-	padding: 10px;
+	padding: var(--space-2);
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 	gap: 8px;
@@ -3630,6 +3644,7 @@ html[dir="rtl"] .resize-ghost {
 	transform: scale(var(--zoom-inverse, 1));
 	transform-origin: center;
 }
+.selection-rotate .icon { width: 14px; height: 14px; }
 
 /* Preview: hides the frame and handles so the composite can be judged before
    committing. Sits next to the rotate handle and stays visible while active so
@@ -4309,12 +4324,13 @@ dialog h3 {
 }
 .brush-studio {
 	display: grid;
-	gap: 7px;
+	gap: var(--space-4);
 	min-width: 0;
 }
 .brush-studio-preview {
+	order: 1;
 	width: 100%;
-	height: 88px;
+	height: 120px;
 	border: 1px solid var(--w10-border);
 	border-radius: 3px;
 	background-color: var(--w10-bg);
@@ -4330,6 +4346,15 @@ dialog h3 {
 		6px -6px,
 		-6px 0;
 }
+.brush-studio-controls { order: 2; }
+.brush-studio-choice-group { order: 3; }
+.brush-studio-check { order: 4; }
+.brush-studio-random-tip-choices { order: 5; }
+.brush-studio-stamp-colors { order: 6; }
+.brush-studio-dynamics { order: 7; }
+.brush-studio-examples { order: 8; }
+.brush-studio-presets { order: 9; }
+.brush-studio-history { order: 10; }
 .brush-studio-controls,
 .brush-studio-dynamics {
 	display: grid;
@@ -4411,6 +4436,31 @@ dialog h3 {
 .brush-studio-history-chip:hover {
 	border-color: var(--w10-accent);
 	background: var(--w10-hover);
+}
+.brush-studio-random-tip-choices {
+	display: flex;
+	gap: var(--space-2);
+	flex-wrap: wrap;
+}
+.brush-studio-random-tip-choices[hidden] {
+	display: none;
+}
+.brush-studio-random-tip {
+	width: 30px;
+	height: 27px;
+	display: grid;
+	place-items: center;
+	padding: 3px;
+	border: 1px solid var(--w10-border);
+	border-radius: 3px;
+	background: var(--w10-bg);
+	color: var(--w10-text-dim);
+	cursor: pointer;
+}
+.brush-studio-random-tip.active {
+	border-color: var(--w10-accent);
+	background: var(--w10-hover);
+	color: var(--w10-accent);
 }
 .brush-studio-preset .icon {
 	width: 13px;
@@ -5113,8 +5163,10 @@ dialog h3 {
 	cursor: pointer;
 }
 .settings-close {
-	width: 30px;
-	height: 30px;
+	width: 32px;
+	height: 32px;
+	display: grid;
+	place-items: center;
 	padding: 0;
 	border: 1px solid var(--w10-border-strong);
 	border-radius: 3px;
@@ -5129,6 +5181,17 @@ dialog h3 {
 	border-color: var(--w10-border);
 	background: var(--w10-hover);
 	color: var(--w10-text);
+}
+.settings-close .icon { width: 18px; height: 18px; }
+.feature-guide-dialog {
+	width: min(760px, calc(100vw - 24px));
+}
+.settings-panel h3,
+.settings-panel h4 {
+	margin-block: var(--space-2) var(--space-4);
+}
+.settings-panel h4 {
+	font-size: 13px;
 }
 .settings-tabs {
 	display: flex;
@@ -5456,8 +5519,12 @@ dialog h3 {
 }
 .segmented-choice-option {
 	flex: 1 1 auto;
-	min-height: 29px;
-	padding: 5px 7px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	min-height: 24px;
+	padding: var(--space-2) var(--space-3);
 	border: 1px solid var(--w10-border);
 	background: var(--w10-ribbon-bg);
 	color: var(--w10-text);
@@ -5468,6 +5535,22 @@ dialog h3 {
 .segmented-choice-option.selected {
 	background: var(--w10-active);
 	border-color: var(--w10-accent);
+}
+#setting-ribbon-drag-handle-icon-choice .segmented-choice-option {
+	min-height: 24px;
+	padding: var(--space-1) var(--space-2);
+}
+#setting-ribbon-drag-handle-icon-choice .segmented-choice-option .icon {
+	width: 14px;
+	height: 14px;
+}
+#setting-history-auto-save-mode-choice .choice-summary-label,
+#setting-history-save-limit-choice .choice-summary-label,
+#setting-session-auto-save-mode-choice .choice-summary-label,
+#setting-session-save-limit-choice .choice-summary-label,
+#setting-session-auto-save-interval-choice .choice-summary-label,
+#setting-ribbon-drag-handle-icon-choice .choice-summary-label {
+	display: none;
 }
 .visually-hidden-control {
 	position: absolute;
@@ -5705,8 +5788,9 @@ dialog h3 {
 	line-height: 1.4;
 }
 .settings-panel[data-settings-panel="ribbon"] > .checkbox-row {
-	gap: 4px;
-	padding: 1px 4px;
+	gap: var(--space-4);
+	padding-block: var(--space-1);
+	margin-bottom: var(--space-2);
 }
 .dialog-actions button.danger,
 .settings-panel button.danger {

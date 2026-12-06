@@ -25,11 +25,28 @@ const makeBrushIcon = (shape) => {
 	icon.setAttribute('viewBox', '0 0 20 20');
 	icon.setAttribute('class', 'icon size4');
 	icon.setAttribute('aria-hidden', 'true');
-	const element = document.createElementNS('http://www.w3.org/2000/svg', shape === 'round' || shape === 'soft' ? 'circle' : 'rect');
+	const element = document.createElementNS(
+		'http://www.w3.org/2000/svg',
+		shape === 'round' || shape === 'soft' ? 'circle'
+			: shape === 'ellipse' ? 'ellipse'
+			: shape === 'line' ? 'line'
+				: 'rect',
+	);
 	if (shape === 'round' || shape === 'soft') {
 		element.setAttribute('cx', '10');
 		element.setAttribute('cy', '10');
 		element.setAttribute('r', shape === 'soft' ? '7' : '5');
+	} else if (shape === 'ellipse') {
+		element.setAttribute('cx', '10');
+		element.setAttribute('cy', '10');
+		element.setAttribute('rx', '7');
+		element.setAttribute('ry', '4');
+	} else if (shape === 'line') {
+		element.setAttribute('x1', '3');
+		element.setAttribute('y1', '10');
+		element.setAttribute('x2', '17');
+		element.setAttribute('y2', '10');
+		element.setAttribute('stroke-width', '3');
 	} else {
 		element.setAttribute('x', '4');
 		element.setAttribute('y', '4');
@@ -72,8 +89,8 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		host.dataset.tag = 'sidebar-mirror-brush-studio';
 
 		const preview = document.createElement('canvas');
-		preview.width = 260;
-		preview.height = 88;
+		preview.width = 520;
+		preview.height = 160;
 		preview.className = 'brush-studio-preview';
 		preview.setAttribute('role', 'img');
 		preview.setAttribute('aria-label', t('ui.brushStrokePreview'));
@@ -109,7 +126,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		tipLegend.textContent = t('ui.brushTipShape');
 		const tipChoices = document.createElement('div');
 		tipChoices.className = 'brush-studio-tip-choices';
-		['round', 'soft', 'square', 'diamond'].forEach((shape) => {
+		['round', 'soft', 'square', 'diamond', 'ellipse', 'line'].forEach((shape) => {
 			const button = document.createElement('button');
 			button.type = 'button';
 			button.className = 'brush-studio-tip';
@@ -133,7 +150,21 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		randomShapeText.dataset.brushI18n = 'ui.brushRandomShape';
 		randomShapeText.textContent = t('ui.brushRandomShape');
 		randomShapeRow.append(randomShapeInput, randomShapeText);
-		host.append(tipSection, randomShapeRow);
+		const randomTipChoices = document.createElement('div');
+		randomTipChoices.className = 'brush-studio-random-tip-choices';
+		randomTipChoices.hidden = true;
+		['round', 'soft', 'square', 'diamond', 'ellipse', 'line'].forEach((shape) => {
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'brush-studio-random-tip';
+			button.dataset.brushRandomTip = shape;
+			button.dataset.tag = `brush-random-tip-${shape}`;
+			button.title = t(`ui.brushTip${shape[0].toUpperCase()}${shape.slice(1)}`);
+			button.setAttribute('aria-label', button.title);
+			button.append(makeBrushIcon(shape));
+			randomTipChoices.append(button);
+		});
+		host.append(tipSection, randomShapeRow, randomTipChoices);
 
 		const dynamics = document.createElement('div');
 		dynamics.className = 'brush-studio-dynamics';
@@ -180,7 +211,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		const examplesHeading = document.createElement('h4');
 		examplesHeading.dataset.brushI18n = 'ui.brushExamples';
 		examplesHeading.textContent = t('ui.brushExamples');
-		examplesSection.append(examplesHeading);
+		examplesHeading.hidden = true;
 		// Rows the Studio already owns as a range slider (RANGE_FIELDS) are
 		// duplicate controls; collapse them under one "Advanced" disclosure so the
 		// blend/colour-mode rows stay visible without scrolling. One source of
@@ -207,6 +238,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		examplesSection.append(advancedToggle, advancedRows);
 		const exampleRows = new Map();
 		BRUSH_EXAMPLE_GRIDS.forEach((grid) => {
+			if (grid.kind === 'color') return;
 			const row = document.createElement('div');
 			row.className = 'brush-studio-example-row';
 			row.dataset.tag = `brush-example-${grid.id}`;
@@ -271,7 +303,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		const renderColorChips = () => {
 			const selected = new Set(brushState.get().colors);
 			colorChips.replaceChildren();
-			(getPalette?.() || []).forEach((hex) => {
+			['#202020', '#808080', '#ffffff'].forEach((hex) => {
 				const button = document.createElement('button');
 				button.type = 'button';
 				button.className = 'brush-color-chip';
@@ -399,7 +431,18 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 				remove.dataset.tag = `brush-preset-delete-${preset.id}`;
 				remove.setAttribute('aria-label', t('common.actions.delete'));
 				remove.title = t('common.actions.delete');
-				remove.textContent = '×';
+				const removeIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+				removeIcon.setAttribute('class', 'icon');
+				removeIcon.setAttribute('viewBox', '0 0 20 20');
+				removeIcon.setAttribute('aria-hidden', 'true');
+				const removePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+				removePath.setAttribute('d', 'M5 5l10 10M15 5L5 15');
+				removePath.setAttribute('fill', 'none');
+				removePath.setAttribute('stroke', 'currentColor');
+				removePath.setAttribute('stroke-width', '1.8');
+				removePath.setAttribute('stroke-linecap', 'round');
+				removeIcon.append(removePath);
+				remove.append(removeIcon);
 				group.append(button, rename, nameInput, remove);
 				customPresets.append(group);
 			});
@@ -448,6 +491,13 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			});
 			host.querySelectorAll('[data-brush-random-shape]').forEach((input) => {
 				input.checked = Boolean(state.randomShape);
+			});
+			randomTipChoices.hidden = !state.randomShape;
+			const randomTips = new Set(state.randomTipShapes || ['round', 'soft', 'square', 'diamond', 'ellipse', 'line']);
+			randomTipChoices.querySelectorAll('[data-brush-random-tip]').forEach((button) => {
+				const selected = randomTips.has(button.dataset.brushRandomTip);
+				button.classList.toggle('active', selected);
+				button.setAttribute('aria-pressed', String(selected));
 			});
 			// Example rows: colour rows reflect the current primary's saturation/
 			// lightness (so the active chip reads as selected), brush rows reflect
@@ -498,11 +548,11 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			const color = getPrimaryColor?.() || '#2563eb';
 			const renderer = createBrushStrokeRenderer(context, {
 				...state,
-				size: Math.min(state.size, Math.floor(preview.height * 0.35)),
-				spacing: Math.max(state.spacing, 0.1),
+				size: state.size,
+				spacing: state.spacing,
 			}, { color, alpha: state.alpha });
-			for (let x = 12; x <= 248; x += 4) {
-				const y = 44 + Math.sin((x - 12) / 236 * Math.PI * 2) * 22;
+			for (let x = 24; x <= 496; x += 8) {
+				const y = 80 + Math.sin((x - 24) / 472 * Math.PI * 2) * 38;
 				renderer.drawTo({ x, y });
 			}
 		};
@@ -523,6 +573,9 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			colorMode: preset.colorMode ?? 'single',
 			colors: Array.isArray(preset.colors) ? preset.colors : [],
 			randomShape: preset.randomShape ?? false,
+			randomTipShapes: Array.isArray(preset.randomTipShapes)
+				? preset.randomTipShapes
+				: ['round', 'soft', 'square', 'diamond', 'ellipse', 'line'],
 		});
 
 		const beginPresetRename = (group) => {
@@ -640,7 +693,14 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 					return;
 				}
 				const raw = button.dataset.brushExampleValue;
-				brushState.set({ [grid.field]: brushExampleInputValue(grid, raw) });
+				if (grid.field === 'colorMode' && (raw === 'random' || raw === 'series')) {
+					brushState.set({
+						colorMode: raw,
+						colors: ['#202020', '#808080', '#ffffff'],
+					});
+				} else {
+					brushState.set({ [grid.field]: brushExampleInputValue(grid, raw) });
+				}
 				return;
 			}
 			const preset = BUILT_IN_BRUSH_PRESETS.find((item) => item.id === button.dataset.brushPreset);
@@ -650,6 +710,15 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			}
 			if (button.dataset.brushTip) {
 				brushState.set({ tipShape: button.dataset.brushTip });
+				return;
+			}
+			if (button.dataset.brushRandomTip) {
+				const shape = button.dataset.brushRandomTip;
+				const current = new Set(brushState.get().randomTipShapes || []);
+				if (current.has(shape) && current.size === 1) return;
+				if (current.has(shape)) current.delete(shape);
+				else current.add(shape);
+				brushState.set({ randomTipShapes: [...current] });
 				return;
 			}
 			if (button.classList.contains('brush-studio-save-preset')) {

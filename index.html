@@ -1282,7 +1282,12 @@
 									     single, unambiguous affordance. -->
 							<div class="selection-overlay-actions">
 								<button class="selection-rotate" id="selection-rotate" aria-label="Rotate selection 90 degrees"
-									title="Rotate selection" hidden>↻</button>
+									title="Rotate selection" hidden>
+									<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+										<path d="M15 6a6 6 0 1 0 1 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+										<path d="M15 3v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+									</svg>
+								</button>
 							</div>
 							<div class="resize-ghost" id="resize-ghost" data-tag="resize-ghost"></div>
 						</div><!-- /canvas-scale -->
@@ -1294,7 +1299,10 @@
 					<div class="sidebar-resizer" id="sidebar-resizer"></div>
 					<div class="sidebar-header">
 						<h3 id="sidebar-title">Sidebar</h3>
-						<button class="sidebar-close" id="sidebar-close" data-tag="sidebar-close" title="Close">×</button>
+						<button class="sidebar-close" id="sidebar-close" data-tag="sidebar-close" title="Close"
+							aria-label="Close" data-i18n-attr="aria-label:common.actions.close,title:common.actions.close">
+							<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+						</button>
 					</div>
 					<div class="sidebar-content" id="sidebar-history-content" style="display: none;">
 						<div class="history-controls">
@@ -1522,7 +1530,7 @@
 				</label>
 				<button type="button" class="settings-close" id="settings-close"
 					data-i18n-attr="aria-label:common.actions.close,title:common.actions.close" aria-label="Close"
-					title="Close">×</button>
+					title="Close"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
 			</header>
 			<nav class="settings-tabs" data-tag="settings-tabs" aria-label="Settings sections">
 				<button type="button" class="settings-tab active" data-settings-tab="general">GENERAL</button>
@@ -1569,6 +1577,24 @@
 						<option value="auto" data-i18n="ui.directionAuto">Automatic</option>
 						<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
 						<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>
+					</select>
+				</div>
+				<div class="settings-field choice-field inline-choice-field">
+					<label for="setting-interface-density" data-i18n="ui.interfaceDensity">Interface density</label>
+					<select id="setting-interface-density">
+						<option value="compact" data-i18n="ui.interfaceDensityCompact">Compact</option>
+						<option value="regular" data-i18n="ui.interfaceDensityRegular">Regular</option>
+						<option value="wide" data-i18n="ui.interfaceDensityWide">Wide</option>
+					</select>
+				</div>
+				<div class="settings-field choice-field inline-choice-field">
+					<label for="setting-interface-spacing-scale" data-i18n="ui.interfaceSpacingScale">Spacing scale</label>
+					<select id="setting-interface-spacing-scale">
+						<option value="0.25" data-i18n="ui.interfaceSpacingQuarter">25%</option>
+						<option value="0.5" data-i18n="ui.interfaceSpacingHalf">50%</option>
+						<option value="1" data-i18n="ui.interfaceSpacingNormal">100%</option>
+						<option value="1.5" data-i18n="ui.interfaceSpacingWide">150%</option>
+						<option value="2" data-i18n="ui.interfaceSpacingDouble">200%</option>
 					</select>
 				</div>
 				<div class="settings-field choice-field inline-choice-field">
@@ -1769,6 +1795,48 @@
 						<option value="20">20</option>
 					</select>
 				</div>
+				<h4 data-i18n="history.session">Session</h4>
+				<div class="checkbox-row history-checkbox-row" data-tag="setting-session-auto-save-row">
+					<input type="checkbox" id="setting-session-auto-save" data-tag="setting-session-auto-save" checked />
+					<label for="setting-session-auto-save" data-i18n="ui.autoSaveSession">Auto-save session steps</label>
+				</div>
+				<div class="settings-field choice-field"><span data-i18n="ui.sessionAutoSaveWhen">Auto-save session when</span>
+					<select id="setting-session-auto-save-mode">
+						<option value="lifecycle" data-i18n="ui.sessionAutoSaveLifecycle">Exit/refresh</option>
+						<option value="all" data-i18n="ui.sessionAutoSaveAll">Every snapshot</option>
+						<option value="interval" data-i18n="ui.sessionAutoSaveInterval">At a timed interval</option>
+						<option value="actions10" data-i18n="ui.sessionAutoSaveActions10">Every 10 actions</option>
+					</select>
+					<div class="choice-summary" id="setting-session-auto-save-mode-choice"
+						data-select-id="setting-session-auto-save-mode">
+						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+								data-selected-label></strong></span>
+					</div>
+				</div>
+				<div class="settings-field choice-field inline-choice-field">
+					<label for="setting-session-auto-save-interval" data-i18n="ui.sessionAutoSaveIntervalLength">Interval</label>
+					<select id="setting-session-auto-save-interval">
+						<option value="10" data-i18n="ui.sessionInterval10Seconds">10 seconds</option>
+						<option value="30" data-i18n="ui.sessionInterval30Seconds">30 seconds</option>
+						<option value="60" data-i18n="ui.sessionInterval1Minute">1 minute</option>
+						<option value="300" data-i18n="ui.sessionInterval5Minutes">5 minutes</option>
+					</select>
+					<div class="choice-summary" id="setting-session-auto-save-interval-choice"
+						data-select-id="setting-session-auto-save-interval">
+						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+								data-selected-label></strong></span>
+					</div>
+				</div>
+				<div class="settings-field choice-field inline-choice-field">
+					<label for="setting-session-save-limit" data-i18n="ui.sessionSaveLimit">Session save limit</label>
+					<select id="setting-session-save-limit">
+						<option value="0" data-i18n="ui.off">Off</option>
+						<option value="10">10 steps</option>
+						<option value="20">20 steps</option>
+						<option value="50">50 steps</option>
+						<option value="100">100 steps</option>
+					</select>
+				</div>
 				<div class="dialog-actions">
 					<button type="button" id="settings-history-export-all" data-tag="settings-history-export-all"
 						class="dialog-button-secondary" data-i18n="ui.exportAllHistory">Export All History</button>
@@ -1792,9 +1860,14 @@
 				<div class="settings-field choice-field inline-choice-field" id="ribbon-drag-handle-icon-row">
 					<label for="setting-ribbon-drag-handle-icon" data-i18n="ui.ribbonDragHandleIcon">Drag handle icon</label>
 					<select id="setting-ribbon-drag-handle-icon">
-						<option value="hand" data-i18n="ui.ribbonDragHandleHand">Open hand</option>
+						<option value="hand" data-i18n="ui.ribbonDragHandleHand">Hand</option>
 						<option value="grip" data-i18n="ui.ribbonDragHandleGrip">Grip</option>
 					</select>
+					<div class="choice-summary" id="setting-ribbon-drag-handle-icon-choice"
+						data-select-id="setting-ribbon-drag-handle-icon">
+						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+								data-selected-label></strong></span>
+					</div>
 				</div>
 				<div class="settings-field ribbon-position-row">
 					<span id="ribbon-position-label" data-i18n="ui.position">Position</span>
@@ -2230,12 +2303,110 @@
 	</dialog>
 
 	<script type="module" src="js/app.js"></script>
+	<dialog class="feature-guide-dialog" id="feature-guide-dialog" aria-labelledby="feature-guide-title">
+		<form method="dialog" id="feature-guide-form">
+			<header class="feature-guide-header">
+				<h2 id="feature-guide-title" data-i18n="ui.firstUseHelpTitle">Welcome to Paint</h2>
+			</header>
+			<p data-i18n="ui.featureBrushBody">Draw, choose a tip, adjust spacing and save presets.</p>
+			<p data-i18n="ui.featureHistoryBody">Undo, redo and restore saved work locally.</p>
+			<p data-i18n="ui.featureTextBody">Write in LTR or RTL and place emojis on the canvas.</p>
+			<div class="dialog-actions">
+				<button type="button" id="feature-guide-settings" class="dialog-button-secondary" data-i18n="ui.featureGuideSettings">Open settings</button>
+				<button type="submit" id="feature-guide-open" class="dialog-button-primary" data-i18n="common.actions.close">Start painting</button>
+			</div>
+		</form>
+	</dialog>
+
 	<!-- Canvas context menu: right-click on the paint area. The split gesture
 	     (clean right click opens the menu, right drag stays a tool stroke) is
 	     decided in js/app/canvasContextMenu.js with the shared drag threshold. -->
 	<div class="action-menu canvas-context-menu" id="canvas-context-menu" hidden>
 		<div class="action-menu-items canvas-context-menu-items" role="menu"
 			data-i18n-attr="aria-label:ui.canvasContextMenu" aria-label="Canvas actions">
+			<div class="action-menu action-submenu" data-context-tool="brush">
+				<button class="action-menu-trigger action-submenu-trigger" type="button" role="menuitem"
+					aria-haspopup="menu" aria-expanded="false" data-i18n="ui.brushOptions">
+					<span class="submenu-label">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+							<path d="M3 14.5c4.5-1 5.5-5.2 7-7.5l2.5-2.5 3 3L13 10c-2.3 1.5-6.5 2.5-7.5 7H3v-2.5Z"
+								fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>
+						</svg>
+						<span data-i18n="ui.brushOptions">Brush options</span>
+					</span>
+					<span class="submenu-arrow" aria-hidden="true">›</span>
+				</button>
+				<div class="action-menu-items action-submenu-items" role="menu" data-i18n-attr="aria-label:ui.brushOptions" aria-label="Brush options">
+					<button type="button" role="menuitem" data-canvas-action="brushOptions">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 14.5c4.5-1 5.5-5.2 7-7.5l2.5-2.5 3 3L13 10c-2.3 1.5-6.5 2.5-7.5 7H3v-2.5Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<span data-i18n="ui.brushStudio">Brush</span>
+					</button>
+					<button type="button" role="menuitem" data-canvas-action="brushAdvanced">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-3v2m0 9v2m6.5-6.5h-2m-9 0h-2" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+						<span data-i18n="ui.mirrorAdvanced">Advanced</span>
+					</button>
+				</div>
+			</div>
+			<div class="action-menu action-submenu" data-context-tool="select">
+				<button class="action-menu-trigger action-submenu-trigger" type="button" role="menuitem"
+					aria-haspopup="menu" aria-expanded="false" data-i18n="ui.selectionMenu">
+					<span class="submenu-label">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" fill="none" stroke="currentColor" stroke-dasharray="2 2"/></svg>
+						<span data-i18n="ui.selectionMenu">Selection</span>
+					</span>
+					<span class="submenu-arrow" aria-hidden="true">›</span>
+				</button>
+				<div class="action-menu-items action-submenu-items" role="menu" data-i18n-attr="aria-label:ui.selectionMenu" aria-label="Selection">
+					<button type="button" role="menuitem" data-canvas-action="selectionOptions">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-3v2m0 9v2m6.5-6.5h-2m-9 0h-2" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+						<span data-i18n="ui.selectionOptions">Selection options</span>
+					</button>
+					<button type="button" role="menuitem" data-canvas-action="selectionRectangle">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="5" width="12" height="10" fill="none" stroke="currentColor"/></svg>
+						<span data-i18n="ui.selectionRectangle">Rectangle</span>
+					</button>
+					<button type="button" role="menuitem" data-canvas-action="selectionLasso">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 12c0-4 3-7 7-7 3 0 5 2 5 5 0 4-4 6-8 5-3-.7-4-2-4-3Z" fill="none" stroke="currentColor"/></svg>
+						<span data-i18n="ui.selectionFree">Free</span>
+					</button>
+				</div>
+			</div>
+			<div class="action-menu action-submenu" data-context-tool="shape">
+				<button class="action-menu-trigger action-submenu-trigger" type="button" role="menuitem"
+					aria-haspopup="menu" aria-expanded="false" data-i18n="ui.shapeOptions">
+					<span class="submenu-label">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 17 10 10 17 3 10Z" fill="none" stroke="currentColor"/></svg>
+						<span data-i18n="ui.shapeOptions">Shape options</span>
+					</span>
+					<span class="submenu-arrow" aria-hidden="true">›</span>
+				</button>
+				<div class="action-menu-items action-submenu-items" role="menu" data-i18n-attr="aria-label:ui.shapeOptions" aria-label="Shape options">
+					<button type="button" role="menuitem" data-canvas-action="shapeOptions">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-3v2m0 9v2m6.5-6.5h-2m-9 0h-2" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+						<span data-i18n="ui.shapeOptions">Shape options</span>
+					</button>
+					<button type="button" role="menuitem" data-canvas-action="toggleShapeSelectAfterDraw">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<span data-i18n="ui.selectAfterDraw">Select after draw</span>
+					</button>
+				</div>
+			</div>
+			<div class="action-menu action-submenu" data-context-tool="text">
+				<button class="action-menu-trigger action-submenu-trigger" type="button" role="menuitem"
+					aria-haspopup="menu" aria-expanded="false" data-i18n="ui.textOptions">
+					<span class="submenu-label">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M10 5v10M7 15h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+						<span data-i18n="ui.textOptions">Text options</span>
+					</span>
+					<span class="submenu-arrow" aria-hidden="true">›</span>
+				</button>
+				<div class="action-menu-items action-submenu-items" role="menu" data-i18n-attr="aria-label:ui.textOptions" aria-label="Text options">
+					<button type="button" role="menuitem" data-canvas-action="textOptions">
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-3v2m0 9v2m6.5-6.5h-2m-9 0h-2" fill="none" stroke="currentColor" stroke-linecap="round"/></svg>
+						<span data-i18n="ui.textOptions">Text options</span>
+					</button>
+				</div>
+			</div>
 			<button type="button" role="menuitem" data-canvas-action="cut" data-requires-selection disabled
 				aria-disabled="true" title="Cut (Ctrl+X)">
 				<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">

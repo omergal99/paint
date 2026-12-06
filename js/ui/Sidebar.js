@@ -16,6 +16,7 @@ import { historyMirrorDescriptor } from './mirrors/historyMirror.js';
 import { appendDialogIndicator, DIALOG_INDICATOR_VARIANTS } from './DialogIndicator.js';
 import { t } from '../i18n/messages.js';
 import { formatUnambiguousDate, formatUnambiguousTime } from '../utils/datetime.js';
+import { appendCloseIcon } from './DialogFrame.js';
 
 const getHistoryPreviewEntry = (entry) => entry?._sourceEntry || entry;
 const getHistoryPreviewSource = (entry) => {
@@ -81,6 +82,7 @@ export class Sidebar {
 		this.sidebar = document.getElementById('right-sidebar');
 		this.title = document.getElementById('sidebar-title');
 		this.closeBtn = document.getElementById('sidebar-close');
+		appendCloseIcon({ button: this.closeBtn });
 
 		this.historyContent = document.getElementById('sidebar-history-content');
 		this.historyGrid = document.getElementById('history-grid');

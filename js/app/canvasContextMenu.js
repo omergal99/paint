@@ -11,7 +11,7 @@
 // The menu is a thin view: Cut/Copy/Paste/Select All run through the same
 // commandRegistry actions as the ribbon and the keyboard, and the Save-as
 // entries call the same saveImageAs flow (optionally scoped to the selection).
-import { RIGHT_DRAG_THRESHOLD_PX, SHORTCUT_ACTIONS } from '../core/constants.js';
+import { CUSTOM_ACTION_COMMANDS, RIGHT_DRAG_THRESHOLD_PX, SHORTCUT_ACTIONS } from '../core/constants.js';
 
 const COMMAND_BY_ACTION = Object.freeze({
   cut: SHORTCUT_ACTIONS.cut,
@@ -19,6 +19,8 @@ const COMMAND_BY_ACTION = Object.freeze({
   paste: SHORTCUT_ACTIONS.paste,
   selectAll: SHORTCUT_ACTIONS.selectAll,
   deselect: SHORTCUT_ACTIONS.deselect,
+  selectionRectangle: CUSTOM_ACTION_COMMANDS.selectRectangle,
+  selectionLasso: CUSTOM_ACTION_COMMANDS.selectLasso,
 });
 
 /** @param {object} deps collaborators owned by main.js */
@@ -27,6 +29,13 @@ export const initCanvasContextMenu = ({
   menu = null,
   execute = null,
   saveAs = null,
+  openBrushOptions = null,
+  openBrushAdvanced = null,
+  openSelectionOptions = null,
+  openShapeOptions = null,
+  openTextOptions = null,
+  toggleShapeSelectAfterDraw = null,
+  getActiveToolName = () => 'select',
   getSelection = null,
   documentRef = globalThis.document,
 } = {}) => {
@@ -43,6 +52,10 @@ export const initCanvasContextMenu = ({
   };
 
   const openMenuAt = (x, y) => {
+    const activeTool = getActiveToolName();
+    menu.querySelectorAll('[data-context-tool]').forEach((button) => {
+      button.hidden = button.dataset.contextTool !== activeTool;
+    });
     documentRef.dispatchEvent(new CustomEvent('paint:action-menu-open-at', {
       detail: { menu, x, y },
     }));
@@ -84,6 +97,36 @@ export const initCanvasContextMenu = ({
     }
     const actionButton = target.closest('[data-canvas-action]');
     if (!actionButton || actionButton.disabled) return;
+    if (actionButton.dataset.canvasAction === 'brushOptions') {
+      openBrushOptions?.();
+      documentRef.dispatchEvent(new CustomEvent('paint:action-menu-close', { detail: { menu } }));
+      return;
+    }
+    if (actionButton.dataset.canvasAction === 'brushAdvanced') {
+      openBrushAdvanced?.();
+      documentRef.dispatchEvent(new CustomEvent('paint:action-menu-close', { detail: { menu } }));
+      return;
+    }
+    if (actionButton.dataset.canvasAction === 'selectionOptions') {
+      openSelectionOptions?.();
+      documentRef.dispatchEvent(new CustomEvent('paint:action-menu-close', { detail: { menu } }));
+      return;
+    }
+    if (actionButton.dataset.canvasAction === 'shapeOptions') {
+      openShapeOptions?.();
+      documentRef.dispatchEvent(new CustomEvent('paint:action-menu-close', { detail: { menu } }));
+      return;
+    }
+    if (actionButton.dataset.canvasAction === 'textOptions') {
+      openTextOptions?.();
+      documentRef.dispatchEvent(new CustomEvent('paint:action-menu-close', { detail: { menu } }));
+      return;
+    }
+    if (actionButton.dataset.canvasAction === 'toggleShapeSelectAfterDraw') {
+      toggleShapeSelectAfterDraw?.();
+      documentRef.dispatchEvent(new CustomEvent('paint:action-menu-close', { detail: { menu } }));
+      return;
+    }
     const command = COMMAND_BY_ACTION[actionButton.dataset.canvasAction];
     if (command) execute?.(command);
   };

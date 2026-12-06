@@ -9,7 +9,7 @@ import { createActionTransferController } from './ActionTransferController.js';
 
 const TRANSFER_TYPE = 'application/x-paint-ribbon-group';
 
-const createGripIcon = (documentRef, iconKind = RIBBON_DRAG_HANDLE_ICONS.hand) => {
+const createGripIcon = (documentRef, iconKind = RIBBON_DRAG_HANDLE_ICONS.grip) => {
 	const icon = documentRef.createElementNS('http://www.w3.org/2000/svg', 'svg');
 	icon.setAttribute('class', 'icon');
 	icon.setAttribute('viewBox', '0 0 20 20');
@@ -106,7 +106,7 @@ export const createRibbonGroupDragController = ({
 		}
 		const iconKind = Object.values(RIBBON_DRAG_HANDLE_ICONS).includes(settings.ribbonGroupDragHandleIcon)
 			? settings.ribbonGroupDragHandleIcon
-			: RIBBON_DRAG_HANDLE_ICONS.hand;
+			: RIBBON_DRAG_HANDLE_ICONS.grip;
 		ribbon.querySelectorAll('.ribbon-group[data-ribbon-key]').forEach(createHandle);
 		ribbon.querySelectorAll('[data-ribbon-drag-handle]').forEach((handle) => {
 			if (handle.dataset.ribbonDragHandleIcon === iconKind) return;

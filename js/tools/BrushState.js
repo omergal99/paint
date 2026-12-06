@@ -2,7 +2,7 @@ import { STORAGE_KEYS } from '../core/constants.js';
 
 export const BRUSH_STATE_SCHEMA_VERSION = 1;
 export const BRUSH_STYLE_OPTIONS = Object.freeze(['round', 'calligraphic']);
-export const BRUSH_TIP_OPTIONS = Object.freeze(['round', 'square', 'diamond', 'soft']);
+export const BRUSH_TIP_OPTIONS = Object.freeze(['round', 'soft', 'square', 'diamond', 'ellipse', 'line']);
 
 // SSOT for stamp blending: the panel select, the renderer, and tests all read
 // this one table. `composite` is the canvas `globalCompositeOperation` value.
@@ -62,6 +62,7 @@ const DEFAULT_BRUSH_STATE = Object.freeze({
 	colorMode: 'single',
 	colors: Object.freeze([]),
 	randomShape: false,
+	randomTipShapes: Object.freeze(['round', 'soft', 'square', 'diamond', 'ellipse', 'line']),
 	presets: Object.freeze([]),
 	history: Object.freeze([]),
 	dynamics: Object.freeze({
@@ -108,6 +109,11 @@ const normalizeValue = (key, value) => {
 	if (key === 'blendMode') return BRUSH_BLEND_MODE_IDS.includes(value) ? value : null;
 	if (key === 'colorMode') return BRUSH_COLOR_MODE_IDS.includes(value) ? value : null;
 	if (key === 'randomShape') return typeof value === 'boolean' ? value : null;
+	if (key === 'randomTipShapes') {
+		if (!Array.isArray(value)) return null;
+		const valid = value.filter((shape) => BRUSH_TIP_OPTIONS.includes(shape));
+		return clone(valid.length ? valid : ['round', 'soft', 'square', 'diamond', 'ellipse', 'line']).slice(0, BRUSH_TIP_OPTIONS.length);
+	}
 	if (key === 'colors') {
 		if (!Array.isArray(value)) return null;
 		const valid = value

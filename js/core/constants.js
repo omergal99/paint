@@ -167,6 +167,11 @@ export const TEXT_FONT_FAMILIES = Object.freeze([
 // validator, the two selects, and the migration check share one list.
 export const HISTORY_LIMIT_OPTIONS = Object.freeze([0, 10, 20, 50, 100]);
 export const TEXT_HISTORY_LIMIT_OPTIONS = Object.freeze([5, 10, 20]);
+export const SESSION_AUTOSAVE_MODES = Object.freeze(['lifecycle', 'all', 'interval', 'actions10']);
+export const SESSION_SAVE_LIMIT_OPTIONS = Object.freeze([0, 10, 20, 50, 100]);
+export const SESSION_AUTOSAVE_INTERVAL_OPTIONS = Object.freeze([10, 30, 60, 300]);
+export const INTERFACE_DENSITIES = Object.freeze(['compact', 'regular', 'wide']);
+export const INTERFACE_SPACING_SCALES = Object.freeze([0.25, 0.5, 1, 1.5, 2]);
 
 export const RIBBON_POSITIONS = Object.freeze({
 	top: 'top',
@@ -279,6 +284,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	showColorInspector: true,
 	showAiChat: false,
 	interfaceDirection: 'auto',
+	interfaceDensity: 'regular',
+	interfaceSpacingScale: 1,
 	textDirectionMode: 'auto',
 	canvasBackground: 'none',
 	solidBackgroundColor: '#ffffff',
@@ -293,6 +300,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	historyAutoSave: true,
 	historyAutoSaveMode: 'lifecycle',
 	historyLimit: 50,
+	sessionAutoSave: true,
+	sessionAutoSaveMode: 'lifecycle',
+	sessionSaveLimit: 20,
+	sessionAutoSaveIntervalSeconds: 60,
 	textHistoryLimit: 20,
 	statusFlashDuration: STATUS_FLASH_DURATION.defaultMs,
 	showStatusPointer: true,
@@ -312,7 +323,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	customActionsDisplay: CUSTOM_ACTION_DISPLAY_MODES.labels,
 	ribbonGroupOrder: DEFAULT_RIBBON_GROUP_ORDER,
 	showRibbonGroupDragHandle: true,
-	ribbonGroupDragHandleIcon: RIBBON_DRAG_HANDLE_ICONS.hand,
+	ribbonGroupDragHandleIcon: RIBBON_DRAG_HANDLE_ICONS.grip,
 	showRotateInSelection: true,
 	keepSelectionFrameFixed: false,
 	shortcuts: DEFAULT_SHORTCUT_BINDINGS,

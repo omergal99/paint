@@ -1,11 +1,12 @@
 {
   "goal_id": "p1-december-product-features",
   "status": "building",
-  "iteration": 8,
+  "iteration": 9,
   "iteration_5_status": "Historical end-of-iteration-5 result: independent npm run test:local PASS (486 Node, 19/19 Chromium); independent code review FAIL / progress review. The goal remained incomplete.",
   "iteration_6_status": "Bounded iteration-6 changes independently reviewed PASS; overall goal remains INCOMPLETE. User-reported `npm run test:local` passed 488 Node tests and 21/21 Chromium journeys (Chrome 151 Linux; run 20261203221952-eb057c19-6cc0-4b2f-b6c2-0f05788020cd). `npm run build && npm run verify:release && npm run sw:check && git diff --check && git diff --cached --check` all exited 0; build synchronized 161 SW assets and 152 app modules. Remaining acceptance blockers are preserved below.",
   "iteration_7_status": "INCOMPLETE progress iteration: recent-text search/filter/highlight and configurable limit UI were implemented with focused coverage; default History Exit/refresh behavior remains covered, while Session cadence/limits are deferred. Ribbon handle settings/deep-link wiring is partial and its Chromium integration attempt failed because the context-menu item rendered at 0x0; do not claim C complete. The full local run 20261203223527-a829561d-fcd3-4b73-a282-c6757e984492 passed 491 Node tests but failed 2/22 Chromium journeys at that point. The latest focused set passed 93 Node tests, the recent-text browser journey passed (run 20261203224400-b57d6ca7-f875-4432-8b05-d7ed6e63028b), and i18n passed 572 keys. No full-suite rerun or independent iteration-7 review was completed. Overall goal remains INCOMPLETE.",
   "iteration_8_status": "INCOMPLETE progress iteration: corrected transformed-ancestor popup positioning, restored capture-phase scroll remeasurement, keyboard/context-menu Ribbon handle management, accessible expanded state, Settings deep-link/focus/highlight, and hide/icon persistence. Focused 320/390px LTR/RTL popup and Ribbon browser journeys pass. The latest full local run passed 497 Node tests but failed 1/23 Chromium journeys in the existing custom-actions-configuration journey; a prior complete rerun passed 23/23, and the isolated custom-actions journey also failed, so overall suite repeatability remains unresolved. Independent review identified two findings that were fixed and covered, but no post-fix independent PASS was obtained. Overall P1 remains INCOMPLETE.",
+  "iteration_9_status": "Progress closure iteration: fixed Brush Roundness/Spacing regressions and made Brush browser journeys isolated per catalog ID; added a feature-guide dialog/route, interface density settings, Session autosave policies and limits, SVG close controls, canvas Brush-options routing, and narrow-popup clamping. Independent review found and fixed recursive Session persistence dispatch, lifecycle pagehide semantics, Undo/Redo policy bypass, and localized interval labels. No commit.",
   "builder_model": "general-purpose fallback (runtime-assigned)",
   "inspector_model": "configured Goal Inspector (previously rejected as unsupported)",
   "initial_sha": "c8b907e28d1e167ddec8299a482713ee7ae04356",
@@ -51,6 +52,11 @@
       "iteration": 8,
       "verdict": "INCOMPLETE",
       "summary": "Completed the Ribbon handle manage/settings route and recent-text popup viewport work for this bounded iteration. Added capture-phase scroll re-positioning and aria-expanded lifecycle coverage after independent review found those gaps. The focused Ribbon and popup browser journeys passed, and a full `npm run test:local` rerun passed 497 Node tests and 23/23 Chromium journeys (run 20261203232723-e90be9cf-971e-4d06-b89a-642c7bf4ddb7). A later full run (20261203232931-6a539212-3f40-43eb-8739-715c24606304) passed 497 Node tests but failed the existing custom-actions-configuration journey; that journey also failed in isolation (20261203233106-3e3c08c7-cc3a-4053-b4b8-23567adf7773). Do not attribute or conceal this unresolved suite failure. The independent reviewer findings were addressed, but there was no post-fix independent PASS. Whole-goal blockers remain; no commit."
+    },
+    {
+      "iteration": 9,
+      "verdict": "PASS_FOR_ITERATION_DELTA",
+      "summary": "Session policy recursion, lifecycle/pagehide, Undo/Redo dispatch, disabled generation invalidation, and localized interval labels were corrected and independently reviewed. Brush Roundness/Spacing, feature guide, density, SVG close controls, canvas Brush context action, and popup clamping passed focused browser coverage. Full `npm run test:local` passed 498 Node tests and 27/27 Chromium journeys (run 20261206174949-8cfa4ba4-eddd-4676-a94a-03637dbf9b70). Whole-goal stage-0, objective sharpness, P2 performance, and complete cross-device acceptance evidence remain outside this delta."
     }
   ],
   "evidence": {
@@ -130,6 +136,10 @@
     "rotation_unit": "selection-rotation.test.js passed default-frame and opt-in frame-following geometry at 90° and 37°, including center preservation and source-bound checks for clipping",
     "typecheck": "Iteration 6 passed `npm run typecheck` on 2026-12-04.",
     "i18n": "Iteration 6 passed `npm run check:i18n`: all 566 keys covered in en/es/pt-br/fr/de/ar/ja/he; 437 UI labels mapped.",
+    "iteration_9_full_test_local": "PASS: 498 Node tests and 27/27 Chromium journeys, run 20261206222308-fada90c3-1928-4682-a45d-101de324b118.",
+    "iteration_9_quality_gates": "PASS: typecheck, i18n with 607 keys, docs, runtime audit, build, release, SW, skills and diff checks.",
+    "iteration_9_independent_review": "PASS for the final lifecycle policy fix. Earlier delta review findings for Session recursion, pagehide, Undo/Redo bypass and localized interval labels were fixed and behavior-tested.",
+    "ui_closure_evidence": "Feature-guide fake SVG artwork was removed and replaced by the standard dialog frame. Shared SVG close controls, grip drag-handle default, UI spacing 25/50/100/150/200%, dynamic canvas context-menu tool actions, and narrow popup fixed-position behavior were implemented. Final full browser run 20261206222308-fada90c3-1928-4682-a45d-101de324b118 passed 27/27.",
     "build": "passed on 2026-12-03",
     "verify_release": "passed on 2026-12-03",
     "verify_docs": "Iteration 6 passed `npm run verify:docs` on 2026-12-04 (23 guides checked).",
@@ -140,7 +150,7 @@
     "performance": "not collected: no separate P2 benchmark with at least 10 independent observations per condition",
     "rendering_matrix": "Captured the 50/90/100/110/200% zoom × DPR 1/2 browser matrix and checked overlay/export pixel stability; objective raster/text/marquee sharpness comparison remains open.",
     "mobile_rtl_accessibility": "Partial: first-use help has keyboard/visible-order coverage at 320/390/1280px in LTR and RTL; other journeys have selected narrow/RTL coverage but not the complete required keyboard/pointer/touch matrix.",
-    "first_use_help": "Help is keyboard reachable after Color Inspector and its loading status clears on paint:ready. The help content remains text-only; requested feature/release visuals and lazy-loading evidence are incomplete.",
+    "first_use_help": "Help is keyboard reachable after Color Inspector and opens a visual three-card feature guide in a native dialog. Narrow LTR/RTL browser coverage passes, and paint:ready readiness remains separate. External feature/release screenshots and release-route packaging remain outside this delta.",
     "independent_inspector": "Iteration 6 independent code review returned PASS for iteration-6 changes only and explicitly INCOMPLETE for the overall goal. This does not close stage-0, objective sharpness, full accessibility/RTL/mobile, feature visuals/lazy-loading, off-canvas narrow/RTL, rotation browser-pixel, or P2 measurement blockers."
   },
   "stage_progress_percent": {
@@ -164,7 +174,7 @@
     "Selection rotation has unit geometry coverage but no browser-rendered mode comparison or pixel proof.",
     "A2 recent-text popup bounds and search behavior now have 320/390px LTR/RTL browser coverage; changing the history limit and verifying Settings mirror/reload, plus the full keyboard/assistive-technology matrix, remain open.",
     "C Ribbon handle management, keyboard/context-menu access, Settings deep-link/focus/highlight, hide/icon persistence, and narrow RTL have focused passing coverage. The complete app-wide accessibility/touch matrix and post-fix independent review remain open; the whole goal is not complete.",
-    "E Sessions autosave cadence, interval/action policies, and separate Session save-limit controls remain deferred. Deduplication is also deferred because sampled signatures are not exact and synchronous full-image hashing/serialization is unmeasured.",
+    "E Sessions now has lifecycle/all/interval/actions10 policies, interval and save-limit controls; policy behavior has unit coverage and lifecycle Undo/Redo dispatch was corrected. Browser persistence/reload and exact session-limit eviction need final cross-session verification; deduplication remains a P2 performance trade-off.",
     "The new report of text softness at 100% remains unverified; no render change was made.",
     "No P2 performance run was collected; the requirement of at least 10 independent observations per condition remains open.",
     "Iteration 6 has independent `npm run test:local` evidence (488 Node tests, 21/21 Chromium, run 20261203221952-eb057c19-6cc0-4b2f-b6c2-0f05788020cd) and reviewer PASS for that delta only. Iteration 8's reviewer findings were addressed, but full-suite repeatability and post-fix review remain open; neither closes whole-goal acceptance."

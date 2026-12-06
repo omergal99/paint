@@ -75,9 +75,13 @@ browserTest({
     }
 
     await clickVisible('#first-use-help-button');
-    await session.waitForFunction('document.querySelector("#app-dialog")?.open === true');
-    assert.ok(await session.evaluate('document.querySelector("#app-dialog-title")?.textContent.trim()'));
-    await clickVisible('#app-dialog-cancel');
-    await session.waitForFunction('document.querySelector("#app-dialog")?.open === false');
+    await session.waitForFunction('document.querySelector("#feature-guide-dialog")?.open === true');
+    assert.equal(
+      await session.evaluate('document.querySelectorAll("#feature-guide-dialog .feature-guide-card").length'),
+      3,
+    );
+    assert.ok(await session.evaluate('document.querySelector("#feature-guide-title")?.textContent.trim()'));
+    await clickVisible('#feature-guide-dialog .settings-close');
+    await session.waitForFunction('document.querySelector("#feature-guide-dialog")?.open === false');
   });
 });

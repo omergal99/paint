@@ -19,8 +19,30 @@ export const createSegmentedChoice = ({ root, select, selectedLabel } = {}) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.choice = option.value;
-      button.textContent = option.textContent;
       button.className = 'segmented-choice-option';
+      button.textContent = '';
+      if (select.id === 'setting-ribbon-drag-handle-icon') {
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('class', 'icon');
+        icon.setAttribute('viewBox', '0 0 20 20');
+        icon.setAttribute('aria-hidden', 'true');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        if (option.value === 'grip') {
+          path.setAttribute('d', 'M5 5h.1M10 5h.1M15 5h.1M5 10h.1M10 10h.1M15 10h.1M5 15h.1M10 15h.1M15 15h.1');
+          path.setAttribute('stroke-width', '2');
+        } else {
+          path.setAttribute('d', 'M6.5 9V4.5a1 1 0 0 1 2 0V9V3.5a1 1 0 0 1 2 0V9V4.5a1 1 0 0 1 2 0V9V6a1 1 0 0 1 2 0v5.2c0 3.2-2.1 5.3-5.1 5.3H8.6c-1.6 0-2.8-.8-3.6-2.1L3.6 12a1.2 1.2 0 0 1 2.1-1.1L6.5 12V9Z');
+          path.setAttribute('stroke-width', '1');
+        }
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', 'currentColor');
+        path.setAttribute('stroke-linecap', 'round');
+        icon.append(path);
+        button.append(icon);
+      }
+      const text = document.createElement('span');
+      text.textContent = option.textContent;
+      if (typeof button.append === 'function') button.append(text);
       if (option.dataset?.choicePreview) button.dataset.choicePreview = option.dataset.choicePreview;
       button.classList.toggle('selected', option.value === select.value);
       button.setAttribute('aria-pressed', String(option.value === select.value));
@@ -33,6 +55,7 @@ export const createSegmentedChoice = ({ root, select, selectedLabel } = {}) => {
     if (label) {
       const option = select.options[select.selectedIndex];
       label.textContent = option ? option.textContent : '';
+      label.hidden = true;
     }
     const hasCustomChoice = root.dataset.customValue !== undefined;
     const customSelected = hasCustomChoice && select.value === root.dataset.customValue;

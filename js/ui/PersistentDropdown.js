@@ -85,7 +85,15 @@ export const createPersistentDropdown = ({
 			|| typeof listbox.getBoundingClientRect !== 'function') return;
 		const previousVisibility = listbox.style.visibility;
 		listbox.style.visibility = 'hidden';
-		const { width, height } = listbox.getBoundingClientRect();
+		let { width, height } = listbox.getBoundingClientRect();
+		const maxWidth = Math.max(120, view.innerWidth - 16);
+		if (width > maxWidth) {
+			listbox.style.width = `${maxWidth}px`;
+			void listbox.offsetWidth;
+			const measured = listbox.getBoundingClientRect();
+			width = measured.width;
+			height = measured.height;
+		}
 		positionPopup({
 			popup: listbox,
 			width,
@@ -102,6 +110,8 @@ export const createPersistentDropdown = ({
 	const restoreListbox = () => {
 		if (listbox.parentNode !== wrapper) wrapper.append(listbox);
 		if (listbox.style) {
+			listbox.style.position = '';
+			listbox.style.width = '';
 			listbox.style.left = '';
 			listbox.style.right = '';
 			listbox.style.top = '';
@@ -147,6 +157,7 @@ export const createPersistentDropdown = ({
 		closePersistentDropdowns();
 		openDropdowns.add(api);
 		isOpen = true;
+		listbox.style.position = 'fixed';
 		listbox.hidden = false;
 		trigger.setAttribute('aria-expanded', 'true');
 		positionOptions();

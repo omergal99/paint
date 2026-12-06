@@ -96,6 +96,11 @@ import {
   EVENTS,
   HISTORY_LIMIT_OPTIONS,
   HISTORY_VIEWS,
+  SESSION_AUTOSAVE_MODES,
+  SESSION_AUTOSAVE_INTERVAL_OPTIONS,
+  SESSION_SAVE_LIMIT_OPTIONS,
+  INTERFACE_DENSITIES,
+  INTERFACE_SPACING_SCALES,
   KEYBOARD_KEYS,
   RIBBON_POSITIONS,
   CUSTOM_ACTIONS_RIBBON_GROUP_KEY,
@@ -286,7 +291,7 @@ if (ribbonDragHandleVisibleCheckbox) {
 }
 if (ribbonDragHandleIconSelect) {
   ribbonDragHandleIconSelect.value = readSettings().ribbonGroupDragHandleIcon
-    || RIBBON_DRAG_HANDLE_ICONS.hand;
+    || RIBBON_DRAG_HANDLE_ICONS.grip;
   ribbonDragHandleIconSelect.disabled =
     ribbonDragHandleVisibleCheckbox?.checked === false;
 }
@@ -297,6 +302,8 @@ const showStatusSelectionCheckbox = document.getElementById("setting-show-status
 const showZoomSliderCheckbox = document.getElementById("setting-show-zoom-slider");
 const showStatusBarFooterCheckbox = document.getElementById("setting-show-status-bar-footer");
 const directionSelect = document.getElementById("setting-direction");
+const interfaceDensitySelect = document.getElementById("setting-interface-density");
+const interfaceSpacingScaleSelect = document.getElementById("setting-interface-spacing-scale");
 const textDirectionModeSelect = document.getElementById("text-direction-mode");
 const settingsTextDirectionModeSelect = document.getElementById("setting-text-direction-mode");
 const solidBackgroundColorInput = document.getElementById(
@@ -383,6 +390,12 @@ const saveSettings = () => {
       showColorInspector: ciCheckbox.checked,
       showAiChat: aiCheckbox?.checked === true,
       interfaceDirection: directionSelect?.value || "auto",
+      interfaceDensity: interfaceDensitySelect?.value
+        || readSettings().interfaceDensity
+        || DEFAULT_SETTINGS.interfaceDensity,
+      interfaceSpacingScale: Number(interfaceSpacingScaleSelect?.value
+        ?? readSettings().interfaceSpacingScale
+        ?? DEFAULT_SETTINGS.interfaceSpacingScale),
       textDirectionMode: textDirectionModeSelect?.value
         || settingsTextDirectionModeSelect?.value
         || "auto",
@@ -410,10 +423,25 @@ const saveSettings = () => {
       historyLimit: Number(
         readSettings().historyLimit ?? DEFAULT_SETTINGS.historyLimit,
       ),
+      sessionAutoSave:
+        document.getElementById("setting-session-auto-save")?.checked === true,
+      sessionAutoSaveMode:
+        document.getElementById("setting-session-auto-save-mode")?.value
+        || DEFAULT_SETTINGS.sessionAutoSaveMode,
+      sessionSaveLimit: Number(
+        document.getElementById("setting-session-save-limit")?.value
+        ?? readSettings().sessionSaveLimit
+        ?? DEFAULT_SETTINGS.sessionSaveLimit,
+      ),
+      sessionAutoSaveIntervalSeconds: Number(
+        document.getElementById("setting-session-auto-save-interval")?.value
+        ?? readSettings().sessionAutoSaveIntervalSeconds
+        ?? DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
+      ),
       showRibbonGroupDragHandle:
         ribbonDragHandleVisibleCheckbox?.checked !== false,
       ribbonGroupDragHandleIcon: ribbonDragHandleIconSelect?.value
-        || RIBBON_DRAG_HANDLE_ICONS.hand,
+        || RIBBON_DRAG_HANDLE_ICONS.grip,
       textHistoryLimit: Number(
         readSettings().textHistoryLimit ?? DEFAULT_SETTINGS.textHistoryLimit,
       ),
@@ -534,6 +562,20 @@ const historyManager = new HistoryManager(canvasManager, {
       viewport.invalidateGeometry();
     }
   },
+});
+historyManager.configureSessionPersistence({
+  enabled: readSettings().sessionAutoSave !== false,
+  mode: SESSION_AUTOSAVE_MODES.includes(readSettings().sessionAutoSaveMode)
+    ? readSettings().sessionAutoSaveMode
+    : DEFAULT_SETTINGS.sessionAutoSaveMode,
+  limit: SESSION_SAVE_LIMIT_OPTIONS.includes(Number(readSettings().sessionSaveLimit))
+    ? Number(readSettings().sessionSaveLimit)
+    : DEFAULT_SETTINGS.sessionSaveLimit,
+  intervalSeconds: SESSION_AUTOSAVE_INTERVAL_OPTIONS.includes(
+    Number(readSettings().sessionAutoSaveIntervalSeconds),
+  )
+    ? Number(readSettings().sessionAutoSaveIntervalSeconds)
+    : DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
 });
 const backgroundRemovalService = createBackgroundRemovalService({
   localProvider: createLocalColorKeyProvider(),
@@ -987,14 +1029,20 @@ colorInspectorToggle?.addEventListener("click", () => {
 });
 
 const firstUseHelpButton = document.getElementById("first-use-help-button");
-firstUseHelpButton?.addEventListener("click", () => {
-  void dialogService.confirm({
-    title: t("ui.firstUseHelpTitle"),
-    message: t("ui.firstUseHelpBody"),
-    confirmLabel: t("common.actions.ok"),
-    cancelLabel: t("common.actions.cancel"),
-    actionTag: "first-use-help",
-  });
+const featureGuideDialog = document.getElementById("feature-guide-dialog");
+const openFeatureGuide = (trigger = document.activeElement) => {
+  if (!featureGuideDialog) return;
+  if (!featureGuideDialog.open) featureGuideDialog.showModal();
+  setDialogUrl("help");
+};
+firstUseHelpButton?.addEventListener("click", () => openFeatureGuide(firstUseHelpButton));
+featureGuideDialog?.querySelector(".settings-close")?.addEventListener("click", () => featureGuideDialog.close());
+featureGuideDialog?.querySelector("#feature-guide-settings")?.addEventListener("click", () => {
+  featureGuideDialog.close();
+  openSettingsDialog();
+});
+featureGuideDialog?.addEventListener("close", () => {
+  if (router.param("dialog") === "help") setDialogUrl(null);
 });
 
 const colorPalette = createColorPalette({
@@ -1514,6 +1562,23 @@ const toolContext = {
   scaleEl,
   colorInspector,
   getSelection,
+  getActiveToolName: () => activeToolName,
+  openSelectionOptions: () => {
+    document.querySelector('[data-action-menu="selection"]')?.click();
+  },
+  openShapeOptions: () => sidebar.openGroupSettings(document.querySelector('[data-ribbon-key="shapes"]')),
+  openTextOptions: () => sidebar.openGroupSettings(document.querySelector('[data-ribbon-key="tools"]')),
+  toggleShapeSelectAfterDraw: () => {
+    const toggle = document.querySelector('#shape-select-after-draw');
+    if (toggle) {
+      toggle.checked = !toggle.checked;
+      toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      const key = 'paint:shape-select-after-draw';
+      const next = localStorage.getItem(key) !== 'true';
+      localStorage.setItem(key, String(next));
+    }
+  },
   getBrushState: () => brushState.get(),
   setBrushState: (patch) => brushState.set(patch),
   setSelection,
@@ -2199,6 +2264,30 @@ directionSelect?.addEventListener("change", () => {
   localeController.setDirection(directionSelect.value);
   saveSettings();
 });
+const applyInterfaceDensity = (density) => {
+  const normalized = INTERFACE_DENSITIES.includes(density)
+    ? density
+    : DEFAULT_SETTINGS.interfaceDensity;
+  document.documentElement.dataset.interfaceDensity = normalized;
+  if (interfaceDensitySelect) interfaceDensitySelect.value = normalized;
+};
+applyInterfaceDensity(readSettings().interfaceDensity);
+interfaceDensitySelect?.addEventListener("change", () => {
+  applyInterfaceDensity(interfaceDensitySelect.value);
+  saveSettings();
+});
+const applyInterfaceSpacingScale = (scale) => {
+  const normalized = INTERFACE_SPACING_SCALES.includes(Number(scale))
+    ? Number(scale)
+    : DEFAULT_SETTINGS.interfaceSpacingScale;
+  document.documentElement.style.setProperty('--spacing-unit', `${8 * normalized}px`);
+  if (interfaceSpacingScaleSelect) interfaceSpacingScaleSelect.value = String(normalized);
+};
+applyInterfaceSpacingScale(readSettings().interfaceSpacingScale);
+interfaceSpacingScaleSelect?.addEventListener("change", () => {
+  applyInterfaceSpacingScale(interfaceSpacingScaleSelect.value);
+  saveSettings();
+});
 
 document
   .getElementById("settings-clear-data")
@@ -2233,6 +2322,7 @@ const historyControls = initHistoryControls({
   readSettings,
   getHistoryPrefs,
   saveSettings,
+  historyManager,
   setLocalizedText,
 });
 const {
@@ -2482,6 +2572,8 @@ const restoreDialogFromUrl = () => {
   else if (dialog === "resize") openResizeDialog();
   else if (dialog === "new" && newFileDialog && !newFileDialog.open)
     newFileDialog.showModal();
+  else if (dialog === "help" && featureGuideDialog && !featureGuideDialog.open)
+    featureGuideDialog.showModal();
 };
 restoreDialogFromUrl();
 
@@ -2734,6 +2826,40 @@ const canvasContextMenu = initCanvasContextMenu({
   execute: (action) => commandRegistry.execute({ action }),
   saveAs: saveImageAs,
   getSelection,
+  getActiveToolName: () => activeToolName,
+  openBrushOptions: () => {
+    sidebar.openGroupSettings(document.querySelector('[data-ribbon-key="tools"]'));
+  },
+  openBrushAdvanced: () => {
+    sidebar.openGroupSettings(document.querySelector('[data-ribbon-key="tools"]'));
+    requestAnimationFrame(() => {
+      const advanced = document.querySelector('#brush-studio-advanced-toggle');
+      if (advanced?.getAttribute('aria-expanded') !== 'true') advanced?.click();
+      advanced?.focus?.();
+    });
+  },
+  openSelectionOptions: () => {
+    sidebar.openGroupSettings(document.querySelector('[data-ribbon-key="image"]'));
+  },
+  openShapeOptions: () => {
+    sidebar.openGroupSettings(document.querySelector('[data-ribbon-key="shapes"]'));
+  },
+  openTextOptions: () => {
+    sidebar.openGroupSettings(document.querySelector('[data-ribbon-key="tools"]'));
+  },
+  toggleShapeSelectAfterDraw: () => {
+    const toggle = document.querySelector('#shape-select-after-draw');
+    if (toggle) {
+      toggle.checked = !toggle.checked;
+      toggle.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    const key = 'paint:shape-select-after-draw';
+    try {
+      const next = localStorage.getItem(key) !== 'true';
+      localStorage.setItem(key, String(next));
+    } catch {}
+  },
 });
 
 // ---------- Clipboard ----------

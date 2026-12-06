@@ -96,6 +96,28 @@ test('roundness renders an elliptical tip and scatter offsets the stamp', () => 
 	assert.equal(scattered.rects[0].width, 20);
 });
 
+test('roundness scales the horizontal footprint of square and diamond tips', () => {
+	const square = createContext();
+	const squareRenderer = createBrushStrokeRenderer(square, {
+		size: 20, spacing: 0.5, hardness: 1, flow: 1, tipShape: 'square', roundness: 0.5,
+	});
+	squareRenderer.drawTo({ x: 0, y: 0 });
+	assert.deepEqual(
+		{ x: square.rects[0].x, width: square.rects[0].width, height: square.rects[0].height },
+		{ x: -5, width: 10, height: 20 },
+	);
+
+	const diamond = createContext();
+	const diamondRenderer = createBrushStrokeRenderer(diamond, {
+		size: 20, spacing: 0.5, hardness: 1, flow: 1, tipShape: 'diamond', roundness: 0.5,
+	});
+	diamondRenderer.drawTo({ x: 0, y: 0 });
+	const xExtent = Math.max(...diamond.points.map((point) => Math.abs(point.x)));
+	const yExtent = Math.max(...diamond.points.map((point) => Math.abs(point.y)));
+	assert.equal(xExtent, 5 * Math.SQRT2);
+	assert.equal(yExtent, 10 * Math.SQRT2);
+});
+
 test('rotation jitter rotates the tip inside the configured jitter range', () => {
 	const context = createContext();
 	const renderer = createBrushStrokeRenderer(context, {

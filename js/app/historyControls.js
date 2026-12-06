@@ -5,6 +5,11 @@
 import { renderSegmentedChoices } from '../ui/segmentedChoices.js';
 import { t } from '../i18n/messages.js';
 import { DEFAULT_SETTINGS, HISTORY_LIMIT_OPTIONS, HISTORY_VIEWS } from '../core/constants.js';
+import {
+  SESSION_AUTOSAVE_MODES,
+  SESSION_SAVE_LIMIT_OPTIONS,
+  SESSION_AUTOSAVE_INTERVAL_OPTIONS,
+} from '../core/constants.js';
 
 /**
  * @param {object} deps collaborators owned by main.js
@@ -17,6 +22,7 @@ export const initHistoryControls = ({
   readSettings,
   getHistoryPrefs,
   saveSettings,
+  historyManager = null,
   setLocalizedText,
 }) => {
 	const syncHistoryControls = (saved) => {
@@ -36,6 +42,30 @@ export const initHistoryControls = ({
 		if (t2) t2.checked = prefs.autoSave;
 		if (m) m.value = prefs.mode;
 		if (restore) restore.checked = readSettings().restoreLastImage === true;
+		const sessionSettings = saved || readSettings();
+		const sessionAutoSave = document.getElementById('setting-session-auto-save');
+		const sessionMode = document.getElementById('setting-session-auto-save-mode');
+		const sessionLimit = document.getElementById('setting-session-save-limit');
+		const sessionInterval = document.getElementById('setting-session-auto-save-interval');
+		if (sessionAutoSave) sessionAutoSave.checked = sessionSettings.sessionAutoSave !== false;
+		if (sessionMode) {
+			sessionMode.value = SESSION_AUTOSAVE_MODES.includes(sessionSettings.sessionAutoSaveMode)
+				? sessionSettings.sessionAutoSaveMode
+				: DEFAULT_SETTINGS.sessionAutoSaveMode;
+		}
+		if (sessionLimit) {
+			const limit = Number(sessionSettings.sessionSaveLimit ?? DEFAULT_SETTINGS.sessionSaveLimit);
+			sessionLimit.value = String(SESSION_SAVE_LIMIT_OPTIONS.includes(limit)
+				? limit
+				: DEFAULT_SETTINGS.sessionSaveLimit);
+		}
+		if (sessionInterval) {
+			const interval = Number(sessionSettings.sessionAutoSaveIntervalSeconds
+				?? DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds);
+			sessionInterval.value = String(SESSION_AUTOSAVE_INTERVAL_OPTIONS.includes(interval)
+				? interval
+				: DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds);
+		}
 		const status = document.getElementById('history-auto-status');
 		const modeKeys = { lifecycle: 'ui.autoSaveLifecycle', all: 'ui.allAutomaticEvents', manual: 'ui.onlyManualShort' };
 		setLocalizedText(status, prefs.autoSave ? (modeKeys[prefs.mode] ?? null) : 'ui.off');
@@ -203,6 +233,36 @@ export const initHistoryControls = ({
 		syncHistoryControls();
 		renderSegmentedChoices();
 	});
+	const sessionAutoSave = document.getElementById('setting-session-auto-save');
+	const sessionMode = document.getElementById('setting-session-auto-save-mode');
+	const sessionLimit = document.getElementById('setting-session-save-limit');
+	const sessionInterval = document.getElementById('setting-session-auto-save-interval');
+	const persistSessionPrefs = () => {
+		const mode = sessionMode?.value || DEFAULT_SETTINGS.sessionAutoSaveMode;
+		const limit = Number(sessionLimit?.value ?? DEFAULT_SETTINGS.sessionSaveLimit);
+		const interval = Number(sessionInterval?.value ?? DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds);
+		settingsStore.set({
+			sessionAutoSave: sessionAutoSave?.checked === true,
+			sessionAutoSaveMode: SESSION_AUTOSAVE_MODES.includes(mode) ? mode : DEFAULT_SETTINGS.sessionAutoSaveMode,
+			sessionSaveLimit: SESSION_SAVE_LIMIT_OPTIONS.includes(limit) ? limit : DEFAULT_SETTINGS.sessionSaveLimit,
+			sessionAutoSaveIntervalSeconds: SESSION_AUTOSAVE_INTERVAL_OPTIONS.includes(interval)
+				? interval
+				: DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
+		});
+		historyManager?.configureSessionPersistence({
+			enabled: sessionAutoSave?.checked === true,
+			mode: SESSION_AUTOSAVE_MODES.includes(mode) ? mode : DEFAULT_SETTINGS.sessionAutoSaveMode,
+			limit: SESSION_SAVE_LIMIT_OPTIONS.includes(limit) ? limit : DEFAULT_SETTINGS.sessionSaveLimit,
+			intervalSeconds: SESSION_AUTOSAVE_INTERVAL_OPTIONS.includes(interval)
+				? interval
+				: DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
+		});
+		saveSettings();
+	};
+	sessionAutoSave?.addEventListener('change', persistSessionPrefs);
+	sessionMode?.addEventListener('change', persistSessionPrefs);
+	sessionLimit?.addEventListener('change', persistSessionPrefs);
+	sessionInterval?.addEventListener('change', persistSessionPrefs);
 	document.getElementById('setting-restore-last-image')?.addEventListener('change', saveSettings);
 	historyLimitSel?.addEventListener('change', (e) => applyHistoryLimit(e.target.value));
 	settingLimit?.addEventListener('change', (e) => applyHistoryLimit(e.target.value));

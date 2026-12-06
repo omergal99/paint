@@ -39,6 +39,11 @@ import {
 	LIMITS,
 	RIBBON_DRAG_HANDLE_ICONS,
 	TEXT_HISTORY_LIMIT_OPTIONS,
+	SESSION_AUTOSAVE_MODES,
+	SESSION_SAVE_LIMIT_OPTIONS,
+	SESSION_AUTOSAVE_INTERVAL_OPTIONS,
+	INTERFACE_DENSITIES,
+	INTERFACE_SPACING_SCALES,
 } from '../../../js/core/constants.js';
 
 const memoryStorage = () => {
@@ -1436,7 +1441,7 @@ test('recent-text limits and Ribbon handle preferences persist and validate', ()
 	assert.equal(settings.get().showRibbonGroupDragHandle, true);
 	assert.equal(
 		settings.get().ribbonGroupDragHandleIcon,
-		RIBBON_DRAG_HANDLE_ICONS.hand,
+		RIBBON_DRAG_HANDLE_ICONS.grip,
 	);
 
 	settings.set({
@@ -1458,8 +1463,128 @@ test('recent-text limits and Ribbon handle preferences persist and validate', ()
 	assert.equal(settings.get().showRibbonGroupDragHandle, true);
 	assert.equal(
 		settings.get().ribbonGroupDragHandleIcon,
-		RIBBON_DRAG_HANDLE_ICONS.hand,
+		RIBBON_DRAG_HANDLE_ICONS.grip,
 	);
+});
+
+test('Session autosave mode, interval, and save limit persist and validate', () => {
+	const storage = memoryStorage();
+	const settings = createPaintSettingsStore({ storage });
+	assert.equal(settings.get().sessionAutoSave, true);
+	assert.equal(settings.get().sessionAutoSaveMode, 'lifecycle');
+	assert.equal(settings.get().sessionSaveLimit, 20);
+	assert.equal(settings.get().sessionAutoSaveIntervalSeconds, 60);
+
+	settings.set({
+		sessionAutoSave: false,
+		sessionAutoSaveMode: 'actions10',
+		sessionSaveLimit: 50,
+		sessionAutoSaveIntervalSeconds: 300,
+	});
+	const restored = createPaintSettingsStore({ storage }).get();
+	assert.equal(restored.sessionAutoSave, false);
+	assert.equal(restored.sessionAutoSaveMode, 'actions10');
+	assert.equal(restored.sessionSaveLimit, 50);
+	assert.equal(restored.sessionAutoSaveIntervalSeconds, 300);
+
+	settings.set({
+		sessionAutoSaveMode: 'invalid',
+		sessionSaveLimit: 37,
+		sessionAutoSaveIntervalSeconds: 7,
+	});
+	assert.equal(settings.get().sessionAutoSaveMode, DEFAULT_SETTINGS.sessionAutoSaveMode);
+	assert.equal(settings.get().sessionSaveLimit, DEFAULT_SETTINGS.sessionSaveLimit);
+	assert.equal(
+		settings.get().sessionAutoSaveIntervalSeconds,
+		DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
+	);
+	assert.deepEqual([...SESSION_AUTOSAVE_MODES], ['lifecycle', 'all', 'interval', 'actions10']);
+	assert.deepEqual([...SESSION_SAVE_LIMIT_OPTIONS], [0, 10, 20, 50, 100]);
+	assert.deepEqual([...SESSION_AUTOSAVE_INTERVAL_OPTIONS], [10, 30, 60, 300]);
+});
+
+test('interface density persists and rejects unsupported values', () => {
+	const storage = memoryStorage();
+	const settings = createPaintSettingsStore({ storage });
+	assert.equal(settings.get().interfaceDensity, 'regular');
+	settings.set({ interfaceDensity: 'compact' });
+	assert.equal(createPaintSettingsStore({ storage }).get().interfaceDensity, 'compact');
+	settings.set({ interfaceDensity: 'unknown' });
+	assert.equal(settings.get().interfaceDensity, 'regular');
+	assert.deepEqual([...INTERFACE_DENSITIES], ['compact', 'regular', 'wide']);
+	assert.equal(settings.get().interfaceSpacingScale, 1);
+	settings.set({ interfaceSpacingScale: 0.25 });
+	assert.equal(createPaintSettingsStore({ storage }).get().interfaceSpacingScale, 0.25);
+	settings.set({ interfaceSpacingScale: 0.3 });
+	assert.equal(settings.get().interfaceSpacingScale, 1);
+	assert.deepEqual([...INTERFACE_SPACING_SCALES], [0.25, 0.5, 1, 1.5, 2]);
+});
+
+test('Session persistence policies dispatch without recursion and lifecycle persists on pagehide', () => {
+	let pagehideHandler = null;
+	const eventTarget = {
+		addEventListener(type, handler) {
+			if (type === 'pagehide') pagehideHandler = handler;
+		},
+		removeEventListener() {},
+		dispatchEvent() {},
+	};
+	const canvasManager = {
+		width: 10,
+		height: 10,
+		canvas: { width: 10, height: 10 },
+		isCleanDocument: () => false,
+		_pixelsSignature: () => 'test-signature',
+		toDataURL: () => 'data:image/png;base64,AAAA',
+		toBlob: () => null,
+	};
+	const manager = new HistoryManager(canvasManager, {
+		sessionStorage: memoryStorage(),
+		eventTarget,
+	});
+	let persistCalls = 0;
+	manager._persistSessionBackup = () => { persistCalls += 1; };
+
+	manager.configureSessionPersistence({ enabled: false, mode: 'all', limit: 20 });
+	persistCalls = 0;
+	manager._maybePersistSessionBackup();
+	assert.equal(persistCalls, 1, 'disabled policy removes backup through the raw persistence guard');
+
+	manager.configureSessionPersistence({ enabled: true, mode: 'all', limit: 20 });
+	persistCalls = 0;
+	manager._maybePersistSessionBackup();
+	assert.equal(persistCalls, 1, 'all snapshots persist directly');
+
+	manager.configureSessionPersistence({ enabled: true, mode: 'actions10', limit: 20 });
+	persistCalls = 0;
+	for (let index = 0; index < 9; index += 1) manager._maybePersistSessionBackup();
+	assert.equal(persistCalls, 0);
+	manager._maybePersistSessionBackup();
+	assert.equal(persistCalls, 1);
+
+	manager.configureSessionPersistence({ enabled: true, mode: 'lifecycle', limit: 20 });
+	persistCalls = 0;
+	manager._maybePersistSessionBackup();
+	assert.equal(persistCalls, 0, 'lifecycle does not persist on every snapshot');
+	assert.equal(typeof pagehideHandler, 'function');
+	pagehideHandler();
+	assert.equal(persistCalls, 1, 'lifecycle persists once on pagehide');
+
+	manager.configureSessionPersistence({
+		enabled: true,
+		mode: 'interval',
+		limit: 20,
+		intervalSeconds: 10,
+	});
+	persistCalls = 0;
+	manager._maybePersistSessionBackup();
+	assert.equal(persistCalls, 1);
+	manager._maybePersistSessionBackup();
+	assert.equal(persistCalls, 1, 'interval policy is throttled');
+	pagehideHandler();
+	assert.equal(persistCalls, 1, 'pagehide does not override interval policy');
+
+	manager.dispose();
 });
 
 test('zoom reset visibility and selection resize proportions persist with defaults', () => {
