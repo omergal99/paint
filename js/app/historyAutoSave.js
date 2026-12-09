@@ -1,0 +1,144 @@
+import { AUTOSAVE_ACTIONS_PER_SAVE, AUTOSAVE_MODES } from '../core/constants.js';
+
+const isChangeDrivenMode = (mode) => [
+	AUTOSAVE_MODES.all,
+	AUTOSAVE_MODES.interval,
+	AUTOSAVE_MODES.actions10,
+].includes(mode);
+
+export const createHistoryAutoSaveController = ({
+	getPreferences,
+	saveCurrentToHistory,
+	now = () => Date.now(),
+	setTimeoutFn = globalThis.setTimeout,
+	clearTimeoutFn = globalThis.clearTimeout,
+	debounceMs = 700,
+} = {}) => {
+	let timer = null;
+	let pending = false;
+	let saving = false;
+	let actionCount = 0;
+	let lastSavedAt = 0;
+	let lastConfiguration = null;
+
+	const readConfiguration = () => {
+		const preferences = getPreferences?.() || {};
+		const intervalSeconds = Number(preferences.intervalSeconds);
+		return {
+			enabled: preferences.autoSave === true,
+			mode: preferences.mode,
+			intervalSeconds: Number.isFinite(intervalSeconds) && intervalSeconds > 0
+				? intervalSeconds
+				: 60,
+		};
+	};
+
+	const clearTimer = () => {
+		if (timer === null) return;
+		clearTimeoutFn(timer);
+		timer = null;
+	};
+
+	const schedulePending = ({ replace = false } = {}) => {
+		if (!pending || saving || timer !== null && !replace) return;
+		clearTimer();
+		const configuration = readConfiguration();
+		if (!configuration.enabled || !isChangeDrivenMode(configuration.mode)) {
+			pending = false;
+			return;
+		}
+		const delay = configuration.mode === AUTOSAVE_MODES.interval && lastSavedAt
+			? Math.max(0, configuration.intervalSeconds * 1000 - (now() - lastSavedAt))
+			: debounceMs;
+		timer = setTimeoutFn(() => {
+			timer = null;
+			return persistPending();
+		}, delay);
+	};
+
+	const persistPending = async () => {
+		if (!pending || saving) return false;
+		const configuration = readConfiguration();
+		if (!configuration.enabled || !isChangeDrivenMode(configuration.mode)) {
+			pending = false;
+			return false;
+		}
+		pending = false;
+		saving = true;
+		try {
+			const saved = await saveCurrentToHistory?.();
+			if (saved === true) lastSavedAt = now();
+			return saved === true;
+		} catch (error) {
+			console.warn('Unable to auto-save current document to history:', error);
+			return false;
+		} finally {
+			saving = false;
+			if (pending) schedulePending();
+		}
+	};
+
+	const configure = () => {
+		const configuration = readConfiguration();
+		if (lastConfiguration
+			&& lastConfiguration.enabled === configuration.enabled
+			&& lastConfiguration.mode === configuration.mode
+			&& lastConfiguration.intervalSeconds === configuration.intervalSeconds) return;
+		const previousMode = lastConfiguration?.mode;
+		lastConfiguration = configuration;
+		clearTimer();
+		if (!configuration.enabled || !isChangeDrivenMode(configuration.mode)) {
+			pending = false;
+			actionCount = 0;
+			return;
+		}
+		if (previousMode !== configuration.mode) {
+			pending = false;
+			actionCount = 0;
+		} else if (pending) {
+			schedulePending();
+		}
+	};
+
+	const onDocumentChanged = () => {
+		const configuration = readConfiguration();
+		if (!configuration.enabled) return;
+		if (configuration.mode === AUTOSAVE_MODES.all) {
+			pending = true;
+			schedulePending({ replace: true });
+			return;
+		}
+		if (configuration.mode === AUTOSAVE_MODES.interval) {
+			pending = true;
+			schedulePending();
+			return;
+		}
+		if (configuration.mode === AUTOSAVE_MODES.actions10) {
+			actionCount += 1;
+			if (actionCount >= AUTOSAVE_ACTIONS_PER_SAVE) {
+				actionCount = 0;
+				pending = true;
+				schedulePending({ replace: true });
+			}
+		}
+	};
+
+	const flush = () => {
+		clearTimer();
+		return persistPending();
+	};
+
+	const cancel = () => {
+		clearTimer();
+		pending = false;
+		actionCount = 0;
+	};
+
+	configure();
+	return Object.freeze({
+		configure,
+		onDocumentChanged,
+		flush,
+		cancel,
+	});
+};

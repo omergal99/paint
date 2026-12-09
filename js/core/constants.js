@@ -167,9 +167,33 @@ export const TEXT_FONT_FAMILIES = Object.freeze([
 // validator, the two selects, and the migration check share one list.
 export const HISTORY_LIMIT_OPTIONS = Object.freeze([0, 10, 20, 50, 100]);
 export const TEXT_HISTORY_LIMIT_OPTIONS = Object.freeze([5, 10, 20]);
-export const SESSION_AUTOSAVE_MODES = Object.freeze(['lifecycle', 'all', 'interval', 'actions10']);
+export const AUTOSAVE_MODES = Object.freeze({
+	lifecycle: 'lifecycle',
+	all: 'all',
+	interval: 'interval',
+	actions10: 'actions10',
+	manual: 'manual',
+	legacyClose: 'close',
+});
+export const HISTORY_AUTOSAVE_MODES = Object.freeze([
+	AUTOSAVE_MODES.lifecycle,
+	AUTOSAVE_MODES.all,
+	AUTOSAVE_MODES.interval,
+	AUTOSAVE_MODES.actions10,
+	AUTOSAVE_MODES.manual,
+	AUTOSAVE_MODES.legacyClose,
+]);
+export const SESSION_AUTOSAVE_MODES = Object.freeze([
+	AUTOSAVE_MODES.lifecycle,
+	AUTOSAVE_MODES.all,
+	AUTOSAVE_MODES.interval,
+	AUTOSAVE_MODES.actions10,
+]);
 export const SESSION_SAVE_LIMIT_OPTIONS = Object.freeze([0, 10, 20, 50, 100]);
-export const SESSION_AUTOSAVE_INTERVAL_OPTIONS = Object.freeze([10, 30, 60, 300]);
+export const AUTOSAVE_INTERVAL_OPTIONS = Object.freeze([10, 30, 60, 300]);
+export const HISTORY_AUTOSAVE_INTERVAL_OPTIONS = AUTOSAVE_INTERVAL_OPTIONS;
+export const SESSION_AUTOSAVE_INTERVAL_OPTIONS = AUTOSAVE_INTERVAL_OPTIONS;
+export const AUTOSAVE_ACTIONS_PER_SAVE = 10;
 export const INTERFACE_DENSITIES = Object.freeze(['compact', 'regular', 'wide']);
 export const INTERFACE_SPACING_SCALES = Object.freeze([0.25, 0.5, 1, 1.5, 2]);
 
@@ -299,6 +323,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	selectionPreviewWithoutFrame: false,
 	historyAutoSave: true,
 	historyAutoSaveMode: 'lifecycle',
+	historyAutoSaveIntervalSeconds: 60,
 	historyLimit: 50,
 	sessionAutoSave: true,
 	sessionAutoSaveMode: 'lifecycle',

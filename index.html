@@ -1765,10 +1765,26 @@
 					<select id="setting-history-auto-save-mode">
 						<option value="lifecycle" data-i18n="ui.autoSaveLifecycle">Exit/refresh</option>
 						<option value="all" data-i18n="ui.allAutomaticEvents">All automatic events</option>
+						<option value="interval" data-i18n="ui.sessionAutoSaveInterval">At a timed interval</option>
+						<option value="actions10" data-i18n="ui.sessionAutoSaveActions10">Every 10 actions</option>
 						<option value="manual" data-i18n="ui.onlyManual">Only manually (Save Current button)</option>
 					</select>
 					<div class="choice-summary" id="setting-history-auto-save-mode-choice"
 						data-select-id="setting-history-auto-save-mode">
+						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+								data-selected-label></strong></span>
+					</div>
+				</div>
+				<div class="settings-field choice-field inline-choice-field">
+					<label for="setting-history-auto-save-interval" data-i18n="ui.sessionAutoSaveIntervalLength">Interval</label>
+					<select id="setting-history-auto-save-interval">
+						<option value="10" data-i18n="ui.sessionInterval10Seconds">10 seconds</option>
+						<option value="30" data-i18n="ui.sessionInterval30Seconds">30 seconds</option>
+						<option value="60" data-i18n="ui.sessionInterval1Minute">1 minute</option>
+						<option value="300" data-i18n="ui.sessionInterval5Minutes">5 minutes</option>
+					</select>
+					<div class="choice-summary" id="setting-history-auto-save-interval-choice"
+						data-select-id="setting-history-auto-save-interval">
 						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
 								data-selected-label></strong></span>
 					</div>

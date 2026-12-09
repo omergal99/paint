@@ -29,6 +29,7 @@ import {
   resetRotationState,
 } from "./app/canvasTransforms.js";
 import { initHistoryControls } from "./app/historyControls.js";
+import { createHistoryAutoSaveController } from "./app/historyAutoSave.js";
 import { createPaintSettingsRegistry } from "./app/settingsRegistry.js";
 import { initAboutPanel } from "./app/aboutPanel.js";
 import { initShortcutSettings } from "./app/shortcutSettings.js";
@@ -92,12 +93,14 @@ import {
 import { APP_VERSION } from "./version.js";
 import {
   DEFAULT_SETTINGS,
+  AUTOSAVE_MODES,
   CUSTOM_ACTION_COMMANDS,
   EVENTS,
   HISTORY_LIMIT_OPTIONS,
   HISTORY_VIEWS,
   SESSION_AUTOSAVE_MODES,
   SESSION_AUTOSAVE_INTERVAL_OPTIONS,
+  HISTORY_AUTOSAVE_INTERVAL_OPTIONS,
   SESSION_SAVE_LIMIT_OPTIONS,
   INTERFACE_DENSITIES,
   INTERFACE_SPACING_SCALES,
@@ -380,6 +383,11 @@ const saveSettings = () => {
       true;
     const historyAutoSaveMode =
       document.getElementById("setting-history-auto-save-mode")?.value || DEFAULT_SETTINGS.historyAutoSaveMode;
+    const historyAutoSaveIntervalSeconds = Number(
+      document.getElementById("setting-history-auto-save-interval")?.value
+      ?? readSettings().historyAutoSaveIntervalSeconds
+      ?? DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds,
+    );
     const result = settingsStore.set({
       darkMode: dmCheckbox.checked,
       showStatusBar: sbCheckbox.checked,
@@ -419,6 +427,7 @@ const saveSettings = () => {
         settingsStore.get().solidBackgroundColorCustomized === true,
       historyAutoSave,
       historyAutoSaveMode,
+      historyAutoSaveIntervalSeconds,
       // Phase 3 / step-01: the limit is owned by the store, never by a select.
       historyLimit: Number(
         readSettings().historyLimit ?? DEFAULT_SETTINGS.historyLimit,
@@ -472,9 +481,14 @@ const getHistoryPrefs = () => {
   return {
     autoSave: s.historyAutoSave !== false, // default: automatic
     mode:
-      s.historyAutoSaveMode === "close"
-        ? "lifecycle"
+      s.historyAutoSaveMode === AUTOSAVE_MODES.legacyClose
+        ? AUTOSAVE_MODES.lifecycle
         : s.historyAutoSaveMode || DEFAULT_SETTINGS.historyAutoSaveMode,
+    intervalSeconds: HISTORY_AUTOSAVE_INTERVAL_OPTIONS.includes(
+      Number(s.historyAutoSaveIntervalSeconds),
+    )
+      ? Number(s.historyAutoSaveIntervalSeconds)
+      : DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds,
   };
 };
 
@@ -482,18 +496,18 @@ const getHistoryPrefs = () => {
 // works on its own.
 const shouldAutoSaveHistory = () => {
   const { autoSave, mode } = getHistoryPrefs();
-  return autoSave && mode === "all";
+  return autoSave && mode === AUTOSAVE_MODES.all;
 };
 
 // Auto-save when the page is about to close (beforeunload).
 const shouldAutoSaveOnClose = () => {
   const { autoSave, mode } = getHistoryPrefs();
-  return autoSave && (mode === "all" || mode === "lifecycle");
+  return autoSave && mode !== AUTOSAVE_MODES.manual;
 };
 
 const shouldAutoSaveOnNew = () => {
   const { autoSave, mode } = getHistoryPrefs();
-  return autoSave && (mode === "all" || mode === "lifecycle");
+  return autoSave && mode !== AUTOSAVE_MODES.manual;
 };
 
 // ---------- Core managers ----------
@@ -2314,6 +2328,12 @@ const onRibbonChange = () => {
 window.addEventListener("paint:ribbon-change", onRibbonChange);
 
 // ---------- History controls wiring (sidebar + settings tab) ----------
+const historyAutoSaveController = createHistoryAutoSaveController({
+  getPreferences: getHistoryPrefs,
+  saveCurrentToHistory: () => sidebar.saveCurrentToHistory(),
+});
+settingsStore.subscribe(historyAutoSaveController.configure);
+window.addEventListener("paint:changed", historyAutoSaveController.onDocumentChanged);
 const historyControls = initHistoryControls({
   settingsStore,
   sidebar,
@@ -2748,6 +2768,7 @@ window.addEventListener("beforeunload", () => {
   // the canvas first - otherwise the refresh would silently discard the shape
   // that was just drawn (the canvas holds the pre-lift pixels, not the shape).
   commitFloatingSelection();
+  historyAutoSaveController.cancel();
   persistSession();
   if (shouldAutoSaveOnClose()) sidebar.saveCurrentToHistory();
   if (shouldAutoSaveOnClose()) queueLifecycleHistorySnapshot();
@@ -2756,20 +2777,11 @@ window.addEventListener(
   "pagehide",
   () => {
     commitFloatingSelection();
+    historyAutoSaveController.cancel();
     if (shouldAutoSaveOnClose()) queueLifecycleHistorySnapshot();
   },
   { once: true },
 );
-let historySaveTimer = 0;
-window.addEventListener("paint:changed", () => {
-  if (!shouldAutoSaveHistory()) return;
-  window.clearTimeout(historySaveTimer);
-  historySaveTimer = window.setTimeout(
-    () => sidebar.saveCurrentToHistory(),
-    700,
-  );
-});
-
 // Default tool, per the brief: Select (not Pencil, unlike real Windows Paint).
 // But restore the user's last selected tool if available
 const savedTool = restoreToolSelection();

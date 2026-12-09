@@ -5436,6 +5436,9 @@ dialog h3 {
 	font-size: 11px;
 	color: var(--w10-text-dim);
 }
+.settings-field[aria-disabled="true"] {
+	opacity: 0.55;
+}
 .choice-custom-inputs {
 	display: inline-flex;
 	align-items: center;
@@ -5531,10 +5534,14 @@ dialog h3 {
 	cursor: pointer;
 	font-size: 11px;
 }
-.segmented-choice-option:hover,
-.segmented-choice-option.selected {
+.segmented-choice-option:hover:not(:disabled),
+.segmented-choice-option.selected:not(:disabled) {
 	background: var(--w10-active);
 	border-color: var(--w10-accent);
+}
+.segmented-choice-option:disabled {
+	cursor: not-allowed;
+	opacity: 0.55;
 }
 #setting-ribbon-drag-handle-icon-choice .segmented-choice-option {
 	min-height: 24px;

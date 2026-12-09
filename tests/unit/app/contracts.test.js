@@ -34,6 +34,8 @@ import {
 } from '../../../js/storage.js';
 import {
 	DEFAULT_SETTINGS,
+	HISTORY_AUTOSAVE_MODES,
+	HISTORY_AUTOSAVE_INTERVAL_OPTIONS,
 	EVENTS,
 	HISTORY_LIMIT_OPTIONS,
 	LIMITS,
@@ -1418,6 +1420,7 @@ test('new profiles default to lifecycle History saves without overwriting existi
 	const storage = memoryStorage();
 	const settings = createPaintSettingsStore({ storage });
 	assert.equal(settings.get().historyAutoSaveMode, 'lifecycle');
+	assert.equal(settings.get().historyAutoSaveIntervalSeconds, 60);
 
 	settings.set({ historyAutoSaveMode: 'all' });
 	assert.equal(
@@ -1432,6 +1435,38 @@ test('new profiles default to lifecycle History saves without overwriting existi
 		'close',
 		'existing close preference remains available for the existing lifecycle alias',
 	);
+});
+
+test('History interval and every-10-actions modes persist and validate', () => {
+	const storage = memoryStorage();
+	const settings = createPaintSettingsStore({ storage });
+	settings.set({
+		historyAutoSaveMode: 'interval',
+		historyAutoSaveIntervalSeconds: 30,
+	});
+	let restored = createPaintSettingsStore({ storage }).get();
+	assert.equal(restored.historyAutoSaveMode, 'interval');
+	assert.equal(restored.historyAutoSaveIntervalSeconds, 30);
+
+	settings.set({ historyAutoSaveMode: 'actions10' });
+	restored = createPaintSettingsStore({ storage }).get();
+	assert.equal(restored.historyAutoSaveMode, 'actions10');
+
+	settings.set({
+		historyAutoSaveMode: 'unknown',
+		historyAutoSaveIntervalSeconds: 37,
+	});
+	restored = settings.get();
+	assert.equal(restored.historyAutoSaveMode, DEFAULT_SETTINGS.historyAutoSaveMode);
+	assert.equal(
+		restored.historyAutoSaveIntervalSeconds,
+		DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds,
+	);
+	assert.deepEqual(
+		[...HISTORY_AUTOSAVE_MODES],
+		['lifecycle', 'all', 'interval', 'actions10', 'manual', 'close'],
+	);
+	assert.deepEqual([...HISTORY_AUTOSAVE_INTERVAL_OPTIONS], [10, 30, 60, 300]);
 });
 
 test('recent-text limits and Ribbon handle preferences persist and validate', () => {

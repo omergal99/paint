@@ -1,6 +1,8 @@
 // Small reusable choice control. It mirrors a native select so existing form
 // and keyboard logic can keep using the select while the visible control gives
-// users fast, clear buttons with an always-visible selected value.
+// users fast, clear buttons with a single selected-state indicator.
+
+let nextChoiceLabelId = 0;
 
 export const createSegmentedChoice = ({ root, select, selectedLabel } = {}) => {
   const label = selectedLabel || root?.querySelector('[data-selected-label]');
@@ -12,6 +14,25 @@ export const createSegmentedChoice = ({ root, select, selectedLabel } = {}) => {
   // would revert every later render back to that original value.
   label?.setAttribute('data-i18n-ignore', '');
   select.classList.add('visually-hidden-control');
+  select.setAttribute('aria-hidden', 'true');
+  select.tabIndex = -1;
+
+  const fieldLabel = select.labels?.[0]
+    || select.closest?.('.settings-field')?.querySelector(':scope > label, :scope > span');
+  const existingLabelledBy = select.getAttribute('aria-labelledby');
+  const explicitLabel = select.getAttribute('aria-label');
+  root.setAttribute('role', 'group');
+  if (existingLabelledBy) {
+    root.setAttribute('aria-labelledby', existingLabelledBy);
+  } else if (fieldLabel) {
+    if (!fieldLabel.id) {
+      nextChoiceLabelId += 1;
+      fieldLabel.id = `segmented-choice-label-${nextChoiceLabelId}`;
+    }
+    root.setAttribute('aria-labelledby', fieldLabel.id);
+  } else if (explicitLabel) {
+    root.setAttribute('aria-label', explicitLabel);
+  }
 
   const render = () => {
     root.querySelectorAll('button[data-choice]').forEach((button) => button.remove());
@@ -21,6 +42,7 @@ export const createSegmentedChoice = ({ root, select, selectedLabel } = {}) => {
       button.dataset.choice = option.value;
       button.className = 'segmented-choice-option';
       button.textContent = '';
+      button.disabled = Boolean(select.disabled || option.disabled);
       if (select.id === 'setting-ribbon-drag-handle-icon') {
         const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         icon.setAttribute('class', 'icon');
@@ -59,9 +81,9 @@ export const createSegmentedChoice = ({ root, select, selectedLabel } = {}) => {
     }
     const hasCustomChoice = root.dataset.customValue !== undefined;
     const customSelected = hasCustomChoice && select.value === root.dataset.customValue;
-    const summaryLabel = root.querySelector('[data-choice-summary-label]');
+    const summaryLabel = root.querySelector('.choice-summary-label');
     const customInputs = root.querySelector('[data-custom-inputs]');
-    if (summaryLabel) summaryLabel.hidden = customSelected;
+    if (summaryLabel) summaryLabel.hidden = true;
     if (customInputs) customInputs.hidden = !customSelected;
   }
 

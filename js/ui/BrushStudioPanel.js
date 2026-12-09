@@ -4,6 +4,22 @@ import { BRUSH_EXAMPLE_GRIDS, brushExampleInputValue, brushExampleValueLabel } f
 import { hexToHsl, withSaturation, withLightness } from '../utils/color.js';
 import { t } from '../i18n/messages.js';
 
+const DEFAULT_STAMP_NEUTRAL_COLORS = Object.freeze(['#3f3f3f', '#c3c3c3', '#ffffff']);
+const STAMP_COLOR_LIMIT = 30;
+const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+
+export const getStampColorOptions = ({ palette = [], selectedColors = [] } = {}) => {
+	const coloredPalette = palette
+		.filter((hex) => typeof hex === 'string'
+			&& HEX_COLOR_PATTERN.test(hex)
+			&& (hexToHsl(hex)?.s ?? 0) >= 10)
+		.map((hex) => hex.toLowerCase());
+	const selected = selectedColors
+		.filter((hex) => typeof hex === 'string' && HEX_COLOR_PATTERN.test(hex))
+		.map((hex) => hex.toLowerCase());
+	return [...new Set([...DEFAULT_STAMP_NEUTRAL_COLORS, ...coloredPalette, ...selected])];
+};
+
 const RANGE_FIELDS = Object.freeze([
 	{ field: 'size', min: 1, max: 300, scale: 1, unit: 'px', label: 'ui.brushSize' },
 	{ field: 'alpha', min: 0, max: 100, scale: 100, unit: '%', label: 'ui.brushOpacity' },
@@ -301,9 +317,14 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		colorChips.className = 'brush-color-chips';
 		stampColorsSection.append(stampColorsHeading, colorChips);
 		const renderColorChips = () => {
-			const selected = new Set(brushState.get().colors);
+			const state = brushState.get();
+			const selected = new Set(state.colors);
+			const colors = getStampColorOptions({
+				palette: getPalette?.() || [],
+				selectedColors: state.colors,
+			});
 			colorChips.replaceChildren();
-			['#202020', '#808080', '#ffffff'].forEach((hex) => {
+			colors.forEach((hex) => {
 				const button = document.createElement('button');
 				button.type = 'button';
 				button.className = 'brush-color-chip';
@@ -694,10 +715,15 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 				}
 				const raw = button.dataset.brushExampleValue;
 				if (grid.field === 'colorMode' && (raw === 'random' || raw === 'series')) {
+					const currentColors = brushState.get().colors;
 					brushState.set({
 						colorMode: raw,
-						colors: ['#202020', '#808080', '#ffffff'],
+						...(currentColors.length ? {} : {
+							colors: getStampColorOptions({ palette: getPalette?.() || [] })
+								.slice(0, STAMP_COLOR_LIMIT),
+						}),
 					});
+					renderColorChips();
 				} else {
 					brushState.set({ [grid.field]: brushExampleInputValue(grid, raw) });
 				}

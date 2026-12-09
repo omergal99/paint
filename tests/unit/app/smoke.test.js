@@ -689,6 +689,9 @@ test('Settings dialog has a HISTORY tab with history controls', () => {
   assert.match(html, /data-settings-panel="history"/);
   assert.match(html, /id="setting-history-auto-save"/);
   assert.match(html, /id="setting-history-auto-save-mode"/);
+  assert.match(html, /<option value="interval" data-i18n="ui\.sessionAutoSaveInterval">/);
+  assert.match(html, /<option value="actions10" data-i18n="ui\.sessionAutoSaveActions10">/);
+  assert.match(html, /id="setting-history-auto-save-interval"/);
   assert.match(html, /id="setting-history-save-limit"/);
   assert.match(html, /id="settings-history-export-all"/);
   assert.match(html, /id="settings-history-clear"/);

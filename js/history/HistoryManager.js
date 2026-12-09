@@ -5,7 +5,12 @@
 // without retaining base64 strings for every undo step.
 
 import { estimateHistoryEntryBytes, summarizeHistoryMemory } from '../storage/MemoryBudget.js';
-import { EVENTS } from '../core/constants.js';
+import {
+	AUTOSAVE_ACTIONS_PER_SAVE,
+	AUTOSAVE_MODES,
+	EVENTS,
+	SESSION_AUTOSAVE_MODES,
+} from '../core/constants.js';
 
 export const MAX_HISTORY = 20;
 export const MAX_HISTORY_BYTES = 64 * 1024 * 1024;
@@ -167,7 +172,7 @@ export class HistoryManager {
     this.onChange = null; // callback(canUndo, canRedo)
     this._sessionPersistence = {
       enabled: true,
-      mode: 'lifecycle',
+      mode: AUTOSAVE_MODES.lifecycle,
       limit: MAX_HISTORY,
       intervalSeconds: 60,
     };
@@ -176,7 +181,7 @@ export class HistoryManager {
     this._sessionLifecycleHandler = () => {
       if (this._sessionPersistence.enabled
         && this._sessionPersistence.limit > 0
-        && this._sessionPersistence.mode === 'lifecycle') {
+        && this._sessionPersistence.mode === AUTOSAVE_MODES.lifecycle) {
         this._persistSessionBackup();
       }
     };
@@ -392,7 +397,7 @@ export class HistoryManager {
   // Store thumbnails only: object URLs and Blobs cannot survive a reload.
   configureSessionPersistence({
     enabled = true,
-    mode = 'lifecycle',
+    mode = AUTOSAVE_MODES.lifecycle,
     limit = MAX_HISTORY,
     intervalSeconds = 60,
   } = {}) {
@@ -402,7 +407,7 @@ export class HistoryManager {
       : 60;
     this._sessionPersistence = {
       enabled: Boolean(enabled),
-      mode: ['all', 'lifecycle', 'interval', 'actions10'].includes(mode) ? mode : 'lifecycle',
+      mode: SESSION_AUTOSAVE_MODES.includes(mode) ? mode : AUTOSAVE_MODES.lifecycle,
       limit: normalizedLimit,
       intervalSeconds: normalizedInterval,
     };
@@ -417,19 +422,19 @@ export class HistoryManager {
       return;
     }
     const mode = this._sessionPersistence.mode;
-    if (mode === 'all') {
+    if (mode === AUTOSAVE_MODES.all) {
       this._persistSessionBackup();
       return;
     }
-    if (mode === 'actions10') {
+    if (mode === AUTOSAVE_MODES.actions10) {
       this._sessionActionCount += 1;
-      if (this._sessionActionCount >= 10) {
+      if (this._sessionActionCount >= AUTOSAVE_ACTIONS_PER_SAVE) {
         this._sessionActionCount = 0;
         this._persistSessionBackup();
       }
       return;
     }
-    if (mode === 'interval') {
+    if (mode === AUTOSAVE_MODES.interval) {
       const now = Date.now();
       const elapsed = now - this._sessionLastPersistAt;
       if (!this._sessionLastPersistAt
