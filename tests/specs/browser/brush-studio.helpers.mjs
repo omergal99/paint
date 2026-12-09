@@ -64,6 +64,32 @@ export const createBrushStudioHarness = async ({ test, after }) => {
     assert.equal(actual, String(value), `Brush Studio accepted ${field}=${value}`);
   };
 
+  const resizeSidebar = async (targetWidth) => {
+    const handle = await browser.waitForFunction(`(() => {
+      const sidebar = document.querySelector('#right-sidebar');
+      const resizer = document.querySelector('#sidebar-resizer');
+      if (!sidebar || !resizer) return false;
+      const sidebarRect = sidebar.getBoundingClientRect();
+      const resizerRect = resizer.getBoundingClientRect();
+      return {
+        width: sidebarRect.width,
+        direction: getComputedStyle(sidebar).direction,
+        x: resizerRect.left + resizerRect.width / 2,
+        y: resizerRect.top + resizerRect.height / 2,
+      };
+    })()`);
+    const widthDelta = targetWidth - handle.width;
+    await browser.mouseDrag({
+      fromX: handle.x,
+      fromY: handle.y,
+      toX: handle.x + (handle.direction === 'rtl' ? widthDelta : -widthDelta),
+      toY: handle.y,
+    });
+    await browser.waitForFunction(
+      `Math.abs((document.querySelector('#right-sidebar')?.getBoundingClientRect().width || 0) - ${targetWidth}) < 2`,
+    );
+  };
+
   const hashCanvas = (selector) => browser.evaluate(`(() => {
     const canvas = document.querySelector(${JSON.stringify(selector)});
     if (!canvas) return null;
@@ -73,13 +99,64 @@ export const createBrushStudioHarness = async ({ test, after }) => {
     return hash >>> 0;
   })()`);
 
+  const previewInkHeight = () => browser.evaluate(`(() => {
+    const canvas = document.querySelector('[data-tag="sidebar-mirror-brush-studio"] .brush-studio-preview');
+    if (!canvas) return null;
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    let maximumRun = 0;
+    for (let x = 0; x < canvas.width; x += 1) {
+      let run = 0;
+      for (let y = 0; y < canvas.height; y += 1) {
+        run = pixels[(y * canvas.width + x) * 4 + 3] > 0 ? run + 1 : 0;
+        maximumRun = Math.max(maximumRun, run);
+      }
+    }
+    return maximumRun;
+  })()`);
+
+  const previewGeometry = () => browser.waitForFunction(`(() => {
+    const host = document.querySelector('[data-tag="sidebar-mirror-brush-studio"]');
+    const frame = host?.querySelector('.brush-studio-preview-frame');
+    const preview = host?.querySelector('.brush-studio-preview');
+    if (!frame || !preview) return false;
+    const frameRect = frame.getBoundingClientRect();
+    const previewRect = preview.getBoundingClientRect();
+    const pixelRatio = window.devicePixelRatio || 1;
+    const expectedWidth = Math.max(1, Math.round(frame.clientWidth * pixelRatio));
+    const expectedHeight = Math.max(1, Math.round(frame.clientHeight * pixelRatio));
+    if (preview.width !== expectedWidth || preview.height !== expectedHeight) return false;
+    return {
+      frame: {
+        left: frameRect.left,
+        top: frameRect.top,
+        right: frameRect.right,
+        bottom: frameRect.bottom,
+        clientWidth: frame.clientWidth,
+        clientHeight: frame.clientHeight,
+      },
+      preview: {
+        left: previewRect.left,
+        top: previewRect.top,
+        right: previewRect.right,
+        bottom: previewRect.bottom,
+        width: previewRect.width,
+        height: previewRect.height,
+        pixelWidth: preview.width,
+        pixelHeight: preview.height,
+      },
+    };
+  })()`);
+
   return Object.freeze({
     browserTest,
     clickVisible,
     fullCanvasHash: () => hashCanvas('#paint-canvas'),
     openStudio,
     paint,
+    previewInkHeight,
     previewHash: () => hashCanvas('[data-tag="sidebar-mirror-brush-studio"] canvas'),
+    previewGeometry,
+    resizeSidebar,
     setBrushControl,
   });
 };

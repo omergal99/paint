@@ -8,6 +8,24 @@ const DEFAULT_STAMP_NEUTRAL_COLORS = Object.freeze(['#3f3f3f', '#c3c3c3', '#ffff
 const STAMP_COLOR_LIMIT = 30;
 const ADDITIONAL_STAMP_COLOR_COUNT = 7;
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+const MAX_BRUSH_SIZE = 300;
+const PREVIEW_UNSCALED_SIZE = 32;
+
+export const mapBrushSizeToPreview = ({ size, maxDisplaySize } = {}) => {
+	const brushSize = Number(size);
+	const availableSize = Number(maxDisplaySize);
+	const boundedSize = Math.max(1, Math.min(
+		MAX_BRUSH_SIZE,
+		Number.isFinite(brushSize) ? brushSize : 1,
+	));
+	const maxPreviewSize = Math.max(1, Number.isFinite(availableSize) ? availableSize : 1);
+	const unscaledSize = Math.min(PREVIEW_UNSCALED_SIZE, maxPreviewSize * 0.6);
+	if (boundedSize <= unscaledSize) return boundedSize;
+
+	// Preserve 1:1 sizing for small brushes and compress the remaining range into the frame.
+	const progress = (boundedSize - unscaledSize) / (MAX_BRUSH_SIZE - unscaledSize);
+	return unscaledSize + progress * (maxPreviewSize - unscaledSize);
+};
 
 export const getAdditionalStampColors = ({ palette = [] } = {}) => {
 	const activePalette = new Set(palette
@@ -36,7 +54,7 @@ export const getStampColorOptions = ({
 };
 
 const RANGE_FIELDS = Object.freeze([
-	{ field: 'size', min: 1, max: 300, scale: 1, unit: 'px', label: 'ui.brushSize' },
+	{ field: 'size', min: 1, max: MAX_BRUSH_SIZE, scale: 1, unit: 'px', label: 'ui.brushSize' },
 	{ field: 'alpha', min: 0, max: 100, scale: 100, unit: '%', label: 'ui.brushOpacity' },
 	{ field: 'flow', min: 0, max: 100, scale: 100, unit: '%', label: 'ui.brushFlow' },
 	{ field: 'hardness', min: 0, max: 100, scale: 100, unit: '%', label: 'ui.brushHardness' },
@@ -302,7 +320,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 				numberInput.dataset.brushExampleInput = grid.id;
 				numberInput.dataset.tag = `brush-example-input-${grid.id}`;
 				numberInput.min = String(grid.id === 'size' ? 1 : 0);
-				numberInput.max = String(grid.id === 'size' ? 300 : 100);
+				numberInput.max = String(grid.id === 'size' ? MAX_BRUSH_SIZE : 100);
 				numberInput.step = '1';
 				numberInput.setAttribute('aria-label', t(grid.labelKey));
 				label.htmlFor = numberInput.id;
@@ -603,32 +621,45 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		const renderPreview = (state) => {
 			const size = Math.max(1, Number(state.size) || 1);
 			const scatter = Math.max(0, Math.min(1, Number(state.scatter) || 0));
-			// Reserve room for rotated square tips and their scatter offsets.
-			const stampExtent = size * (Math.SQRT2 + scatter) / 2;
-			const margin = Math.ceil(stampExtent + 8);
-			const previewWidth = Math.max(520, margin * 2 + 64);
-			const previewHeight = Math.max(300, Math.ceil(stampExtent * 2 + 92));
+			const logicalWidth = previewFrame.clientWidth;
+			const logicalHeight = previewFrame.clientHeight;
+			if (logicalWidth <= 0 || logicalHeight <= 0) return;
+			const pixelRatio = window.devicePixelRatio || 1;
+			const previewWidth = Math.max(1, Math.round(logicalWidth * pixelRatio));
+			const previewHeight = Math.max(1, Math.round(logicalHeight * pixelRatio));
 			if (preview.width !== previewWidth) preview.width = previewWidth;
 			if (preview.height !== previewHeight) preview.height = previewHeight;
 
 			const context = preview.getContext('2d');
 			if (!context) return;
-			context.clearRect(0, 0, preview.width, preview.height);
+			context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+			context.clearRect(0, 0, logicalWidth, logicalHeight);
 			const color = getPrimaryColor?.() || '#2563eb';
+			const maxPreviewSize = Math.max(1, (logicalHeight - 16) / (Math.SQRT2 + scatter));
+			const displaySize = mapBrushSizeToPreview({ size, maxDisplaySize: maxPreviewSize });
+			// Reserve room for rotated square tips and their scatter offsets.
+			const stampExtent = displaySize * (Math.SQRT2 + scatter) / 2;
+			const margin = Math.ceil(stampExtent + 8);
 			const renderer = createBrushStrokeRenderer(context, {
 				...state,
-				size: state.size,
+				size: displaySize,
 				spacing: state.spacing,
 			}, { color, alpha: state.alpha });
-			const startX = margin;
-			const endX = preview.width - margin;
-			const centerY = preview.height / 2;
+			const startX = Math.min(margin, logicalWidth / 2);
+			const endX = Math.max(startX, logicalWidth - startX);
+			const centerY = logicalHeight / 2;
+			const amplitude = Math.max(0, Math.min(logicalHeight / 6, centerY - stampExtent - 2));
+			const pathWidth = Math.max(1, endX - startX);
 			for (let x = startX; x <= endX; x += 8) {
 				const y = centerY
-					+ Math.sin((x - startX) / (endX - startX) * Math.PI * 2) * 38;
+					+ Math.sin((x - startX) / pathWidth * Math.PI * 2) * amplitude;
 				renderer.drawTo({ x, y });
 			}
 		};
+		const previewResizeObserver = typeof ResizeObserver === 'undefined'
+			? null
+			: new ResizeObserver(() => renderPreview(latestState));
+		previewResizeObserver?.observe(previewFrame);
 
 		const presetPatch = (preset) => ({
 			size: preset.size,
@@ -895,6 +926,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		window.addEventListener('paint:palette-change', renderColorChips);
 		return () => {
 			unsubscribe();
+			previewResizeObserver?.disconnect();
 			window.removeEventListener('paint:locale-change', refreshLocale);
 			window.removeEventListener('paint:primary-color-change', refreshPreviewColor);
 			window.removeEventListener('paint:palette-change', renderColorChips);

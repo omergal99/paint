@@ -1,7 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getAdditionalStampColors, getStampColorOptions } from '../../../js/ui/BrushStudioPanel.js';
+import {
+	getAdditionalStampColors,
+	getStampColorOptions,
+	mapBrushSizeToPreview,
+} from '../../../js/ui/BrushStudioPanel.js';
 import { COLOR_PALETTES } from '../../../js/utils/color.js';
+
+test('Brush preview keeps small sizes true and continues scaling larger sizes within the frame', () => {
+	const maxDisplaySize = 72;
+	const sizes = [1, 16, 32, 64, 100, 150, 300].map((size) => (
+		mapBrushSizeToPreview({ size, maxDisplaySize })
+	));
+
+	assert.equal(sizes[0], 1);
+	assert.equal(sizes[1], 16);
+	for (let index = 1; index < sizes.length; index += 1) {
+		assert.ok(sizes[index] > sizes[index - 1], 'each larger brush remains visibly larger');
+		assert.ok(sizes[index] <= maxDisplaySize, 'preview size stays inside the frame');
+	}
+	assert.equal(sizes.at(-1), maxDisplaySize);
+});
+
+test('Brush preview continues scaling when scatter reduces the available stamp size', () => {
+	const maxDisplaySize = 42;
+	const sizes = [16, 30, 75, 150, 300].map((size) => (
+		mapBrushSizeToPreview({ size, maxDisplaySize })
+	));
+
+	for (let index = 1; index < sizes.length; index += 1) {
+		assert.ok(sizes[index] > sizes[index - 1]);
+		assert.ok(sizes[index] <= maxDisplaySize);
+	}
+	assert.equal(sizes.at(-1), maxDisplaySize);
+});
 
 test('Stamp Colors keep the Paint palette hues and only three default neutrals', () => {
 	const options = getStampColorOptions({

@@ -1750,8 +1750,23 @@ test('W4 text/studio/selection contracts (phase 1)', () => {
   assert.match(textTool, /ctx\.getTextEnterSaves\?\.\(\) !== false/);
   assert.match(textTool, /!event\.shiftKey/);
   assert.match(textTool, /t\('ui\.textEditorOk'\)/);
-  // W4-03: taller brush studio preview so large brushes are not clipped.
-  assert.match(read('js/ui/BrushStudioPanel.js'), /preview\.height = 88;/);
+  // W4-03: Brush preview canvas tracks the clipped frame at the current DPR.
+  const brushPanel = read('js/ui/BrushStudioPanel.js');
+  const styles = read('css/styles.css');
+  assert.match(
+    brushPanel,
+    /const previewWidth = Math\.max\(1, Math\.round\(logicalWidth \* pixelRatio\)\);/,
+  );
+  assert.match(
+    brushPanel,
+    /const previewHeight = Math\.max\(1, Math\.round\(logicalHeight \* pixelRatio\)\);/,
+  );
+  assert.match(brushPanel, /previewResizeObserver\?\.observe\(previewFrame\);/);
+  assert.match(styles, /\.brush-studio-preview-frame\s*\{[^}]*overflow:\s*hidden;/);
+  assert.match(
+    styles,
+    /\.brush-studio-preview\s*\{[^}]*inset:\s*0;[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*pointer-events:\s*none;/,
+  );
   // W4-05: slider-duplicated example rows collapse under an Advanced toggle.
   assert.match(read('js/ui/BrushStudioPanel.js'), /SLIDER_OWNED_IDS/);
   assert.match(read('css/styles.css'), /\.brush-studio-advanced-toggle/);

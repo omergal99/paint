@@ -6,8 +6,21 @@ const {
   browserTest,
   openStudio,
   previewHash,
+  previewInkHeight,
+  previewGeometry,
+  resizeSidebar,
   setBrushControl,
 } = await createBrushStudioHarness({ test, after });
+
+const assertPreviewFitsFrame = (geometry) => {
+  assert.ok(geometry.preview.left >= geometry.frame.left);
+  assert.ok(geometry.preview.top >= geometry.frame.top);
+  assert.ok(geometry.preview.right <= geometry.frame.right);
+  assert.ok(geometry.preview.bottom <= geometry.frame.bottom);
+  assert.ok(Math.abs((geometry.frame.bottom - geometry.frame.top) - 120) <= 1);
+  assert.ok(Math.abs(geometry.preview.width - geometry.frame.clientWidth) <= 1);
+  assert.ok(Math.abs(geometry.preview.height - geometry.frame.clientHeight) <= 1);
+};
 
 browserTest({
   id: 'brush-studio-spacing-preview',
@@ -18,9 +31,24 @@ browserTest({
 }, async ({ step }) => {
   await step('Open Brush Studio and configure a visible stamp preview', async () => {
     await openStudio();
+    assertPreviewFitsFrame(await previewGeometry());
+    await resizeSidebar(520);
     await setBrushControl('size', 30);
     await setBrushControl('flow', 50);
     await setBrushControl('spacing', 100);
+  });
+  await step('Preview canvas stays within its frame at the largest brush size', async () => {
+    const smallBrushPreview = await previewHash();
+    let previousInkHeight = await previewInkHeight();
+    for (const size of [75, 150, 300]) {
+      await setBrushControl('size', size);
+      assertPreviewFitsFrame(await previewGeometry());
+      const inkHeight = await previewInkHeight();
+      assert.ok(inkHeight > previousInkHeight, `brush size ${size} continues growing in the preview`);
+      previousInkHeight = inkHeight;
+    }
+    assert.notEqual(await previewHash(), smallBrushPreview);
+    await setBrushControl('size', 30);
   });
   let hundredPercentPreview;
   await step('Capture the 100 percent spacing preview', async () => {
