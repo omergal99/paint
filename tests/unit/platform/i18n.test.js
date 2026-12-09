@@ -61,7 +61,12 @@ test('English catalog covers every declared key and keeps markup out of translat
 	);
 	assert.deepEqual(findInvalidAnnotatedMessages(EN_MESSAGES), []);
 	assert.deepEqual(ANNOTATED_MESSAGE_KEYS, []);
-	assert.deepEqual(RICH_TEXT_MESSAGE_KEYS, ['ui.showStatusSelection', 'ui.showZoomSlider']);
+	assert.deepEqual(RICH_TEXT_MESSAGE_KEYS, [
+		'ui.showStatusSelection',
+		'ui.showZoomSlider',
+		'ui.autoSaveHistoryWhen',
+		'ui.autoSaveSessionWhen',
+	]);
 });
 
 test('t interpolates text values, preserves an omitted placeholder, and has a stable missing-key result', () => {

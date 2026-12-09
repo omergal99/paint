@@ -2,7 +2,9 @@ import { STORAGE_KEYS } from '../core/constants.js';
 
 export const BRUSH_STATE_SCHEMA_VERSION = 1;
 export const BRUSH_STYLE_OPTIONS = Object.freeze(['round', 'calligraphic']);
-export const BRUSH_TIP_OPTIONS = Object.freeze(['round', 'soft', 'square', 'diamond', 'ellipse', 'line']);
+export const BRUSH_TIP_OPTIONS = Object.freeze([
+	'round', 'soft', 'square', 'diamond', 'ellipse', 'line', 'star', 'octopus',
+]);
 
 // SSOT for stamp blending: the panel select, the renderer, and tests all read
 // this one table. `composite` is the canvas `globalCompositeOperation` value.
@@ -61,8 +63,9 @@ const DEFAULT_BRUSH_STATE = Object.freeze({
 	blendMode: 'normal',
 	colorMode: 'single',
 	colors: Object.freeze([]),
+	multipleTipShapes: false,
 	randomShape: false,
-	randomTipShapes: Object.freeze(['round', 'soft', 'square', 'diamond', 'ellipse', 'line']),
+	randomTipShapes: Object.freeze(['round']),
 	presets: Object.freeze([]),
 	history: Object.freeze([]),
 	dynamics: Object.freeze({
@@ -109,10 +112,11 @@ const normalizeValue = (key, value) => {
 	if (key === 'blendMode') return BRUSH_BLEND_MODE_IDS.includes(value) ? value : null;
 	if (key === 'colorMode') return BRUSH_COLOR_MODE_IDS.includes(value) ? value : null;
 	if (key === 'randomShape') return typeof value === 'boolean' ? value : null;
+	if (key === 'multipleTipShapes') return typeof value === 'boolean' ? value : null;
 	if (key === 'randomTipShapes') {
 		if (!Array.isArray(value)) return null;
 		const valid = value.filter((shape) => BRUSH_TIP_OPTIONS.includes(shape));
-		return clone(valid.length ? valid : ['round', 'soft', 'square', 'diamond', 'ellipse', 'line']).slice(0, BRUSH_TIP_OPTIONS.length);
+		return clone(valid.length ? valid : ['round']).slice(0, BRUSH_TIP_OPTIONS.length);
 	}
 	if (key === 'colors') {
 		if (!Array.isArray(value)) return null;
@@ -153,6 +157,10 @@ const readStoredState = (storage, key) => {
 		for (const field of Object.keys(DEFAULT_BRUSH_STATE)) {
 			const normalized = normalizeValue(field, saved[field]);
 			if (normalized !== null && normalized !== undefined) state[field] = normalized;
+		}
+		if (!Object.hasOwn(saved, 'multipleTipShapes')) {
+			state.multipleTipShapes = saved.randomShape === true;
+			if (!state.multipleTipShapes) state.randomTipShapes = [state.tipShape];
 		}
 		return state;
 	} catch (error) {
@@ -201,6 +209,8 @@ export const createBrushState = ({
 			}
 			next[field] = normalized;
 		}
+		if (patch.multipleTipShapes === false) next.randomShape = false;
+		if (patch.randomShape === true) next.multipleTipShapes = true;
 		state = next;
 		persist();
 		notify();

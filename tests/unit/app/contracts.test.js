@@ -44,6 +44,7 @@ import {
 	SESSION_AUTOSAVE_MODES,
 	SESSION_SAVE_LIMIT_OPTIONS,
 	SESSION_AUTOSAVE_INTERVAL_OPTIONS,
+	AUTOSAVE_ACTIONS_PER_SAVE,
 	INTERFACE_DENSITIES,
 	INTERFACE_SPACING_SCALES,
 } from '../../../js/core/constants.js';
@@ -1437,9 +1438,10 @@ test('new profiles default to lifecycle History saves without overwriting existi
 	);
 });
 
-test('History interval and every-10-actions modes persist and validate', () => {
+test('History interval and configurable action thresholds persist and validate', () => {
 	const storage = memoryStorage();
 	const settings = createPaintSettingsStore({ storage });
+	assert.equal(settings.get().historyAutoSaveActionsPerSave, AUTOSAVE_ACTIONS_PER_SAVE);
 	settings.set({
 		historyAutoSaveMode: 'interval',
 		historyAutoSaveIntervalSeconds: 30,
@@ -1448,9 +1450,12 @@ test('History interval and every-10-actions modes persist and validate', () => {
 	assert.equal(restored.historyAutoSaveMode, 'interval');
 	assert.equal(restored.historyAutoSaveIntervalSeconds, 30);
 
-	settings.set({ historyAutoSaveMode: 'actions10' });
+	settings.set({ historyAutoSaveMode: 'actions10', historyAutoSaveActionsPerSave: 42 });
 	restored = createPaintSettingsStore({ storage }).get();
 	assert.equal(restored.historyAutoSaveMode, 'actions10');
+	assert.equal(restored.historyAutoSaveActionsPerSave, 42);
+	settings.set({ historyAutoSaveActionsPerSave: 1001 });
+	assert.equal(settings.get().historyAutoSaveActionsPerSave, AUTOSAVE_ACTIONS_PER_SAVE);
 
 	settings.set({
 		historyAutoSaveMode: 'unknown',
@@ -1509,23 +1514,27 @@ test('Session autosave mode, interval, and save limit persist and validate', () 
 	assert.equal(settings.get().sessionAutoSaveMode, 'lifecycle');
 	assert.equal(settings.get().sessionSaveLimit, 20);
 	assert.equal(settings.get().sessionAutoSaveIntervalSeconds, 60);
+	assert.equal(settings.get().sessionAutoSaveActionsPerSave, AUTOSAVE_ACTIONS_PER_SAVE);
 
 	settings.set({
 		sessionAutoSave: false,
 		sessionAutoSaveMode: 'actions10',
 		sessionSaveLimit: 50,
 		sessionAutoSaveIntervalSeconds: 300,
+		sessionAutoSaveActionsPerSave: 25,
 	});
 	const restored = createPaintSettingsStore({ storage }).get();
 	assert.equal(restored.sessionAutoSave, false);
 	assert.equal(restored.sessionAutoSaveMode, 'actions10');
 	assert.equal(restored.sessionSaveLimit, 50);
 	assert.equal(restored.sessionAutoSaveIntervalSeconds, 300);
+	assert.equal(restored.sessionAutoSaveActionsPerSave, 25);
 
 	settings.set({
 		sessionAutoSaveMode: 'invalid',
 		sessionSaveLimit: 37,
 		sessionAutoSaveIntervalSeconds: 7,
+		sessionAutoSaveActionsPerSave: 0,
 	});
 	assert.equal(settings.get().sessionAutoSaveMode, DEFAULT_SETTINGS.sessionAutoSaveMode);
 	assert.equal(settings.get().sessionSaveLimit, DEFAULT_SETTINGS.sessionSaveLimit);
@@ -1533,6 +1542,7 @@ test('Session autosave mode, interval, and save limit persist and validate', () 
 		settings.get().sessionAutoSaveIntervalSeconds,
 		DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
 	);
+	assert.equal(settings.get().sessionAutoSaveActionsPerSave, AUTOSAVE_ACTIONS_PER_SAVE);
 	assert.deepEqual([...SESSION_AUTOSAVE_MODES], ['lifecycle', 'all', 'interval', 'actions10']);
 	assert.deepEqual([...SESSION_SAVE_LIMIT_OPTIONS], [0, 10, 20, 50, 100]);
 	assert.deepEqual([...SESSION_AUTOSAVE_INTERVAL_OPTIONS], [10, 30, 60, 300]);
@@ -1590,9 +1600,14 @@ test('Session persistence policies dispatch without recursion and lifecycle pers
 	manager._maybePersistSessionBackup();
 	assert.equal(persistCalls, 1, 'all snapshots persist directly');
 
-	manager.configureSessionPersistence({ enabled: true, mode: 'actions10', limit: 20 });
+	manager.configureSessionPersistence({
+		enabled: true,
+		mode: 'actions10',
+		limit: 20,
+		actionsPerSave: 3,
+	});
 	persistCalls = 0;
-	for (let index = 0; index < 9; index += 1) manager._maybePersistSessionBackup();
+	for (let index = 0; index < 2; index += 1) manager._maybePersistSessionBackup();
 	assert.equal(persistCalls, 0);
 	manager._maybePersistSessionBackup();
 	assert.equal(persistCalls, 1);

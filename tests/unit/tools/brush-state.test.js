@@ -40,7 +40,9 @@ test('brush state persists validated settings and notifies subscribers', () => {
 		blendMode: 'normal',
 		colorMode: 'single',
 		colors: [],
+		multipleTipShapes: false,
 		randomShape: false,
+		randomTipShapes: ['round'],
 		presets: [],
 		history: [],
 		dynamics: { pressureSize: false, pressureFlow: false, speedSize: 0, speedFlow: 0 },
@@ -84,7 +86,36 @@ test('brush state rejects invalid fields and ignores unsupported persisted schem
 		'colour sets keep only valid lower-cased hex values',
 	);
 	assert.equal(brushState.set({ randomShape: true }).randomShape, true);
+	assert.equal(brushState.get().multipleTipShapes, true, 'random selection requires multiple-shape mode');
+	assert.equal(brushState.set({ multipleTipShapes: false }).randomShape, false);
 	assert.throws(() => brushState.set({ randomShape: 'yes' }), /Invalid brush setting/);
+});
+
+test('legacy random tip selections migrate into multiple-shape mode', () => {
+	const storage = createStorage();
+	storage.setItem('paint:brush', JSON.stringify({
+		schemaVersion: BRUSH_STATE_SCHEMA_VERSION,
+		tipShape: 'square',
+		randomShape: true,
+		randomTipShapes: ['square', 'star'],
+	}));
+	const brushState = createBrushState({ storage });
+	assert.equal(brushState.get().multipleTipShapes, true);
+	assert.equal(brushState.get().randomShape, true);
+	assert.deepEqual(brushState.get().randomTipShapes, ['square', 'star']);
+});
+
+test('legacy single-shape preferences do not preselect every tip in multi mode', () => {
+	const storage = createStorage();
+	storage.setItem('paint:brush', JSON.stringify({
+		schemaVersion: BRUSH_STATE_SCHEMA_VERSION,
+		tipShape: 'square',
+		randomShape: false,
+		randomTipShapes: ['round', 'soft', 'square', 'diamond', 'ellipse', 'line'],
+	}));
+	const brushState = createBrushState({ storage });
+	assert.equal(brushState.get().multipleTipShapes, false);
+	assert.deepEqual(brushState.get().randomTipShapes, ['square']);
 });
 
 test('custom preset rename controls delegate events through the Brush Studio root', () => {

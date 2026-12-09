@@ -194,6 +194,11 @@ export const AUTOSAVE_INTERVAL_OPTIONS = Object.freeze([10, 30, 60, 300]);
 export const HISTORY_AUTOSAVE_INTERVAL_OPTIONS = AUTOSAVE_INTERVAL_OPTIONS;
 export const SESSION_AUTOSAVE_INTERVAL_OPTIONS = AUTOSAVE_INTERVAL_OPTIONS;
 export const AUTOSAVE_ACTIONS_PER_SAVE = 10;
+export const AUTOSAVE_ACTIONS_PER_SAVE_MIN = 1;
+export const AUTOSAVE_ACTIONS_PER_SAVE_MAX = 1000;
+export const isValidAutoSaveActionsPerSave = (value) => Number.isInteger(Number(value))
+	&& Number(value) >= AUTOSAVE_ACTIONS_PER_SAVE_MIN
+	&& Number(value) <= AUTOSAVE_ACTIONS_PER_SAVE_MAX;
 export const INTERFACE_DENSITIES = Object.freeze(['compact', 'regular', 'wide']);
 export const INTERFACE_SPACING_SCALES = Object.freeze([0.25, 0.5, 1, 1.5, 2]);
 
@@ -324,11 +329,13 @@ export const DEFAULT_SETTINGS = Object.freeze({
 	historyAutoSave: true,
 	historyAutoSaveMode: 'lifecycle',
 	historyAutoSaveIntervalSeconds: 60,
+	historyAutoSaveActionsPerSave: AUTOSAVE_ACTIONS_PER_SAVE,
 	historyLimit: 50,
 	sessionAutoSave: true,
 	sessionAutoSaveMode: 'lifecycle',
 	sessionSaveLimit: 20,
 	sessionAutoSaveIntervalSeconds: 60,
+	sessionAutoSaveActionsPerSave: AUTOSAVE_ACTIONS_PER_SAVE,
 	textHistoryLimit: 20,
 	statusFlashDuration: STATUS_FLASH_DURATION.defaultMs,
 	showStatusPointer: true,

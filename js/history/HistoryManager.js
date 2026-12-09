@@ -10,6 +10,7 @@ import {
 	AUTOSAVE_MODES,
 	EVENTS,
 	SESSION_AUTOSAVE_MODES,
+	isValidAutoSaveActionsPerSave,
 } from '../core/constants.js';
 
 export const MAX_HISTORY = 20;
@@ -400,6 +401,7 @@ export class HistoryManager {
     mode = AUTOSAVE_MODES.lifecycle,
     limit = MAX_HISTORY,
     intervalSeconds = 60,
+    actionsPerSave = AUTOSAVE_ACTIONS_PER_SAVE,
   } = {}) {
     const normalizedLimit = Number.isInteger(Number(limit)) ? Math.max(0, Number(limit)) : MAX_HISTORY;
     const normalizedInterval = Number.isFinite(Number(intervalSeconds))
@@ -410,6 +412,9 @@ export class HistoryManager {
       mode: SESSION_AUTOSAVE_MODES.includes(mode) ? mode : AUTOSAVE_MODES.lifecycle,
       limit: normalizedLimit,
       intervalSeconds: normalizedInterval,
+      actionsPerSave: isValidAutoSaveActionsPerSave(actionsPerSave)
+        ? Number(actionsPerSave)
+        : AUTOSAVE_ACTIONS_PER_SAVE,
     };
     this._sessionActionCount = 0;
     this._sessionLastPersistAt = 0;
@@ -428,7 +433,7 @@ export class HistoryManager {
     }
     if (mode === AUTOSAVE_MODES.actions10) {
       this._sessionActionCount += 1;
-      if (this._sessionActionCount >= AUTOSAVE_ACTIONS_PER_SAVE) {
+      if (this._sessionActionCount >= this._sessionPersistence.actionsPerSave) {
         this._sessionActionCount = 0;
         this._persistSessionBackup();
       }

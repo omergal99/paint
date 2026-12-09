@@ -1,4 +1,8 @@
-import { AUTOSAVE_ACTIONS_PER_SAVE, AUTOSAVE_MODES } from '../core/constants.js';
+import {
+	AUTOSAVE_ACTIONS_PER_SAVE,
+	AUTOSAVE_MODES,
+	isValidAutoSaveActionsPerSave,
+} from '../core/constants.js';
 
 const isChangeDrivenMode = (mode) => [
 	AUTOSAVE_MODES.all,
@@ -24,12 +28,16 @@ export const createHistoryAutoSaveController = ({
 	const readConfiguration = () => {
 		const preferences = getPreferences?.() || {};
 		const intervalSeconds = Number(preferences.intervalSeconds);
+		const configuredActionsPerSave = Number(preferences.actionsPerSave);
 		return {
 			enabled: preferences.autoSave === true,
 			mode: preferences.mode,
 			intervalSeconds: Number.isFinite(intervalSeconds) && intervalSeconds > 0
 				? intervalSeconds
 				: 60,
+			actionsPerSave: isValidAutoSaveActionsPerSave(configuredActionsPerSave)
+				? configuredActionsPerSave
+				: AUTOSAVE_ACTIONS_PER_SAVE,
 		};
 	};
 
@@ -83,8 +91,11 @@ export const createHistoryAutoSaveController = ({
 		if (lastConfiguration
 			&& lastConfiguration.enabled === configuration.enabled
 			&& lastConfiguration.mode === configuration.mode
-			&& lastConfiguration.intervalSeconds === configuration.intervalSeconds) return;
+			&& lastConfiguration.intervalSeconds === configuration.intervalSeconds
+			&& lastConfiguration.actionsPerSave === configuration.actionsPerSave) return;
 		const previousMode = lastConfiguration?.mode;
+		const actionThresholdChanged = lastConfiguration
+			&& lastConfiguration.actionsPerSave !== configuration.actionsPerSave;
 		lastConfiguration = configuration;
 		clearTimer();
 		if (!configuration.enabled || !isChangeDrivenMode(configuration.mode)) {
@@ -92,7 +103,7 @@ export const createHistoryAutoSaveController = ({
 			actionCount = 0;
 			return;
 		}
-		if (previousMode !== configuration.mode) {
+		if (previousMode !== configuration.mode || actionThresholdChanged) {
 			pending = false;
 			actionCount = 0;
 		} else if (pending) {
@@ -115,7 +126,7 @@ export const createHistoryAutoSaveController = ({
 		}
 		if (configuration.mode === AUTOSAVE_MODES.actions10) {
 			actionCount += 1;
-			if (actionCount >= AUTOSAVE_ACTIONS_PER_SAVE) {
+			if (actionCount >= configuration.actionsPerSave) {
 				actionCount = 0;
 				pending = true;
 				schedulePending({ replace: true });

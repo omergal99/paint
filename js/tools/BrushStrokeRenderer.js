@@ -51,9 +51,11 @@ export const createBrushStrokeRenderer = (context, brush, {
 		: [];
 	const useStampColors = (colorMode === 'random' || colorMode === 'series') && stampColors.length > 1;
 	const randomShape = brush?.randomShape === true;
+	const multipleTipShapes = brush?.multipleTipShapes === true || randomShape;
 	const randomTipShapes = Array.isArray(brush?.randomTipShapes)
 		? brush.randomTipShapes.filter((shape) => BRUSH_TIP_OPTIONS.includes(shape))
-		: BRUSH_TIP_OPTIONS;
+		: [tipShape];
+	let tipSeriesIndex = 0;
 	let seriesIndex = 0;
 	const supportsEllipse = typeof context.ellipse === 'function';
 	let previous = null;
@@ -82,9 +84,16 @@ export const createBrushStrokeRenderer = (context, brush, {
 		return stampColors[Math.floor(random() * stampColors.length) % stampColors.length];
 	};
 
-	const resolveShape = () => (randomShape
-		? randomTipShapes[Math.floor(random() * randomTipShapes.length) % randomTipShapes.length] || tipShape
-		: tipShape);
+	const resolveShape = () => {
+		if (!multipleTipShapes || !randomTipShapes.length) return tipShape;
+		if (randomShape) {
+			return randomTipShapes[Math.floor(random() * randomTipShapes.length) % randomTipShapes.length]
+				|| tipShape;
+		}
+		const shape = randomTipShapes[tipSeriesIndex % randomTipShapes.length] || tipShape;
+		tipSeriesIndex += 1;
+		return shape;
+	};
 
 	const stamp = (point, stampAlpha = alpha, sizeMultiplier = 1) => {
 		const stampSize = Math.max(1, size * sizeMultiplier);
@@ -111,6 +120,40 @@ export const createBrushStrokeRenderer = (context, brush, {
 			} else {
 				context.fillRect(x - stampWidth / 2, y - radius, stampWidth, stampSize);
 			}
+		} else if (shape === 'star') {
+			context.translate(x, y);
+			if (rotation) context.rotate(rotation);
+			context.beginPath();
+			for (let point = 0; point < 10; point += 1) {
+				const angle = -Math.PI / 2 + point * Math.PI / 5;
+				const reach = radius * (point % 2 === 0 ? 1 : 0.45);
+				const px = Math.cos(angle) * reach;
+				const py = Math.sin(angle) * reach;
+				if (point === 0) context.moveTo(px, py);
+				else context.lineTo(px, py);
+			}
+			context.closePath();
+			context.fill();
+		} else if (shape === 'octopus') {
+			context.translate(x, y);
+			if (rotation) context.rotate(rotation);
+			context.beginPath();
+			context.moveTo(-radius * 0.5, 0);
+			context.bezierCurveTo(-radius * 0.65, -radius * 0.85,
+				radius * 0.65, -radius * 0.85, radius * 0.5, 0);
+			context.lineTo(radius * 0.9, radius * 0.3);
+			context.lineTo(radius * 0.78, radius * 0.46);
+			context.lineTo(radius * 0.56, radius * 0.14);
+			context.lineTo(radius * 0.38, radius * 0.48);
+			context.lineTo(radius * 0.2, radius * 0.16);
+			context.lineTo(0, radius * 0.5);
+			context.lineTo(-radius * 0.2, radius * 0.16);
+			context.lineTo(-radius * 0.38, radius * 0.48);
+			context.lineTo(-radius * 0.56, radius * 0.14);
+			context.lineTo(-radius * 0.78, radius * 0.46);
+			context.lineTo(-radius * 0.9, radius * 0.3);
+			context.closePath();
+			context.fill();
 		} else if (shape === 'diamond') {
 			// Half-diagonal r*sqrt(2): exactly the size x size square rotated 45
 			// degrees, so the diamond matches the square tip's footprint and the

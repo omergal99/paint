@@ -9,14 +9,19 @@
 
 :root {
 	--spacing-unit: 8px;
+	/* Half-step scale: space-1 through space-12 resolve to 2px through 24px. */
 	--space-1: calc(var(--spacing-unit) * .25);
 	--space-2: calc(var(--spacing-unit) * .5);
 	--space-3: calc(var(--spacing-unit) * .75);
 	--space-4: calc(var(--spacing-unit) * 1);
 	--space-5: calc(var(--spacing-unit) * 1.25);
 	--space-6: calc(var(--spacing-unit) * 1.5);
-	--space-7: calc(var(--spacing-unit) * 2);
-	--space-8: calc(var(--spacing-unit) * 3);
+	--space-7: calc(var(--spacing-unit) * 1.75);
+	--space-8: calc(var(--spacing-unit) * 2);
+	--space-9: calc(var(--spacing-unit) * 2.25);
+	--space-10: calc(var(--spacing-unit) * 2.5);
+	--space-11: calc(var(--spacing-unit) * 2.75);
+	--space-12: calc(var(--spacing-unit) * 3);
 	/* Selection frame. Two states: the marquee being dragged paints with the
 	   thin "selecting" colour, an established selection switches to the
 	   thicker/darker "active" colour. Overridable from Settings. */
@@ -2091,7 +2096,7 @@ html[dir="rtl"] .ci-toggle[aria-expanded="true"] .menu-arrow {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	padding: var(--space-4) var(--space-5);
+	padding: var(--space-2);
 	background: var(--w10-ribbon-bg);
 	border-bottom: 1px solid var(--w10-border);
 }
@@ -2132,7 +2137,7 @@ body.dark-mode .sidebar-close {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	padding: var(--space-4);
+	padding: var(--space-2);
 	overflow: auto;
 	min-width: 0;
 	min-height: 0;
@@ -4281,7 +4286,7 @@ dialog h3 {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	margin: 0 0 5px;
+	margin: 0;
 	font-size: 12px;
 }
 .brush-studio-heading .icon {
@@ -4327,10 +4332,13 @@ dialog h3 {
 	gap: var(--space-4);
 	min-width: 0;
 }
-.brush-studio-preview {
+.brush-studio-preview-frame {
 	order: 1;
+	position: relative;
 	width: 100%;
 	height: 120px;
+	min-width: 0;
+	overflow: visible;
 	border: 1px solid var(--w10-border);
 	border-radius: 3px;
 	background-color: var(--w10-bg);
@@ -4346,20 +4354,33 @@ dialog h3 {
 		6px -6px,
 		-6px 0;
 }
-.brush-studio-controls { order: 2; }
+.brush-studio-preview {
+	position: absolute;
+	inset-inline: 0;
+	top: 50%;
+	display: block;
+	width: 100%;
+	height: auto;
+	transform: translateY(-50%);
+	background: transparent;
+}
+.brush-studio-controls {
+	order: 2;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0 var(--space-4);
+}
 .brush-studio-choice-group { order: 3; }
 .brush-studio-check { order: 4; }
-.brush-studio-random-tip-choices { order: 5; }
-.brush-studio-stamp-colors { order: 6; }
+.brush-studio-color-options { order: 6; }
 .brush-studio-dynamics { order: 7; }
 .brush-studio-examples { order: 8; }
 .brush-studio-presets { order: 9; }
 .brush-studio-history { order: 10; }
-.brush-studio-controls,
 .brush-studio-dynamics {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 5px 8px;
+	gap: 5px var(--space-4);
 }
 .brush-studio-control,
 .brush-studio-dynamic-range {
@@ -4436,31 +4457,6 @@ dialog h3 {
 .brush-studio-history-chip:hover {
 	border-color: var(--w10-accent);
 	background: var(--w10-hover);
-}
-.brush-studio-random-tip-choices {
-	display: flex;
-	gap: var(--space-2);
-	flex-wrap: wrap;
-}
-.brush-studio-random-tip-choices[hidden] {
-	display: none;
-}
-.brush-studio-random-tip {
-	width: 30px;
-	height: 27px;
-	display: grid;
-	place-items: center;
-	padding: 3px;
-	border: 1px solid var(--w10-border);
-	border-radius: 3px;
-	background: var(--w10-bg);
-	color: var(--w10-text-dim);
-	cursor: pointer;
-}
-.brush-studio-random-tip.active {
-	border-color: var(--w10-accent);
-	background: var(--w10-hover);
-	color: var(--w10-accent);
 }
 .brush-studio-preset .icon {
 	width: 13px;

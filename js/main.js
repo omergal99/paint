@@ -94,6 +94,7 @@ import { APP_VERSION } from "./version.js";
 import {
   DEFAULT_SETTINGS,
   AUTOSAVE_MODES,
+  isValidAutoSaveActionsPerSave,
   CUSTOM_ACTION_COMMANDS,
   EVENTS,
   HISTORY_LIMIT_OPTIONS,
@@ -489,6 +490,9 @@ const getHistoryPrefs = () => {
     )
       ? Number(s.historyAutoSaveIntervalSeconds)
       : DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds,
+    actionsPerSave: isValidAutoSaveActionsPerSave(s.historyAutoSaveActionsPerSave)
+      ? Number(s.historyAutoSaveActionsPerSave)
+      : DEFAULT_SETTINGS.historyAutoSaveActionsPerSave,
   };
 };
 
@@ -590,6 +594,8 @@ historyManager.configureSessionPersistence({
   )
     ? Number(readSettings().sessionAutoSaveIntervalSeconds)
     : DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
+  actionsPerSave: readSettings().sessionAutoSaveActionsPerSave
+    ?? DEFAULT_SETTINGS.sessionAutoSaveActionsPerSave,
 });
 const backgroundRemovalService = createBackgroundRemovalService({
   localProvider: createLocalColorKeyProvider(),

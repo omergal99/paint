@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getStampColorOptions } from '../../../js/ui/BrushStudioPanel.js';
+import { getAdditionalStampColors, getStampColorOptions } from '../../../js/ui/BrushStudioPanel.js';
+import { COLOR_PALETTES } from '../../../js/utils/color.js';
 
 test('Stamp Colors keep the Paint palette hues and only three default neutrals', () => {
 	const options = getStampColorOptions({
@@ -34,4 +35,24 @@ test('Stamp Colors retain selected colors from outside the active Paint palette'
 		'#00ff00',
 		'#000000',
 	]);
+});
+
+test('Stamp Colors add one row of distinct saturated colors without extra blacks or grays', () => {
+	const palette = COLOR_PALETTES[0];
+	const additionalColors = getAdditionalStampColors({ palette });
+	const options = getStampColorOptions({ palette, additionalColors });
+
+	assert.deepEqual(additionalColors, [
+		'#880015',
+		'#ed1c24',
+		'#ff7f27',
+		'#fff200',
+		'#22b14c',
+		'#00a2e8',
+		'#3f48cc',
+	]);
+	assert.ok(additionalColors.every((color) => !palette.includes(color)));
+	assert.equal(options.length, 31);
+	assert.deepEqual(options.slice(0, 3), ['#3f3f3f', '#c3c3c3', '#ffffff']);
+	assert.ok(!options.includes('#000000'));
 });

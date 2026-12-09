@@ -1748,45 +1748,56 @@
 			</section>
 			<section class="settings-panel settings-body" data-settings-panel="history" hidden>
 				<h3 data-i18n="history.title">History</h3>
-				<div class="checkbox-row history-checkbox-row" data-tag="setting-history-auto-save-row"><input type="checkbox"
-						id="setting-history-auto-save" data-tag="setting-history-auto-save" checked /> <label
-						for="setting-history-auto-save" data-tag="setting-history-auto-save-label"
-						data-i18n="ui.autoSaveHistory">Auto-save to history</label>
-				</div>
-				<div class="checkbox-row history-checkbox-row" data-tag="setting-restore-last-image-row"><input type="checkbox"
-						id="setting-restore-last-image" data-tag="setting-restore-last-image" /> <label
-						for="setting-restore-last-image" data-tag="setting-restore-last-image-label"
-						data-i18n="ui.restoreLastImage">Load last image on
-						startup</label></div>
-				<p class="settings-help" data-i18n="ui.restoreHelp">Off starts with a blank canvas. Turn it on when you want
-					Paint to restore the last
-					working image automatically.</p>
-				<div class="settings-field choice-field"><span data-i18n="ui.autoSaveWhen">Auto-save when</span>
-					<select id="setting-history-auto-save-mode">
-						<option value="lifecycle" data-i18n="ui.autoSaveLifecycle">Exit/refresh</option>
-						<option value="all" data-i18n="ui.allAutomaticEvents">All automatic events</option>
-						<option value="interval" data-i18n="ui.sessionAutoSaveInterval">At a timed interval</option>
-						<option value="actions10" data-i18n="ui.sessionAutoSaveActions10">Every 10 actions</option>
-						<option value="manual" data-i18n="ui.onlyManual">Only manually (Save Current button)</option>
-					</select>
-					<div class="choice-summary" id="setting-history-auto-save-mode-choice"
-						data-select-id="setting-history-auto-save-mode">
-						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
-								data-selected-label></strong></span>
+				<div class="history-restore-options">
+					<div class="checkbox-row history-checkbox-row" data-tag="setting-restore-last-image-row">
+						<input type="checkbox" id="setting-restore-last-image" data-tag="setting-restore-last-image" />
+						<label for="setting-restore-last-image" data-tag="setting-restore-last-image-label"
+							data-i18n="ui.restoreLastImage">Load last image on startup</label>
 					</div>
+					<p class="settings-help" data-i18n="ui.restoreHelp">Off starts with a blank canvas. Turn it on when you want
+						Paint to restore the last working image automatically.</p>
 				</div>
-				<div class="settings-field choice-field inline-choice-field">
-					<label for="setting-history-auto-save-interval" data-i18n="ui.sessionAutoSaveIntervalLength">Interval</label>
-					<select id="setting-history-auto-save-interval">
-						<option value="10" data-i18n="ui.sessionInterval10Seconds">10 seconds</option>
-						<option value="30" data-i18n="ui.sessionInterval30Seconds">30 seconds</option>
-						<option value="60" data-i18n="ui.sessionInterval1Minute">1 minute</option>
-						<option value="300" data-i18n="ui.sessionInterval5Minutes">5 minutes</option>
-					</select>
-					<div class="choice-summary" id="setting-history-auto-save-interval-choice"
-						data-select-id="setting-history-auto-save-interval">
-						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
-								data-selected-label></strong></span>
+				<div class="history-auto-save-options" role="group" aria-labelledby="setting-history-auto-save-label">
+					<div class="checkbox-row history-checkbox-row" data-tag="setting-history-auto-save-row">
+						<input type="checkbox" id="setting-history-auto-save" data-tag="setting-history-auto-save" checked />
+						<label for="setting-history-auto-save" id="setting-history-auto-save-label"
+							data-tag="setting-history-auto-save-label" data-i18n="ui.autoSaveHistory">Auto-save to History</label>
+					</div>
+					<div class="settings-field choice-field">
+						<span data-i18n-rich-text="ui.autoSaveHistoryWhen">Auto-save History when</span>
+						<select id="setting-history-auto-save-mode">
+							<option value="lifecycle" data-i18n="ui.autoSaveLifecycle">Exit/refresh</option>
+							<option value="all" data-i18n="ui.allAutomaticEvents">All automatic events</option>
+							<option value="interval" data-i18n="ui.sessionAutoSaveInterval">At a timed interval</option>
+							<option value="actions10" data-i18n="ui.sessionAutoSaveActions">Every N actions</option>
+							<option value="manual" data-i18n="ui.onlyManual">Only manually (Save Current button)</option>
+						</select>
+						<div class="choice-summary" id="setting-history-auto-save-mode-choice"
+							data-select-id="setting-history-auto-save-mode">
+							<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+									data-selected-label></strong></span>
+						</div>
+					</div>
+					<div class="settings-field choice-field inline-choice-field">
+						<label for="setting-history-auto-save-actions"
+							data-i18n="ui.sessionAutoSaveActionsPerSave">Actions per save</label>
+						<input type="number" id="setting-history-auto-save-actions" min="1" max="1000" step="1" required
+							data-tag="setting-history-auto-save-actions" />
+					</div>
+					<div class="settings-field choice-field inline-choice-field">
+						<label for="setting-history-auto-save-interval"
+							data-i18n="ui.sessionAutoSaveIntervalLength">Interval</label>
+						<select id="setting-history-auto-save-interval">
+							<option value="10" data-i18n="ui.sessionInterval10Seconds">10 seconds</option>
+							<option value="30" data-i18n="ui.sessionInterval30Seconds">30 seconds</option>
+							<option value="60" data-i18n="ui.sessionInterval1Minute">1 minute</option>
+							<option value="300" data-i18n="ui.sessionInterval5Minutes">5 minutes</option>
+						</select>
+						<div class="choice-summary" id="setting-history-auto-save-interval-choice"
+							data-select-id="setting-history-auto-save-interval">
+							<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+									data-selected-label></strong></span>
+						</div>
 					</div>
 				</div>
 				<div class="settings-field choice-field"><span data-i18n="ui.saveLimit">Save limit</span>
@@ -1812,46 +1823,57 @@
 					</select>
 				</div>
 				<h4 data-i18n="history.session">Session</h4>
-				<div class="checkbox-row history-checkbox-row" data-tag="setting-session-auto-save-row">
-					<input type="checkbox" id="setting-session-auto-save" data-tag="setting-session-auto-save" checked />
-					<label for="setting-session-auto-save" data-i18n="ui.autoSaveSession">Auto-save session steps</label>
-				</div>
-				<div class="settings-field choice-field"><span data-i18n="ui.sessionAutoSaveWhen">Auto-save session when</span>
-					<select id="setting-session-auto-save-mode">
-						<option value="lifecycle" data-i18n="ui.sessionAutoSaveLifecycle">Exit/refresh</option>
-						<option value="all" data-i18n="ui.sessionAutoSaveAll">Every snapshot</option>
-						<option value="interval" data-i18n="ui.sessionAutoSaveInterval">At a timed interval</option>
-						<option value="actions10" data-i18n="ui.sessionAutoSaveActions10">Every 10 actions</option>
-					</select>
-					<div class="choice-summary" id="setting-session-auto-save-mode-choice"
-						data-select-id="setting-session-auto-save-mode">
-						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
-								data-selected-label></strong></span>
+				<div class="session-auto-save-options" role="group" aria-labelledby="setting-session-auto-save-label">
+					<div class="checkbox-row history-checkbox-row" data-tag="setting-session-auto-save-row">
+						<input type="checkbox" id="setting-session-auto-save" data-tag="setting-session-auto-save" checked />
+						<label for="setting-session-auto-save" id="setting-session-auto-save-label"
+							data-i18n="ui.autoSaveSession">Auto-save to Session</label>
 					</div>
-				</div>
-				<div class="settings-field choice-field inline-choice-field">
-					<label for="setting-session-auto-save-interval" data-i18n="ui.sessionAutoSaveIntervalLength">Interval</label>
-					<select id="setting-session-auto-save-interval">
-						<option value="10" data-i18n="ui.sessionInterval10Seconds">10 seconds</option>
-						<option value="30" data-i18n="ui.sessionInterval30Seconds">30 seconds</option>
-						<option value="60" data-i18n="ui.sessionInterval1Minute">1 minute</option>
-						<option value="300" data-i18n="ui.sessionInterval5Minutes">5 minutes</option>
-					</select>
-					<div class="choice-summary" id="setting-session-auto-save-interval-choice"
-						data-select-id="setting-session-auto-save-interval">
-						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
-								data-selected-label></strong></span>
+					<div class="settings-field choice-field">
+						<span data-i18n-rich-text="ui.autoSaveSessionWhen">Auto-save Session when</span>
+						<select id="setting-session-auto-save-mode">
+							<option value="lifecycle" data-i18n="ui.sessionAutoSaveLifecycle">Exit/refresh</option>
+							<option value="all" data-i18n="ui.sessionAutoSaveAll">Every snapshot</option>
+							<option value="interval" data-i18n="ui.sessionAutoSaveInterval">At a timed interval</option>
+							<option value="actions10" data-i18n="ui.sessionAutoSaveActions">Every N actions</option>
+						</select>
+						<div class="choice-summary" id="setting-session-auto-save-mode-choice"
+							data-select-id="setting-session-auto-save-mode">
+							<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+									data-selected-label></strong></span>
+						</div>
 					</div>
-				</div>
-				<div class="settings-field choice-field inline-choice-field">
-					<label for="setting-session-save-limit" data-i18n="ui.sessionSaveLimit">Session save limit</label>
-					<select id="setting-session-save-limit">
-						<option value="0" data-i18n="ui.off">Off</option>
-						<option value="10">10 steps</option>
-						<option value="20">20 steps</option>
-						<option value="50">50 steps</option>
-						<option value="100">100 steps</option>
-					</select>
+					<div class="settings-field choice-field inline-choice-field">
+						<label for="setting-session-auto-save-actions"
+							data-i18n="ui.sessionAutoSaveActionsPerSave">Actions per save</label>
+						<input type="number" id="setting-session-auto-save-actions" min="1" max="1000" step="1" required
+							data-tag="setting-session-auto-save-actions" />
+					</div>
+					<div class="settings-field choice-field inline-choice-field">
+						<label for="setting-session-auto-save-interval"
+							data-i18n="ui.sessionAutoSaveIntervalLength">Interval</label>
+						<select id="setting-session-auto-save-interval">
+							<option value="10" data-i18n="ui.sessionInterval10Seconds">10 seconds</option>
+							<option value="30" data-i18n="ui.sessionInterval30Seconds">30 seconds</option>
+							<option value="60" data-i18n="ui.sessionInterval1Minute">1 minute</option>
+							<option value="300" data-i18n="ui.sessionInterval5Minutes">5 minutes</option>
+						</select>
+						<div class="choice-summary" id="setting-session-auto-save-interval-choice"
+							data-select-id="setting-session-auto-save-interval">
+							<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+									data-selected-label></strong></span>
+						</div>
+					</div>
+					<div class="settings-field choice-field inline-choice-field">
+						<label for="setting-session-save-limit" data-i18n="ui.sessionSaveLimit">Session save limit</label>
+						<select id="setting-session-save-limit">
+							<option value="0" data-i18n="ui.off">Off</option>
+							<option value="10">10 steps</option>
+							<option value="20">20 steps</option>
+							<option value="50">50 steps</option>
+							<option value="100">100 steps</option>
+						</select>
+					</div>
 				</div>
 				<div class="dialog-actions">
 					<button type="button" id="settings-history-export-all" data-tag="settings-history-export-all"

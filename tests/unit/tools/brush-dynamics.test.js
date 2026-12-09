@@ -18,6 +18,7 @@ const createContext = () => ({
 	arcs: [],
 	fills: [],
 	points: [],
+	beziers: [],
 	save() {
 		this.stack.push({
 			globalAlpha: this.globalAlpha,
@@ -43,6 +44,7 @@ const createContext = () => ({
 	closePath() {},
 	moveTo(x, y) { this.points.push({ x, y }); },
 	lineTo(x, y) { this.points.push({ x, y }); },
+	bezierCurveTo(...points) { this.beziers.push(points); },
 	translate() {},
 	rotate() {},
 	createRadialGradient() { return { addColorStop() {} }; },
@@ -201,6 +203,8 @@ test('random shape walks the shared tip table per stamp', () => {
 	const roundRenderer = createBrushStrokeRenderer(round, {
 		size: 10, spacing: 0.5, hardness: 1, flow: 1, tipShape: 'square',
 		randomShape: true,
+		multipleTipShapes: true,
+		randomTipShapes: ['round', 'square'],
 	}, { color: '#000000', alpha: 1, random: () => 0 });
 	roundRenderer.drawTo({ x: 0, y: 0 });
 	assert.equal(round.rects.length, 0, 'random() = 0 resolves the first tip (round)');
@@ -210,9 +214,46 @@ test('random shape walks the shared tip table per stamp', () => {
 	const squareRenderer = createBrushStrokeRenderer(square, {
 		size: 10, spacing: 0.5, hardness: 1, flow: 1, tipShape: 'round',
 		randomShape: true,
-	}, { color: '#000000', alpha: 1, random: () => 0.4 });
+		multipleTipShapes: true,
+		randomTipShapes: ['round', 'square'],
+	}, { color: '#000000', alpha: 1, random: () => 0.75 });
 	squareRenderer.drawTo({ x: 0, y: 0 });
 	assert.equal(square.arcs.length, 0, 'random() = 0.4 resolves square (BRUSH_TIP_OPTIONS[1])');
 	assert.equal(square.rects.length, 1);
 	assert.equal(square.rects[0].width, 10);
+});
+
+test('multiple selected tip shapes cycle in display order when random mode is off', () => {
+	const context = createContext();
+	const renderer = createBrushStrokeRenderer(context, {
+		size: 10,
+		spacing: 0.5,
+		hardness: 1,
+		flow: 1,
+		tipShape: 'square',
+		multipleTipShapes: true,
+		randomShape: false,
+		randomTipShapes: ['round', 'square'],
+	});
+	renderer.drawTo({ x: 0, y: 0 });
+	renderer.drawTo({ x: 20, y: 0 });
+	assert.equal(context.arcs.length, 3, 'round tips occupy alternating stamps');
+	assert.equal(context.rects.length, 2, 'square tips occupy alternating stamps');
+});
+
+test('star and octopus tips draw custom filled paths', () => {
+	const star = createContext();
+	createBrushStrokeRenderer(star, {
+		size: 20, spacing: 0.5, tipShape: 'star',
+	}).drawTo({ x: 0, y: 0 });
+	assert.equal(star.points.length, 10);
+	assert.equal(star.fills.length, 1);
+
+	const octopus = createContext();
+	createBrushStrokeRenderer(octopus, {
+		size: 20, spacing: 0.5, tipShape: 'octopus',
+	}).drawTo({ x: 0, y: 0 });
+	assert.equal(octopus.beziers.length, 1);
+	assert.ok(octopus.points.length >= 10);
+	assert.equal(octopus.fills.length, 1);
 });

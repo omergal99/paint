@@ -59,9 +59,34 @@ test('History all-events autosave debounces document changes', async () => {
 	assert.equal(harness.getSaves(), 1);
 });
 
-test('History every-10-actions mode waits for ten document changes', async () => {
-	const harness = createHarness({ autoSave: true, mode: 'actions10', intervalSeconds: 60 });
-	for (let action = 0; action < 9; action += 1) harness.controller.onDocumentChanged();
+test('History action mode saves at its configured document-change threshold', async () => {
+	const harness = createHarness({
+		autoSave: true,
+		mode: 'actions10',
+		intervalSeconds: 60,
+		actionsPerSave: 3,
+	});
+	for (let action = 0; action < 2; action += 1) harness.controller.onDocumentChanged();
+	await harness.timers.advance(5000);
+	assert.equal(harness.getSaves(), 0);
+	harness.controller.onDocumentChanged();
+	await harness.timers.advance(700);
+	assert.equal(harness.getSaves(), 1);
+});
+
+test('History resets its action count when the configured threshold changes', async () => {
+	const preferences = {
+		autoSave: true,
+		mode: 'actions10',
+		intervalSeconds: 60,
+		actionsPerSave: 3,
+	};
+	const harness = createHarness(preferences);
+	harness.controller.onDocumentChanged();
+	harness.controller.onDocumentChanged();
+	preferences.actionsPerSave = 4;
+	harness.controller.configure();
+	for (let action = 0; action < 3; action += 1) harness.controller.onDocumentChanged();
 	await harness.timers.advance(5000);
 	assert.equal(harness.getSaves(), 0);
 	harness.controller.onDocumentChanged();

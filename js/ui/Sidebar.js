@@ -609,8 +609,7 @@ export class Sidebar {
 		visibilityTitle.setAttribute('data-i18n-runtime', visibilityTitleKey);
 		visibilitySummary.append(visibilityChevron, visibilityTitle);
 		visibilityDetails.append(visibilitySummary);
-		const hr = document.createElement('hr');
-		this.groupSettingsContainer.append(hr, visibilityDetails);
+		this.groupSettingsContainer.append(visibilityDetails);
 
 		const toggleGroup = document.createElement('div');
 		toggleGroup.className = 'checkbox-row';

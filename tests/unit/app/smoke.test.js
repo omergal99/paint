@@ -524,7 +524,7 @@ test('History preferences row re-translates on locale and settings changes', () 
   assert.match(main, /setAttribute\("data-i18n-runtime", key\)/);
   assert.match(main, /removeAttribute\("data-i18n-runtime"\)/);
   // Auto-save state keeps message keys (not pre-translated strings).
-  assert.match(historyControls, /modeKeys = \{ lifecycle: 'ui\.autoSaveLifecycle', all: 'ui\.allAutomaticEvents', manual: 'ui\.onlyManualShort' \}/);
+  assert.match(historyControls, /\[AUTOSAVE_MODES\.actions10\]: 'ui\.sessionAutoSaveActions'/);
   assert.match(historyControls, /setLocalizedText\(status, prefs\.autoSave \? \(modeKeys\[prefs\.mode\] \?\? null\) : 'ui\.off'\)/);
   // "Off" is keyed; a plain number clears the tag so it is never overwritten.
   assert.match(historyControls, /setLocalizedText\(limitStatus, 'ui\.off'\)/);
@@ -594,7 +594,7 @@ test('main.js stays a composition root as feature sections move into js/app/', (
   // Export feedback is translated, never hardcoded English.
   assert.match(historyControls, /t\('status\.noHistoryToExport'\)/);
   assert.match(historyControls, /t\('status\.exportedImages', \{ count: sessions\.length \}\)/);
-  assert.match(historyControls, /import \{ DEFAULT_SETTINGS, HISTORY_LIMIT_OPTIONS, HISTORY_VIEWS \} from '\.\.\/core\/constants\.js';/);
+  assert.match(historyControls, /import \{[\s\S]*DEFAULT_SETTINGS,[\s\S]*isValidAutoSaveActionsPerSave,[\s\S]*\} from '\.\.\/core\/constants\.js';/);
   assert.match(main, /const transforms = initCanvasTransforms\(\{/);
   assert.match(main, /const \{ applyTransformation, destroyRotateSelectionHandleBinding \} = transforms;/);
   const transforms = read('js/app/canvasTransforms.js');
@@ -690,8 +690,10 @@ test('Settings dialog has a HISTORY tab with history controls', () => {
   assert.match(html, /id="setting-history-auto-save"/);
   assert.match(html, /id="setting-history-auto-save-mode"/);
   assert.match(html, /<option value="interval" data-i18n="ui\.sessionAutoSaveInterval">/);
-  assert.match(html, /<option value="actions10" data-i18n="ui\.sessionAutoSaveActions10">/);
+  assert.match(html, /<option value="actions10" data-i18n="ui\.sessionAutoSaveActions">/);
   assert.match(html, /id="setting-history-auto-save-interval"/);
+  assert.match(html, /id="setting-history-auto-save-actions" min="1" max="1000"/);
+  assert.match(html, /id="setting-session-auto-save-actions" min="1" max="1000"/);
   assert.match(html, /id="setting-history-save-limit"/);
   assert.match(html, /id="settings-history-export-all"/);
   assert.match(html, /id="settings-history-clear"/);
