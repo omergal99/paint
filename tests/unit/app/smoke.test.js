@@ -1773,22 +1773,24 @@ test('W4 text/studio/selection contracts (phase 1)', () => {
   assert.match(textTool, /ctx\.getTextEnterSaves\?\.\(\) !== false/);
   assert.match(textTool, /!event\.shiftKey/);
   assert.match(textTool, /t\('ui\.textEditorOk'\)/);
-  // W4-03: Brush preview canvas grows beyond its fixed frame at the current DPR.
+  // W4-03: Brush preview canvas tracks its clipped fixed frame at the current DPR.
   const brushPanel = read('js/ui/BrushStudioPanel.js');
   const styles = read('css/styles.css');
+  assert.match(brushPanel, /preview\.dataset\.tag = 'dom-canvas-brush-studio-preview';/);
   assert.match(
     brushPanel,
     /const previewWidth = Math\.max\(1, Math\.round\(logicalWidth \* pixelRatio\)\);/,
   );
   assert.match(
     brushPanel,
-    /const previewHeight = Math\.max\(1, Math\.round\(previewCanvasHeight \* pixelRatio\)\);/,
+    /const previewHeight = Math\.max\(1, Math\.round\(logicalHeight \* pixelRatio\)\);/,
   );
+  assert.match(brushPanel, /size,\s*spacing: state\.spacing,/);
   assert.match(brushPanel, /previewResizeObserver\?\.observe\(previewFrame\);/);
-  assert.match(styles, /\.brush-studio-preview-frame\s*\{[^}]*height:\s*80px;[^}]*overflow:\s*visible;/);
+  assert.match(styles, /\.brush-studio-preview-frame\s*\{[^}]*height:\s*80px;[^}]*overflow:\s*hidden;/);
   assert.match(
     styles,
-    /\.brush-studio-preview\s*\{[^}]*top:\s*50%;[^}]*width:\s*100%;[^}]*pointer-events:\s*none;/,
+    /\.brush-studio-preview\s*\{[^}]*inset:\s*0;[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*overflow:\s*hidden;[^}]*pointer-events:\s*none;/,
   );
   // W4-05: slider-duplicated example rows collapse under an Advanced toggle.
   assert.match(read('js/ui/BrushStudioPanel.js'), /SLIDER_OWNED_IDS/);

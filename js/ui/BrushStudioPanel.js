@@ -9,8 +9,6 @@ const STAMP_COLOR_LIMIT = 30;
 const ADDITIONAL_STAMP_COLOR_COUNT = 12;
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const MAX_BRUSH_SIZE = 300;
-const PREVIEW_UNSCALED_SIZE = 40;
-const PREVIEW_MAX_STAMP_EXTENT = 120;
 
 const getBrushTipExtentScale = ({
 	tipShape,
@@ -25,22 +23,6 @@ const getBrushTipExtentScale = ({
 	if (Number(angleJitter) > 0) return Math.hypot(widthScale, heightScale);
 	const radians = (Number(angle) * Math.PI) / 180;
 	return Math.abs(Math.sin(radians)) * widthScale + Math.abs(Math.cos(radians)) * heightScale;
-};
-
-export const mapBrushSizeToPreview = ({ size, maxDisplaySize } = {}) => {
-	const brushSize = Number(size);
-	const availableSize = Number(maxDisplaySize);
-	const boundedSize = Math.max(1, Math.min(
-		MAX_BRUSH_SIZE,
-		Number.isFinite(brushSize) ? brushSize : 1,
-	));
-	const maxPreviewSize = Math.max(1, Number.isFinite(availableSize) ? availableSize : 1);
-	const unscaledSize = Math.min(PREVIEW_UNSCALED_SIZE, maxPreviewSize * 0.8);
-	if (boundedSize <= unscaledSize) return boundedSize;
-
-	// Preserve 1:1 sizing for small brushes and compress the remaining range into the frame.
-	const progress = (boundedSize - unscaledSize) / (MAX_BRUSH_SIZE - unscaledSize);
-	return unscaledSize + progress * (maxPreviewSize - unscaledSize);
 };
 
 export const getAdditionalStampColors = ({ palette = [] } = {}) => {
@@ -185,6 +167,7 @@ export const createBrushStudioPanel = ({
 		preview.width = 520;
 		preview.height = 300;
 		preview.className = 'brush-studio-preview';
+		preview.dataset.tag = 'dom-canvas-brush-studio-preview';
 		preview.setAttribute('role', 'img');
 		preview.setAttribute('aria-label', t('ui.brushStrokePreview'));
 		previewFrame.append(preview);
@@ -686,37 +669,25 @@ export const createBrushStudioPanel = ({
 			const pixelRatio = window.devicePixelRatio || 1;
 			const previewWidth = Math.max(1, Math.round(logicalWidth * pixelRatio));
 			const stampExtentScale = tipExtentScale + scatter;
-			const maxStampSizeMultiplier = state.randomSize ? 2 : 1;
-			const maxPreviewSize = Math.max(
-				1,
-				PREVIEW_MAX_STAMP_EXTENT / (stampExtentScale * maxStampSizeMultiplier),
-			);
-			const displaySize = mapBrushSizeToPreview({ size, maxDisplaySize: maxPreviewSize });
-			const stampExtent = displaySize * stampExtentScale * maxStampSizeMultiplier / 2;
-			const previewCanvasHeight = Math.max(
-				logicalHeight,
-				Math.ceil(displaySize * stampExtentScale * maxStampSizeMultiplier + 16),
-			);
-			const previewHeight = Math.max(1, Math.round(previewCanvasHeight * pixelRatio));
+			const previewHeight = Math.max(1, Math.round(logicalHeight * pixelRatio));
 			if (preview.width !== previewWidth) preview.width = previewWidth;
 			if (preview.height !== previewHeight) preview.height = previewHeight;
-			preview.style.height = `${previewCanvasHeight}px`;
 
 			const context = preview.getContext('2d');
 			if (!context) return;
 			context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-			context.clearRect(0, 0, logicalWidth, previewCanvasHeight);
+			context.clearRect(0, 0, logicalWidth, logicalHeight);
 			const color = getPrimaryColor?.() || '#2563eb';
-			const margin = Math.ceil(stampExtent + 8);
 			const renderer = createBrushStrokeRenderer(context, {
 				...state,
-				size: displaySize,
+				size,
 				spacing: state.spacing,
 			}, { color, alpha: state.alpha });
-			const startX = Math.min(margin, logicalWidth / 2);
+			const startX = Math.min(8, logicalWidth / 2);
 			const endX = Math.max(startX, logicalWidth - startX);
-			const centerY = previewCanvasHeight / 2;
-			const amplitude = Math.max(0, Math.min(previewCanvasHeight / 6, centerY - stampExtent - 2));
+			const centerY = logicalHeight / 2;
+			const stampExtent = size * stampExtentScale * (state.randomSize ? 2 : 1) / 2;
+			const amplitude = Math.max(0, Math.min(logicalHeight / 6, centerY - stampExtent - 2));
 			const pathWidth = Math.max(1, endX - startX);
 			for (let x = startX; x <= endX; x += 8) {
 				const y = centerY

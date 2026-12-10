@@ -19,26 +19,26 @@ const {
 
 const assertPreviewFitsFrame = (geometry) => {
   assert.ok(Math.abs((geometry.frame.bottom - geometry.frame.top) - 80) <= 1);
+  assert.ok(geometry.preview.left >= geometry.frame.left);
+  assert.ok(geometry.preview.top >= geometry.frame.top);
+  assert.ok(geometry.preview.right <= geometry.frame.right);
+  assert.ok(geometry.preview.bottom <= geometry.frame.bottom);
   assert.ok(Math.abs(geometry.preview.width - geometry.frame.clientWidth) <= 1);
-  assert.ok(geometry.preview.height >= geometry.frame.clientHeight);
-  assert.ok(Math.abs(
-    (geometry.preview.top + geometry.preview.bottom) / 2
-      - (geometry.frame.top + geometry.frame.bottom) / 2,
-  ) <= 1);
+  assert.ok(Math.abs(geometry.preview.height - geometry.frame.clientHeight) <= 1);
 };
 
 const assertPreviewInkStaysInsideCanvas = async () => {
   const bounds = await previewInkBounds();
   assert.ok(bounds, 'the preview should contain visible brush ink');
-  assert.ok(bounds.left > 0 && bounds.top > 0);
   const geometry = await previewGeometry();
-  assert.ok(bounds.right < geometry.preview.pixelWidth - 1);
-  assert.ok(bounds.bottom < geometry.preview.pixelHeight - 1);
+  assert.ok(bounds.left >= 0 && bounds.top >= 0);
+  assert.ok(bounds.right <= geometry.preview.pixelWidth - 1);
+  assert.ok(bounds.bottom <= geometry.preview.pixelHeight - 1);
 };
 
 browserTest({
   id: 'brush-studio-spacing-preview',
-  name: 'Brush preview grows beyond its 80px frame without clipping the stamp',
+  name: 'Brush preview shows the configured size and clips at its 80px frame',
   category: 'feature-regression',
   device: 'Desktop',
   viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
@@ -51,22 +51,26 @@ browserTest({
     await setBrushControl('flow', 50);
     await setBrushControl('spacing', 100);
   });
-  await step('Large brush stamps extend beyond the frame and remain visible', async () => {
-    const smallBrushPreview = await previewHash();
-    let previousInkHeight = await previewInkHeight();
+  await step('Each larger configured size changes the visible preview', async () => {
+    let previousPreview = await previewHash();
     for (const size of [40, 100, 200, 300]) {
       await setBrushControl('size', size);
       assertPreviewFitsFrame(await previewGeometry());
-      const inkHeight = await previewInkHeight();
-      assert.ok(inkHeight > previousInkHeight, `brush size ${size} continues growing in the preview`);
+      const currentPreview = await previewHash();
+      assert.notEqual(currentPreview, previousPreview, `brush size ${size} changes the clipped preview`);
       await assertPreviewInkStaysInsideCanvas();
-      previousInkHeight = inkHeight;
+      previousPreview = currentPreview;
     }
+    assert.ok(await previewInkHeight() >= 70,
+      'a round 300px brush should fill most of the clipped preview');
+    const bounds = await previewInkBounds();
     const geometry = await previewGeometry();
-    assert.ok(previousInkHeight >= 100, 'a round 300px brush should remain visibly larger than the frame');
-    assert.ok(geometry.preview.top < geometry.frame.top);
-    assert.ok(geometry.preview.bottom > geometry.frame.bottom);
-    assert.notEqual(await previewHash(), smallBrushPreview);
+    assert.equal(bounds.top, 0, 'the oversized stamp should clip at the top of the canvas');
+    assert.equal(
+      bounds.bottom,
+      geometry.preview.pixelHeight - 1,
+      'the oversized stamp should clip at the bottom of the canvas',
+    );
     await setBrushControl('size', 30);
   });
   await step('Random size option toggles through Brush Studio', async () => {

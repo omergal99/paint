@@ -4339,7 +4339,7 @@ dialog h3 {
 	width: 100%;
 	height: 80px;
 	min-width: 0;
-	overflow: visible;
+	overflow: hidden;
 	border: 1px solid var(--w10-border);
 	border-radius: 3px;
 	background-color: var(--w10-bg);
@@ -4357,11 +4357,10 @@ dialog h3 {
 }
 .brush-studio-preview {
 	position: absolute;
-	inset-inline: 0;
-	top: 50%;
+	inset: 0;
 	display: block;
 	width: 100%;
-	transform: translateY(-50%);
+	height: 100%;
 	background: transparent;
 	overflow: hidden;
 	pointer-events: none;
@@ -5183,6 +5182,20 @@ dialog h3 {
 .settings-close .icon { width: 18px; height: 18px; }
 .feature-guide-dialog {
 	width: min(760px, calc(100vw - 24px));
+}
+.feature-guide-dialog .dialog-body {
+	display: grid;
+	gap: var(--space-100);
+}
+.feature-guide-card {
+	min-width: 0;
+	padding: var(--space-100);
+	border: 1px solid var(--w10-border);
+	border-radius: 3px;
+	background: var(--w10-bg);
+}
+.feature-guide-card > p {
+	margin: 0;
 }
 .settings-panel h3,
 .settings-panel h4 {

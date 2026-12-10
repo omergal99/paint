@@ -100,7 +100,7 @@ export const createBrushStudioHarness = async ({ test, after }) => {
   })()`);
 
   const previewInkHeight = () => browser.evaluate(`(() => {
-    const canvas = document.querySelector('[data-tag="sidebar-mirror-brush-studio"] .brush-studio-preview');
+    const canvas = document.querySelector('[data-tag="dom-canvas-brush-studio-preview"]');
     if (!canvas) return null;
     const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
     let maximumRun = 0;
@@ -115,7 +115,7 @@ export const createBrushStudioHarness = async ({ test, after }) => {
   })()`);
 
   const previewInkBounds = () => browser.evaluate(`(() => {
-    const canvas = document.querySelector('[data-tag="sidebar-mirror-brush-studio"] .brush-studio-preview');
+    const canvas = document.querySelector('[data-tag="dom-canvas-brush-studio-preview"]');
     if (!canvas) return null;
     const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
     const bounds = { left: canvas.width, top: canvas.height, right: -1, bottom: -1 };
@@ -134,13 +134,13 @@ export const createBrushStudioHarness = async ({ test, after }) => {
   const previewGeometry = () => browser.waitForFunction(`(() => {
     const host = document.querySelector('[data-tag="sidebar-mirror-brush-studio"]');
     const frame = host?.querySelector('.brush-studio-preview-frame');
-    const preview = host?.querySelector('.brush-studio-preview');
+    const preview = host?.querySelector('[data-tag="dom-canvas-brush-studio-preview"]');
     if (!frame || !preview) return false;
     const frameRect = frame.getBoundingClientRect();
     const previewRect = preview.getBoundingClientRect();
     const pixelRatio = window.devicePixelRatio || 1;
     const expectedWidth = Math.max(1, Math.round(frame.clientWidth * pixelRatio));
-    const expectedHeight = Math.max(1, Math.round(previewRect.height * pixelRatio));
+    const expectedHeight = Math.max(1, Math.round(frame.clientHeight * pixelRatio));
     if (preview.width !== expectedWidth || preview.height !== expectedHeight) return false;
     return {
       frame: {
@@ -172,7 +172,7 @@ export const createBrushStudioHarness = async ({ test, after }) => {
     paint,
     previewInkBounds,
     previewInkHeight,
-    previewHash: () => hashCanvas('[data-tag="sidebar-mirror-brush-studio"] canvas'),
+    previewHash: () => hashCanvas('[data-tag="dom-canvas-brush-studio-preview"]'),
     previewGeometry,
     resizeSidebar,
     setDirection: (direction) => browser.evaluate(
