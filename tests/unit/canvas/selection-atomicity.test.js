@@ -413,7 +413,7 @@ test('the text editor shell previews at true canvas scale, chrome stays fixed', 
   // zoom other than 100%. The shell must scale WITH the canvas; only chrome is
   // normalised.
   const css = read('css/styles.css');
-  const shell = css.slice(css.indexOf('.text-editor-shell {'), css.indexOf('.text-editor-shell > .text-editor-resize {'));
+  const shell = css.slice(css.indexOf('.text-editor-shell {'), css.indexOf('.text-editor-shell>.text-editor-resize {'));
   assert.ok(!/transform:\s*scale\(var\(--zoom-inverse/.test(shell),
     'the editor shell must not be zoom-inverted: it is a preview of canvas output');
   // The toolbar remains constrained to the zoomed editor width. The recent
@@ -422,7 +422,7 @@ test('the text editor shell previews at true canvas scale, chrome stays fixed', 
   assert.match(css, /\.text-editor-toolbar \{[\s\S]{0,120}?position: absolute;[\s\S]{0,100}?top: 100%;/);
   assert.match(css, /\.text-editor-toolbar \{[\s\S]{0,500}?width: 100%;/);
   assert.match(css, /\.text-history-select \{[\s\S]{0,240}?flex: 0 1 auto;[\s\S]{0,180}?width: 100%;[\s\S]{0,100}?min-width: 0;/);
-  assert.match(css, /\.persistent-dropdown-options \{[\s\S]{0,300}?width: max\(100%, 280px\);[\s\S]{0,100}?max-width: min\(360px, calc\(100vw - 24px\)\);/);
+  assert.match(css, /\.persistent-dropdown-options \{[\s\S]{0,300}?min-width: 0;[\s\S]{0,100}?max-width: min\(360px, calc\(100vw - 24px\)\);/);
   const textTool = read('js/tools/TextTool.js');
   assert.match(textTool, /toolbar\.style\.width = `\$\{editor\.offsetWidth \* zoom\}px`/);
   assert.match(textTool, /new ResizeObserver\(\(\) => syncToolbarWidth\(ctx\)\)/);

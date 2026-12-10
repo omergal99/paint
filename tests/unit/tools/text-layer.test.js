@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync as readFileSyncNode } from 'node:fs';
 import test from 'node:test';
 
-import { measureTextObject, renderTextObject, getTextStrokeWidth } from '../../../js/document/TextLayerRenderer.js';
+import {
+	getTextObjectXFromAnchor,
+	measureTextObject,
+	renderTextObject,
+	getTextStrokeWidth,
+} from '../../../js/document/TextLayerRenderer.js';
 import { copyTextToClipboard } from '../../../js/ui/TextSelectionOverlay.js';
 import {
 	createTextDocumentStore,
@@ -48,6 +53,36 @@ test('text renderer measures and draws committed objects without a paint selecti
 		['fillText', 'Hello', 13, 24],
 		['fillText', 'Paint', 13, 48],
 	]);
+});
+
+test('right-to-left text keeps its right edge at the canvas placement anchor', () => {
+	const anchorX = 200;
+	const measuredWidth = 50;
+	const object = {
+		text: 'שלום',
+		x: getTextObjectXFromAnchor({
+			anchorX,
+			width: measuredWidth,
+			direction: 'rtl',
+		}),
+		y: 24,
+		width: measuredWidth,
+		fontSize: 20,
+		fontFamily: 'Segoe UI',
+		direction: 'rtl',
+		color: { r: 0, g: 0, b: 0, a: 1 },
+	};
+	const context = fakeContext();
+
+	assert.equal(object.x + object.width + 1, anchorX);
+	assert.equal(renderTextObject({ context, object }), true);
+	assert.equal(context.direction, 'rtl');
+	assert.equal(context.textAlign, 'right');
+	assert.deepEqual(
+		context.calls.find((call) => Array.isArray(call) && call[0] === 'fillText'),
+		['fillText', 'שלום', anchorX, 24],
+	);
+	assert.equal(getTextObjectXFromAnchor({ anchorX, width: measuredWidth }), anchorX);
 });
 
 test('text style ranges normalize to the active text and render without changing whole-object styles', () => {
@@ -479,7 +514,7 @@ test('W4-11 wiring: the checkbox, storage key, overlay gate and CSS agree', () =
 	const styles = readFileSync('../../../css/styles.css');
 
 	assert.match(constants, /textLayerVisible:\s*'paint:text-layer-visible'/);
-	assert.match(html, /id="text-layer-visible"/, 'the Text menu exposes the toggle');
+	assert.match(html, /id="text-layer-visible"/, 'the Tools settings expose the toggle');
 	// The checkbox handler persists the flag and announces it.
 	assert.match(toolbar, /localStorage\.setItem\(TEXT_LAYER_VISIBLE_KEY/);
 	assert.match(toolbar, /'paint:text-layer-visibility-change'/);

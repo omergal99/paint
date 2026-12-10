@@ -27,16 +27,27 @@ export const createRecentTextDropdown = ({
   select.setAttribute('aria-label', label);
   if (labelId) select.setAttribute('aria-labelledby', labelId);
   select.title = label;
+  const popupContent = documentRef.createElement('div');
+  popupContent.className = 'text-history-dropdown-header';
+  if (leadingContent) popupContent.append(leadingContent);
+  const emptyMessage = documentRef.createElement('div');
+  emptyMessage.className = 'text-history-empty-message';
+  emptyMessage.setAttribute('role', 'status');
+  emptyMessage.setAttribute('aria-live', 'polite');
+  emptyMessage.hidden = true;
+  popupContent.append(emptyMessage);
   const persistentDropdown = createPersistentDropdown({
     select,
     documentRef,
     labelledBy: labelId,
     emptyLabel: label,
-    leadingContent,
+    popupContent,
     wrapperId: 'text-history-select',
     triggerId: 'text-history-select-trigger',
-    listboxId: 'text-history-select-options',
+    popupId: 'text-history-select-options',
+    listboxId: 'text-history-select-listbox',
   });
+  persistentDropdown.popup.dataset.tag = 'text-history-select-options';
   persistentDropdown.listbox.classList.add('text-history-dropdown-options');
 
   let entries = [];
@@ -63,7 +74,8 @@ export const createRecentTextDropdown = ({
       select.appendChild(option);
     });
 
-    select.disabled = entries.length === 0;
+    select.disabled = false;
+    emptyMessage.hidden = entries.length > 0;
     select.value = visibleEntries.some((entry) => entry.id === selectedId) ? selectedId : '';
     const selected = entries.find((entry) => entry.id === select.value);
     persistentDropdown.title = selected?.text || label;
@@ -87,6 +99,7 @@ export const createRecentTextDropdown = ({
     control: persistentDropdown,
     setEntries,
     setQuery,
+    emptyMessage,
     destroy,
   });
 };

@@ -9,6 +9,10 @@ export const TEXT_EDITOR_LAYOUT = Object.freeze({
 
 export const getTextLineHeight = (fontSize) => Number(fontSize) * TEXT_EDITOR_LAYOUT.lineHeightPercent;
 
+export const getTextObjectXFromAnchor = ({ anchorX = 0, width = 0, direction = 'ltr' } = {}) => (
+	Number(anchorX) - (direction === 'rtl' ? Math.max(0, Number(width) || 0) + 1 : 0)
+);
+
 export const getCanvasTextOffset = (fontSize) => (
 	Number(fontSize) * TEXT_EDITOR_LAYOUT.canvasTextOffsetPercent / 100
 );

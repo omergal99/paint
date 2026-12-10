@@ -12,9 +12,10 @@ export const createPersistentDropdown = ({
 	documentRef = globalThis.document,
 	labelledBy,
 	emptyLabel = '',
-	leadingContent = null,
+	popupContent = null,
 	wrapperId = '',
 	triggerId = '',
+	popupId = '',
 	listboxId = '',
 } = {}) => {
 	if (!select || !documentRef?.createElement) {
@@ -59,10 +60,14 @@ export const createPersistentDropdown = ({
 	}
 	trigger.title = select.title || '';
 
+	const popup = documentRef.createElement('div');
+	popup.className = 'persistent-dropdown-options';
+	popup.hidden = true;
+	if (popupId) popup.id = popupId;
+
 	const listbox = documentRef.createElement('div');
-	listbox.className = 'persistent-dropdown-options';
+	listbox.className = 'persistent-dropdown-listbox';
 	listbox.setAttribute('role', 'listbox');
-	listbox.hidden = true;
 	if (listboxId || id) listbox.id = listboxId || `${id}-options`;
 	trigger.setAttribute('aria-controls', listbox.id);
 
@@ -76,8 +81,9 @@ export const createPersistentDropdown = ({
 
 	const parent = select.parentNode;
 	if (parent) parent.replaceChild(wrapper, select);
-	if (leadingContent) wrapper.append(leadingContent);
-	wrapper.append(trigger, listbox, select);
+	if (popupContent) popup.append(popupContent);
+	popup.append(listbox);
+	wrapper.append(trigger, popup, select);
 
 	let activeIndex = -1;
 	let isOpen = false;
@@ -86,38 +92,37 @@ export const createPersistentDropdown = ({
 
 	const positionOptions = () => {
 		if (!isOpen || !view?.innerWidth || !view?.innerHeight
-			|| typeof listbox.getBoundingClientRect !== 'function') return;
-		const previousVisibility = listbox.style.visibility;
-		listbox.style.visibility = 'hidden';
+			|| typeof popup.getBoundingClientRect !== 'function') return;
+		const previousVisibility = popup.style.visibility;
+		popup.style.visibility = 'hidden';
 		const triggerWidth = trigger.getBoundingClientRect().width;
 		const maxWidth = Math.max(120, view.innerWidth - 24);
-		listbox.style.maxWidth = `${maxWidth}px`;
-		listbox.style.width = `${Math.min(Math.max(triggerWidth, 280), maxWidth)}px`;
-		void listbox.offsetWidth;
-		const { width, height } = listbox.getBoundingClientRect();
-		positionPopup({
-			popup: listbox,
-			width,
-			height,
+		popup.style.maxWidth = `${maxWidth}px`;
+		popup.style.width = `${Math.min(Math.max(triggerWidth, 280), maxWidth)}px`;
+		void popup.offsetWidth;
+		const { width, height } = popup.getBoundingClientRect();
+		const positioning = {
+			popup,
 			anchor: trigger,
 			placement: 'below',
 			rtl: documentRef.documentElement?.dir === 'rtl',
 			viewportWidth: view.innerWidth,
 			viewportHeight: view.innerHeight,
-		});
-		listbox.style.visibility = previousVisibility;
+		};
+		positionPopup({ ...positioning, width, height });
+		popup.style.visibility = previousVisibility;
 	};
 
-	const restoreListbox = () => {
-		if (listbox.parentNode !== wrapper) wrapper.append(listbox);
-		if (listbox.style) {
-			listbox.style.position = '';
-			listbox.style.width = '';
-			listbox.style.maxWidth = '';
-			listbox.style.left = '';
-			listbox.style.right = '';
-			listbox.style.top = '';
-			listbox.style.visibility = '';
+	const restorePopup = () => {
+		if (popup.parentNode !== wrapper) wrapper.append(popup);
+		if (popup.style) {
+			popup.style.position = '';
+			popup.style.width = '';
+			popup.style.maxWidth = '';
+			popup.style.left = '';
+			popup.style.right = '';
+			popup.style.top = '';
+			popup.style.visibility = '';
 		}
 	};
 
@@ -159,8 +164,8 @@ export const createPersistentDropdown = ({
 		closePersistentDropdowns();
 		openDropdowns.add(api);
 		isOpen = true;
-		listbox.style.position = 'fixed';
-		listbox.hidden = false;
+		popup.style.position = 'fixed';
+		popup.hidden = false;
 		trigger.setAttribute('aria-expanded', 'true');
 		positionOptions();
 		const selectedIndex = getEnabledOptions(select).findIndex((option) => option.value === select.value);
@@ -170,10 +175,10 @@ export const createPersistentDropdown = ({
 	const close = ({ restoreFocus = false } = {}) => {
 		isOpen = false;
 		openDropdowns.delete(api);
-		listbox.hidden = true;
+		popup.hidden = true;
 		trigger.setAttribute('aria-expanded', 'false');
 		trigger.removeAttribute('aria-activedescendant');
-		restoreListbox();
+		restorePopup();
 		if (restoreFocus) trigger.focus();
 	};
 
@@ -199,10 +204,11 @@ export const createPersistentDropdown = ({
 			listbox.append(item);
 		});
 		if (isOpen) {
-			listbox.hidden = false;
+			popup.hidden = false;
 			trigger.setAttribute('aria-expanded', 'true');
 			const selectedIndex = getEnabledOptions(select).findIndex((option) => option.value === select.value);
 			updateActive(selectedIndex >= 0 ? selectedIndex : 0, { scrollIntoView: false });
+			positionOptions();
 		}
 	};
 
@@ -256,6 +262,7 @@ export const createPersistentDropdown = ({
 	const api = {
 		element: wrapper,
 		trigger,
+		popup,
 		listbox,
 		source: select,
 		get value() { return select.value; },

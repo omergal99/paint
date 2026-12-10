@@ -65,19 +65,26 @@ export const createSettingsDialog = ({
 
   const close = () => dialog?.close();
 
-  const openSetting = ({ tab = 'general', controlId, trigger = document.activeElement } = {}) => {
+  const openSetting = ({
+    tab = 'general',
+    controlId,
+    highlightGroupId,
+    trigger = document.activeElement,
+  } = {}) => {
     clearHighlight();
     open(tab, trigger);
     if (!controlId) return;
     const focusControl = () => {
       const control = dialog?.querySelector?.(`#${controlId}`);
       if (!control) return;
-      const row = control.closest?.('.settings-field, .checkbox-row') || control;
-      row.scrollIntoView?.({ block: 'center', behavior: 'auto' });
-      row.classList.add('settings-target-highlight');
-      highlightedRow = row;
+      const target = (highlightGroupId && dialog?.querySelector?.(`#${highlightGroupId}`))
+        || control.closest?.('.settings-field, .checkbox-row')
+        || control;
+      target.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+      target.classList.add('settings-target-highlight');
+      highlightedRow = target;
       control.focus?.({ preventScroll: true });
-      highlightTimer = globalThis.setTimeout(clearHighlight, 2000);
+      highlightTimer = globalThis.setTimeout(clearHighlight, 1500);
     };
     if (typeof globalThis.requestAnimationFrame === 'function') {
       globalThis.requestAnimationFrame(focusControl);

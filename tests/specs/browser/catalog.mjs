@@ -101,11 +101,19 @@ export const BROWSER_SPECS = Object.freeze([
   }),
   Object.freeze({
     id: 'p1-text-direction',
-    name: 'Text direction follows strong text and keeps manual overrides editable',
+    name: 'Text direction preferences persist and anchor RTL text at the pointer',
     spec: 'desktop',
     device: 'Desktop',
     viewport: Object.freeze({ width: 1280, height: 800 }),
     file: path.join(root, 'tests/specs/browser/p1-text-direction.browser.mjs'),
+  }),
+  Object.freeze({
+    id: 'p1-user-select-settings',
+    name: 'Applying user-select all to a Settings heading keeps navigation responsive',
+    spec: 'desktop',
+    device: 'Desktop',
+    viewport: Object.freeze({ width: 1280, height: 800 }),
+    file: path.join(root, 'tests/specs/browser/p1-user-select-settings.browser.mjs'),
   }),
   Object.freeze({
     id: 'p1-text-history-clear-confirm',

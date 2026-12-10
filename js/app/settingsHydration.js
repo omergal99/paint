@@ -120,7 +120,6 @@ const applySavedSettings = () => {
       ? saved.interfaceDirection : 'auto';
     const textDirectionMode = ['auto', 'ltr', 'rtl'].includes(saved.textDirectionMode)
       ? saved.textDirectionMode : 'auto';
-    byId('text-direction-mode').value = textDirectionMode;
     byId('setting-text-direction-mode').value = textDirectionMode;
     const bgSelect = byId('setting-canvas-bg');
     bgSelect.value = saved.canvasBackground || 'none';

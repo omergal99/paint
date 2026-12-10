@@ -3,6 +3,7 @@ import { createBrushStrokeRenderer } from '../tools/BrushStrokeRenderer.js';
 import { BRUSH_EXAMPLE_GRIDS, brushExampleInputValue, brushExampleValueLabel } from '../tools/BrushExamples.js';
 import { COLOR_PALETTES, hexToHsl, withSaturation, withLightness } from '../utils/color.js';
 import { t } from '../i18n/messages.js';
+import { applySectionState } from './RibbonMirror.js';
 
 const DEFAULT_STAMP_NEUTRAL_COLORS = Object.freeze(['#3f3f3f', '#c3c3c3', '#ffffff']);
 const STAMP_COLOR_LIMIT = 30;
@@ -200,10 +201,9 @@ export const createBrushStudioPanel = ({
 			return { row, input };
 		};
 
-		const controlsSection = document.createElement('details');
+		const controlsSection = applySectionState(document.createElement('details'), 'brush-studio-controls');
 		controlsSection.className = 'brush-studio-controls-section';
 		controlsSection.dataset.tag = 'brush-studio-controls-section';
-		controlsSection.open = true;
 		const controlsSummary = document.createElement('summary');
 		controlsSummary.className = 'brush-studio-section-summary';
 		controlsSummary.dataset.brushI18n = 'ui.brushOptions';
@@ -234,10 +234,9 @@ export const createBrushStudioPanel = ({
 		controlsSection.append(controlsSummary, controls);
 		host.append(controlsSection);
 
-		const tipSection = document.createElement('details');
+		const tipSection = applySectionState(document.createElement('details'), 'brush-studio-tip-shape');
 		tipSection.className = 'brush-studio-choice-group';
 		tipSection.dataset.tag = 'brush-studio-choice-group';
-		tipSection.open = true;
 		const tipSummary = document.createElement('summary');
 		tipSummary.className = 'brush-studio-section-summary';
 		tipSummary.dataset.brushI18n = 'ui.brushTipShape';
@@ -338,31 +337,32 @@ export const createBrushStudioPanel = ({
 		// duplicate controls; collapse them under one "Advanced" disclosure so the
 		// blend/colour-mode rows stay visible without scrolling. One source of
 		// truth per property is preserved - these write the same BrushState field.
-		const SLIDER_OWNED_IDS = new Set(['size', 'alpha', 'flow', 'hardness', 'spacing', 'texture']);
+		const SLIDER_OWNED_IDS = new Set(['size', 'alpha', 'flow', 'hardness', 'spacing', 'scatter', 'texture']);
+		const advancedSection = applySectionState(
+			document.createElement('details'),
+			'brush-studio-advanced',
+			{ defaultOpen: false },
+		);
+		advancedSection.className = 'brush-studio-advanced-section';
+		advancedSection.dataset.tag = 'brush-studio-advanced-section';
 		const advancedRows = document.createElement('div');
 		advancedRows.className = 'brush-studio-advanced-rows';
 		advancedRows.dataset.tag = 'brush-studio-advanced-rows';
-		advancedRows.hidden = true;
 		advancedRows.id = 'brush-studio-advanced-rows';
-		const advancedToggle = document.createElement('button');
-		advancedToggle.type = 'button';
+		const advancedToggle = document.createElement('summary');
 		advancedToggle.className = 'brush-studio-advanced-toggle';
 		advancedToggle.dataset.tag = 'brush-studio-advanced-toggle';
-		advancedToggle.dataset.brushI18n = 'ui.mirrorAdvanced';
-		advancedToggle.textContent = t('ui.mirrorAdvanced');
-		advancedToggle.setAttribute('aria-expanded', 'false');
 		advancedToggle.setAttribute('aria-controls', advancedRows.id);
 		const advancedArrow = document.createElement('span');
 		advancedArrow.className = 'menu-arrow';
 		advancedArrow.setAttribute('aria-hidden', 'true');
 		advancedArrow.textContent = '▾';
-		advancedToggle.append(advancedArrow);
-		advancedToggle.addEventListener('click', () => {
-			const expanded = advancedRows.hidden;
-			advancedRows.hidden = !expanded;
-			advancedToggle.setAttribute('aria-expanded', String(expanded));
-		});
-		examplesSection.append(advancedToggle, advancedRows);
+		const advancedLabel = document.createElement('span');
+		advancedLabel.dataset.brushI18n = 'ui.mirrorAdvanced';
+		advancedLabel.textContent = t('ui.mirrorAdvanced');
+		advancedToggle.append(advancedArrow, advancedLabel);
+		advancedSection.append(advancedToggle, advancedRows);
+		examplesSection.append(advancedSection);
 		const exampleRows = new Map();
 		BRUSH_EXAMPLE_GRIDS.forEach((grid) => {
 			if (grid.kind === 'color') return;
@@ -412,16 +412,27 @@ export const createBrushStudioPanel = ({
 				values.append(button);
 			});
 			row.append(head, values);
-			(SLIDER_OWNED_IDS.has(grid.id) ? advancedRows : examplesSection).append(row);
+			(SLIDER_OWNED_IDS.has(grid.id) || grid.id === 'blendMode' ? advancedRows : examplesSection).append(row);
 			exampleRows.set(grid.id, { grid, values, input: numberInput });
 		});
 		host.append(examplesSection);
 
 		// Keep colour mode and its Stamp Colors together near the tip controls.
-		const colorOptions = document.createElement('div');
+		const colorOptions = applySectionState(
+			document.createElement('details'),
+			'brush-studio-color-mode',
+		);
 		colorOptions.className = 'brush-studio-color-options';
+		colorOptions.dataset.tag = 'brush-studio-color-options';
+		const colorOptionsSummary = document.createElement('summary');
+		colorOptionsSummary.className = 'brush-studio-section-summary';
+		colorOptionsSummary.dataset.brushI18n = 'ui.brushColorMode';
+		colorOptionsSummary.dataset.tag = 'brush-studio-color-mode-summary';
+		colorOptionsSummary.textContent = t('ui.brushColorMode');
+		const colorOptionsContent = document.createElement('div');
+		colorOptionsContent.className = 'brush-studio-color-options-content';
 		const colorModeRow = examplesSection.querySelector('[data-tag="brush-example-colorMode"]');
-		if (colorModeRow) colorOptions.append(colorModeRow);
+		if (colorModeRow) colorOptionsContent.append(colorModeRow);
 
 		// Stamp colours: select several palette colours here, then choose how
 		// each stamp uses them with the colour-mode row (random/series).
@@ -475,7 +486,8 @@ export const createBrushStudioPanel = ({
 			stampColorsSection.hidden = !(state.colorMode === 'random' || state.colorMode === 'series');
 		};
 		syncStampColorsVisibility(brushState.get());
-		colorOptions.append(stampColorsSection);
+		colorOptionsContent.append(stampColorsSection);
+		colorOptions.append(colorOptionsSummary, colorOptionsContent);
 		host.append(colorOptions);
 
 		const refreshExampleColors = () => {
@@ -493,11 +505,20 @@ export const createBrushStudioPanel = ({
 			});
 		};
 
-		const presetSection = document.createElement('section');
+		const presetSection = applySectionState(
+			document.createElement('details'),
+			'brush-studio-presets',
+			{ defaultOpen: false },
+		);
 		presetSection.className = 'brush-studio-presets';
-		const presetHeading = document.createElement('h4');
+		presetSection.dataset.tag = 'brush-studio-presets';
+		const presetHeading = document.createElement('summary');
+		presetHeading.className = 'brush-studio-section-summary';
+		presetHeading.dataset.tag = 'brush-studio-presets-summary';
 		presetHeading.dataset.brushI18n = 'ui.brushPresets';
 		presetHeading.textContent = t('ui.brushPresets');
+		const presetContent = document.createElement('div');
+		presetContent.className = 'brush-studio-presets-content';
 		const presetButtons = document.createElement('div');
 		presetButtons.className = 'brush-studio-preset-buttons';
 		BUILT_IN_BRUSH_PRESETS.forEach((preset) => {
@@ -517,12 +538,11 @@ export const createBrushStudioPanel = ({
 		savePreset.className = 'brush-studio-save-preset';
 		savePreset.dataset.brushI18n = 'ui.brushSavePreset';
 		savePreset.textContent = t('ui.brushSavePreset');
-		presetSection.append(presetHeading, presetButtons, savePreset);
-		host.append(presetSection);
-
 		const customPresets = document.createElement('div');
 		customPresets.className = 'brush-studio-custom-presets';
-		presetSection.append(customPresets);
+		presetContent.append(presetButtons, savePreset, customPresets);
+		presetSection.append(presetHeading, presetContent);
+		host.append(presetSection);
 
 		const historySection = document.createElement('section');
 		historySection.className = 'brush-studio-history';

@@ -65,28 +65,42 @@ browserTest({
     assert.ok(gallery.every(({ label, icon }) => label && icon));
 
     const advancedState = await browser.evaluate(`(() => {
-      const button = document.querySelector('[data-tag="brush-studio-advanced-toggle"]');
+      const section = document.querySelector('[data-tag="brush-studio-advanced-section"]');
+      const button = section?.querySelector('summary');
       const bounds = button.getBoundingClientRect();
-      const section = button.parentElement.getBoundingClientRect();
       return {
-        expanded: button.getAttribute('aria-expanded'),
+        expanded: section.open,
         width: bounds.width,
-        sectionWidth: section.width,
+        sectionWidth: section.getBoundingClientRect().width,
         display: getComputedStyle(button).display,
       };
     })()`);
-    assert.equal(advancedState.expanded, 'false');
+    assert.equal(advancedState.expanded, false);
     assert.equal(advancedState.display, 'flex');
     assert.ok(Math.abs(advancedState.width - advancedState.sectionWidth) <= 2);
+    await browser.evaluate(
+      'document.querySelector("[data-tag=\\"brush-studio-advanced-toggle\\"]")?.scrollIntoView({ block: "center" })',
+    );
     await clickVisible('[data-tag="brush-studio-advanced-toggle"]');
     await browser.waitForFunction(
-      'document.querySelector("[data-tag=\\"brush-studio-advanced-toggle\\"]")?.getAttribute("aria-expanded") === "true"',
+      'document.querySelector("[data-tag=\\"brush-studio-advanced-section\\"]")?.open === true',
     );
     assert.equal(
       await browser.evaluate('document.querySelector("#brush-studio-advanced-rows")?.hidden'),
       false,
     );
-    await clickVisible('[data-tag="brush-studio-advanced-toggle"]');
+    assert.equal(
+      await browser.evaluate('document.querySelector("[data-tag=\\"brush-studio-presets\\"]")?.open'),
+      false,
+      'presets start collapsed',
+    );
+    await browser.evaluate(
+      'document.querySelector("[data-tag=\\"brush-studio-presets-summary\\"]")?.scrollIntoView({ block: "center" })',
+    );
+    await clickVisible('[data-tag="brush-studio-presets-summary"]');
+    await browser.waitForFunction(
+      'document.querySelector("[data-tag=\\"brush-studio-presets\\"]")?.open === true',
+    );
   });
 
   await step('Select an added shape and confirm its selected state updates', async () => {
@@ -97,6 +111,9 @@ browserTest({
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
     await paint.assertActiveTool('brush');
+    await browser.evaluate(
+      'document.querySelector("[data-brush-tip=\\"flower\\"]")?.scrollIntoView({ block: "center" })',
+    );
     await clickVisible('[data-brush-tip="flower"]');
     assert.equal(await browser.evaluate(
       'document.querySelector(\'[data-brush-tip="flower"]\')?.classList.contains("active")',
@@ -183,5 +200,13 @@ browserTest({
       'Array.from(document.querySelectorAll("[data-brush-tip]"), (button) => button.dataset.brushTip).slice(0, 3)',
     );
     assert.deepEqual(orderedAfterReload, ['square', 'round', 'soft']);
+    assert.deepEqual(
+      await browser.evaluate(`(() => ({
+        advancedOpen: document.querySelector('[data-tag="brush-studio-advanced-section"]')?.open,
+        presetsOpen: document.querySelector('[data-tag="brush-studio-presets"]')?.open,
+      }))()`),
+      { advancedOpen: true, presetsOpen: true },
+      'expanded Brush Studio sections persist after reload',
+    );
   });
 });

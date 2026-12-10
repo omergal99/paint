@@ -307,7 +307,6 @@ const showStatusBarFooterCheckbox = document.getElementById("setting-show-status
 const directionSelect = document.getElementById("setting-direction");
 const interfaceDensitySelect = document.getElementById("setting-interface-density");
 const interfaceSpacingScaleSelect = document.getElementById("setting-interface-spacing-scale");
-const textDirectionModeSelect = document.getElementById("text-direction-mode");
 const settingsTextDirectionModeSelect = document.getElementById("setting-text-direction-mode");
 const solidBackgroundColorInput = document.getElementById(
   "setting-solid-background-color",
@@ -404,8 +403,8 @@ const saveSettings = () => {
       interfaceSpacingScale: Number(interfaceSpacingScaleSelect?.value
         ?? readSettings().interfaceSpacingScale
         ?? DEFAULT_SETTINGS.interfaceSpacingScale),
-      textDirectionMode: textDirectionModeSelect?.value
-        || settingsTextDirectionModeSelect?.value
+      textDirectionMode: settingsTextDirectionModeSelect?.value
+        || readSettings().textDirectionMode
         || "auto",
       canvasBackground: bgSelect.value,
       solidBackgroundColor:
@@ -1619,6 +1618,7 @@ const toolContext = {
   getTextSelectAfterDraw: () => toolbar.getTextSelectAfterDraw?.() === true,
   getTextEnterSaves: () => toolbar.getTextEnterSaves?.() !== false,
   getTextDirectionMode: () => settingsStore.get().textDirectionMode,
+  setTextDirectionMode: (mode) => syncTextDirectionMode(mode),
   selectTextObject: (id) => textSelectionOverlay?.select(id, true),
   flattenLayers: () => canvasManager.flattenLayers(),
   getEmoji: () => toolbar.getSelectedEmoji(),
@@ -1630,8 +1630,9 @@ const toolContext = {
   getTextHistoryToolbarVisible: () =>
     toolbar.getTextHistoryToolbarVisible?.() !== false,
   openTextHistorySettings: (trigger) => settingsDialogController.openSetting({
-    tab: "history",
+    tab: "tools",
     controlId: "setting-text-history-limit",
+    highlightGroupId: "text-tool-settings-group",
     trigger,
   }),
   setFontSize: (size) => {
@@ -2442,6 +2443,15 @@ defaultCanvasHeightInput?.addEventListener("input", () => {
 document
   .getElementById("btn-settings")
   .addEventListener("click", () => openSettingsDialog());
+document.getElementById("text-tool-settings-link")?.addEventListener("click", () => {
+  actionMenuController.closeAll();
+  settingsDialogController.openSetting({
+    tab: "tools",
+    controlId: "setting-text-direction-mode",
+    highlightGroupId: "text-tool-settings-group",
+    trigger: document.querySelector('[data-tag="tool-text"]'),
+  });
+});
 document
   .getElementById("settings-footer-close")
   ?.addEventListener("click", () => settingsDialog.close());
@@ -2576,16 +2586,12 @@ const migrateRibbonGroupVisibility = () => {
 };
 const syncTextDirectionMode = (mode) => {
   if (!isValidTextDirectionMode(mode)) return;
-  if (textDirectionModeSelect) textDirectionModeSelect.value = mode;
   if (settingsTextDirectionModeSelect) settingsTextDirectionModeSelect.value = mode;
   window.dispatchEvent(new CustomEvent("paint:text-direction-mode-change", {
     detail: { mode },
   }));
   saveSettings();
 };
-textDirectionModeSelect?.addEventListener("change", (event) => {
-  syncTextDirectionMode(event.target.value);
-});
 settingsTextDirectionModeSelect?.addEventListener("change", (event) => {
   syncTextDirectionMode(event.target.value);
 });

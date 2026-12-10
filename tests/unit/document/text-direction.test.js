@@ -23,13 +23,16 @@ test('text direction modes normalize safely and committed text stores its resolv
 	assert.equal(store.add({ text: 'Paint' }).direction, TEXT_DIRECTION_MODES.ltr);
 });
 
-test('text direction is configurable in both text controls and settings', () => {
+test('text direction is available in the text editor and Tools settings only', () => {
 	const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
 	const textTool = readFileSync(new URL('../../../js/tools/TextTool.js', import.meta.url), 'utf8');
 	const settings = readFileSync(new URL('../../../js/app/settingsStore.js', import.meta.url), 'utf8');
-	assert.match(html, /id="text-direction-mode"/);
+	assert.doesNotMatch(html, /id="text-direction-mode"/);
+	assert.match(html, /data-settings-tab="tools"/);
+	assert.match(html, /id="text-tool-settings-link"/);
 	assert.match(html, /id="setting-text-direction-mode"/);
 	assert.match(textTool, /nextEditor\.dir = editorDirectionMode/);
+	assert.match(textTool, /ctx\.setTextDirectionMode\(nextMode\)/);
 	assert.match(textTool, /paint:text-direction-mode-change/);
 	assert.match(settings, /textDirectionMode: isValidTextDirectionMode/);
 });

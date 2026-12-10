@@ -118,11 +118,16 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 	dropdown.setEntries([entry]);
 	assert.equal(root.tagName, 'div');
 	assert.equal(root.id, 'text-history-select', 'the composite wrapper owns the history id');
-	assert.equal(root.children[0], leadingContent, 'management controls lead the dropdown contents');
+	assert.equal(control.popup.parentNode, root, 'the popup is nested inside the dropdown wrapper');
+	assert.equal(control.popup.id, 'text-history-select-options');
+	assert.equal(control.popup.dataset.tag, 'text-history-select-options');
+	assert.equal(control.popup.children[0].children[0], leadingContent, 'management controls lead the popup content');
 	assert.equal(control.trigger.id, 'text-history-select-trigger', 'the trigger has a unique id');
-	assert.equal(control.listbox.id, 'text-history-select-options');
+	assert.equal(control.listbox.id, 'text-history-select-listbox');
+	assert.equal(control.popup.children[1], control.listbox, 'the choices follow the non-option controls');
 	assert.equal(root.getAttribute('name'), 'textHistorySelect');
 	assert.equal(control.trigger.getAttribute('aria-labelledby'), 'text-history-label');
+	assert.equal(control.trigger.getAttribute('aria-controls'), 'text-history-select-listbox');
 	assert.equal(control.title, 'Restore recent text');
 	assert.equal(control.listbox.children[0].title, entry.text);
 	assert.match(control.listbox.children[0].textContent, /…$/);
@@ -137,27 +142,27 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 	assert.equal(select.value, entry.id, 'rerendering entries preserves the active choice');
 	assert.equal(control.title, entry.text);
 	control.trigger.dispatch('click');
-	assert.equal(control.listbox.hidden, false);
+	assert.equal(control.popup.hidden, false);
 	const anotherEntry = { id: 'entry-2', text: 'Another entry' };
 	dropdown.setEntries([entry, anotherEntry]);
 	control.listbox.dispatch('click', { target: control.listbox.children[1] });
 	assert.deepEqual(selected.at(-1), anotherEntry, 'delegated clicks select the current rendered option');
-	assert.equal(control.listbox.hidden, true);
+	assert.equal(control.popup.hidden, true);
 	assert.equal(control.trigger.focused, true);
 	control.trigger.dispatch('click');
 	control.trigger.dispatch('blur');
-	assert.equal(control.listbox.hidden, false, 'focus loss does not collapse the options');
+	assert.equal(control.popup.hidden, false, 'focus loss does not collapse the options');
 	control.trigger.dispatch('keydown', { key: 'Escape' });
-	assert.equal(control.listbox.hidden, true, 'Escape is an explicit close action');
+	assert.equal(control.popup.hidden, true, 'Escape is an explicit close action');
 	control.trigger.dispatch('click');
 	documentRef.dispatch('pointerdown', { target: new FakeElement('button') });
-	assert.equal(control.listbox.hidden, true, 'an outside pointer press closes the dropdown');
+	assert.equal(control.popup.hidden, true, 'an outside pointer press closes the dropdown');
 	dropdown.destroy();
 	assert.equal(control.listbox.listeners.size, 0, 'destroy removes the delegated option listener');
 	assert.equal(root.removed, true);
 });
 
-test('recent-text dropdown remains enabled only when history has entries', () => {
+test('empty recent-text history remains clickable and announces its empty state', () => {
 	const dropdown = createRecentTextDropdown({
 		documentRef: createDocument(),
 		label: 'Restore recent text',
@@ -165,9 +170,13 @@ test('recent-text dropdown remains enabled only when history has entries', () =>
 	const control = dropdown.control;
 
 	dropdown.setEntries([]);
-	assert.equal(control.disabled, true);
+	assert.equal(control.disabled, false);
+	assert.equal(dropdown.emptyMessage.hidden, false);
+	control.trigger.dispatch('click');
+	assert.equal(control.popup.hidden, false, 'the empty dropdown can still be opened');
 	dropdown.setEntries([{ id: 'entry-1', text: 'Earlier text' }]);
 	assert.equal(control.disabled, false);
+	assert.equal(dropdown.emptyMessage.hidden, true);
 	assert.equal(control.title, 'Restore recent text');
 	dropdown.destroy();
 });
@@ -178,14 +187,14 @@ test('persistent dropdown repositions on nested viewport scroll and removes its 
 		documentRef,
 		label: 'Restore recent text',
 	});
-	const { trigger, listbox } = dropdown.control;
+	const { trigger, popup } = dropdown.control;
 	trigger.bounds = { left: 50, right: 100, top: 40, bottom: 60, width: 50, height: 20 };
-	listbox.bounds = { left: 0, right: 280, top: 0, bottom: 100, width: 280, height: 100 };
+	popup.bounds = { left: 0, right: 280, top: 0, bottom: 100, width: 280, height: 100 };
 	trigger.dispatch('click');
-	assert.equal(listbox.style.left, '50px');
+	assert.equal(popup.style.left, '50px');
 	trigger.bounds = { left: 250, right: 300, top: 40, bottom: 60, width: 50, height: 20 };
 	documentRef.defaultView.dispatch('scroll');
-	assert.equal(listbox.style.left, '102px', 'capture listener re-clamps after a nested scroll');
+	assert.equal(popup.style.left, '102px', 'capture listener re-clamps after a nested scroll');
 
 	const registration = documentRef.viewEvents.find(({ action, type }) => action === 'add' && type === 'scroll');
 	assert.equal(registration.options, true, 'scroll capture observes nested scroll containers');
@@ -229,10 +238,10 @@ test('opening a persistent dropdown closes the previously open dropdown', () => 
 	first.setEntries([{ id: 'one', text: 'One' }]);
 	second.setEntries([{ id: 'two', text: 'Two' }]);
 	first.control.trigger.dispatch('click');
-	assert.equal(first.control.listbox.hidden, false);
+	assert.equal(first.control.popup.hidden, false);
 	second.control.trigger.dispatch('click');
-	assert.equal(first.control.listbox.hidden, true);
-	assert.equal(second.control.listbox.hidden, false);
+	assert.equal(first.control.popup.hidden, true);
+	assert.equal(second.control.popup.hidden, false);
 	first.destroy();
 	second.destroy();
 });

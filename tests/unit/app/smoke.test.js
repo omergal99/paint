@@ -1741,14 +1741,17 @@ test('sidebar identity, panels and disclosure sections behave as one contract', 
   assert.match(sidebar, /this\.title\.setAttribute\('data-i18n-ignore', ''\);/);
 
   // 4. Disclosure sections open by default, remember their state, and rotate the chevron.
-  assert.match(mirror, /const applySectionState = \(details, id\) => \{[\s\S]*?details\.open = typeof remembered === 'boolean' \? remembered : true;/);
+  assert.match(
+    mirror,
+    /export const applySectionState = \(details, id, \{ defaultOpen = true \} = \{\}\) => \{[\s\S]*?details\.open = typeof remembered === 'boolean' \? remembered : defaultOpen;/,
+  );
   assert.match(mirror, /details\.addEventListener\('toggle', \(\) => writeSectionState\(id, details\.open\)\);/);
   // Both section builders (descriptor sections and the visibility block) share it.
   assert.match(mirror, /applySectionState\(details, section\.id\);/);
   assert.match(mirror, /applySectionState\(mk\('details', 'disclosure-section mirror-visibility'\), 'visibility'\)/);
   assert.match(mirror, /const SECTION_STATE_KEY = 'paint:disclosure-sections';/);
   assert.match(mirror, /LEGACY_SECTION_STATE_KEY = 'paint:mirror-sections';/);
-  assert.match(css, /\.disclosure-section\[open\] > \.disclosure-title \.menu-arrow \{\s*transform: rotate\(0deg\);/);
+  assert.match(css, /\.disclosure-section\[open\]>\.disclosure-title \.menu-arrow \{\s*transform: rotate\(0deg\);/);
   assert.match(css, /html\[dir="rtl"\] \.disclosure-title \.menu-arrow \{/);
   // The Sidebar reuses the same disclosure for everything that shapes the
   // header ribbon (visibility rows first, then the custom palette).
@@ -1820,8 +1823,10 @@ test('W4 text/studio/selection contracts (phase 1)', () => {
   );
   // W4-05: slider-duplicated example rows collapse under an Advanced toggle.
   assert.match(read('js/ui/BrushStudioPanel.js'), /SLIDER_OWNED_IDS/);
+  assert.match(read('js/ui/BrushStudioPanel.js'), /'brush-studio-advanced',\s*\{ defaultOpen: false \}/);
+  assert.match(read('js/ui/BrushStudioPanel.js'), /'brush-studio-presets',\s*\{ defaultOpen: false \}/);
   assert.match(read('css/styles.css'), /\.brush-studio-advanced-toggle\s*\{[^}]*width:\s*100%;/);
-  assert.match(read('css/styles.css'), /\.brush-studio-advanced-toggle\[aria-expanded="true"\]/);
+  assert.match(read('css/styles.css'), /\.brush-studio-advanced-section\[open\]>.brush-studio-advanced-toggle/);
   // W4-07: the save-selection submenu is selection-gated and inner actions
   // disable together with the trigger.
   assert.match(html, /action-submenu-trigger[\s\S]*?data-requires-selection[\s\S]*?action-submenu-items/);

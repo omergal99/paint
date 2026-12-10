@@ -22,6 +22,7 @@ import {
 import {
   TEXT_EDITOR_LAYOUT,
   getTextFont,
+  getTextObjectXFromAnchor,
   getTextStrokeWidth,
   getTextStyleSet,
   measureTextObject,
@@ -46,6 +47,12 @@ const getLineHeight = (fontSize) => fontSize * TEXT_EDITOR_LAYOUT.lineHeightPerc
 const getCanvasTextOffset = (fontSize) => (
   fontSize * TEXT_EDITOR_LAYOUT.canvasTextOffsetPercent / 100
 );
+const getEditorLeft = (activeEditor, anchorX) => {
+  const direction = activeEditor.dir === TEXT_DIRECTION_MODES.auto
+    ? resolveTextDirection(activeEditor.value)
+    : activeEditor.dir;
+  return anchorX - (direction === TEXT_DIRECTION_MODES.rtl ? activeEditor.offsetWidth : 0);
+};
 
 const createTextToolbarIcon = ({ pathData, circles = [] }) => {
   const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -132,15 +139,17 @@ export const createTextTool = () => {
     editor.style.color = ctx.canvasManager.primaryColor;
 
     if (origin && editorShell) {
-      editorShell.style.left = `${origin.x}px`;
+      editorShell.style.left = `${getEditorLeft(editor, origin.x)}px`;
       editorShell.style.top = `${origin.y + fontSize * TEXT_EDITOR_LAYOUT.topOffsetPercent / 100}px`;
     }
     syncToolbarWidth(ctx);
   };
 
   const renderHistoryOptions = () => {
-    if (!historyDropdown || !context?.textHistoryStore) return;
-    historyDropdown.setEntries(context.textHistoryStore.getAll());
+    if (!historyDropdown || !context?.textHistoryStore) return 0;
+    const entries = context.textHistoryStore.getAll();
+    historyDropdown.setEntries(entries);
+    return entries.length;
   };
 
   const clearEditorReferences = () => {
@@ -226,7 +235,15 @@ export const createTextTool = () => {
       styleRanges,
     };
     const measured = measureTextObject({ context: canvasContext, object: draft });
-    const textObject = ctx.textDocumentStore?.add({ ...draft, ...measured });
+    const textObject = ctx.textDocumentStore?.add({
+      ...draft,
+      ...measured,
+      x: getTextObjectXFromAnchor({
+        anchorX: anchor.x,
+        width: measured.width,
+        direction,
+      }),
+    });
     // The application supplies TextLayerService. Keep this fallback for small
     // isolated consumers that instantiate TextTool without the full app shell.
     if (textObject && !ctx.textLayerService) renderTextObject({ context: canvasContext, object: textObject });
@@ -263,7 +280,7 @@ export const createTextTool = () => {
     historyControls.className = 'text-history-controls';
     const historyManagementRow = document.createElement('div');
     historyManagementRow.className = 'text-history-management-row';
-    historyManagementRow.dataset.tag = 'text-history-select-options';
+    historyManagementRow.dataset.tag = 'text-history-management-row';
     const searchInput = document.createElement('input');
     searchInput.type = 'search';
     searchInput.className = 'text-history-search';
@@ -318,6 +335,7 @@ export const createTextTool = () => {
         nextEditor.setSelectionRange(nextEditor.value.length, nextEditor.value.length);
       },
     });
+    historyDropdown.emptyMessage.textContent = t('ui.noRecentTextInMemory');
     const historyList = historyDropdown.element;
     historyList.dataset.tag = 'text-history-select';
     historyControls.append(historyList);
@@ -361,6 +379,7 @@ export const createTextTool = () => {
     const syncHistoryManagementLabels = () => {
       searchInput.placeholder = t('ui.searchRecentText');
       searchInput.setAttribute('aria-label', t('ui.searchRecentText'));
+      historyDropdown.emptyMessage.textContent = t('ui.noRecentTextInMemory');
       clearHistoryButton.setAttribute('aria-label', t('ui.clearRecentTextHistory'));
       clearHistoryButton.title = t('ui.clearRecentTextHistory');
       textHistorySettingsButton.setAttribute('aria-label', t('ui.textHistoryLimit'));
@@ -427,8 +446,12 @@ export const createTextTool = () => {
     okButton.addEventListener('click', () => {
       commit();
     });
+    const syncHistoryEntries = () => {
+      clearHistoryButton.disabled = renderHistoryOptions() === 0;
+    };
+    syncHistoryEntries();
     historyUnsubscribe = ctx.textHistoryStore?.subscribe(() => {
-      renderHistoryOptions();
+      syncHistoryEntries();
       syncSearchResults();
     }) || null;
     historyToolbarListener = (event) => setHistoryToolbarVisibility(event.detail?.visible !== false);
@@ -449,6 +472,7 @@ export const createTextTool = () => {
       const direction = editorDirectionMode === TEXT_DIRECTION_MODES.auto
         ? resolveTextDirection(nextEditor.value)
         : editorDirectionMode;
+      if (origin && editorShell) editorShell.style.left = `${getEditorLeft(nextEditor, origin.x)}px`;
       const directionLabel = direction === TEXT_DIRECTION_MODES.rtl
         ? t('ui.directionRtl')
         : t('ui.directionLtr');
@@ -478,9 +502,11 @@ export const createTextTool = () => {
       const currentDirection = editorDirectionMode === TEXT_DIRECTION_MODES.auto
         ? resolveTextDirection(nextEditor.value)
         : editorDirectionMode;
-      applyEditorDirection(currentDirection === TEXT_DIRECTION_MODES.rtl
+      const nextMode = currentDirection === TEXT_DIRECTION_MODES.rtl
         ? TEXT_DIRECTION_MODES.ltr
-        : TEXT_DIRECTION_MODES.rtl);
+        : TEXT_DIRECTION_MODES.rtl;
+      if (typeof ctx.setTextDirectionMode === 'function') ctx.setTextDirectionMode(nextMode);
+      else applyEditorDirection(nextMode);
       nextEditor.focus({ preventScroll: true });
       nextEditor.setSelectionRange(savedSelection.start, savedSelection.end, savedSelection.direction);
     });
@@ -605,7 +631,7 @@ export const createTextTool = () => {
         }
         if (editorShell?.contains(document.activeElement)) return;
         if (clearHistoryConfirmationOpen || document.activeElement?.closest?.(
-          '.text-tool-menu, .text-style-picker, #text-font-family-picker, #text-direction-mode, #setting-text-direction-mode',
+          '.text-tool-menu, .text-style-picker, #text-font-family-picker, #settings-dialog, #setting-text-direction-mode',
         )) {
           rememberSelection();
           return;

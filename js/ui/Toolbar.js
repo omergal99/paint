@@ -9,6 +9,10 @@ const TEXT_HISTORY_TOOLBAR_KEY = STORAGE_KEYS.textHistoryToolbar;
 const TEXT_ENTER_SAVES_KEY = STORAGE_KEYS.textEnterSaves;
 const TEXT_LAYER_VISIBLE_KEY = STORAGE_KEYS.textLayerVisible;
 const AUTO_SCROLL_KEY = 'paint:auto-scroll';
+const getRootControl = (root, id) => root?.querySelector?.(`#${id}`)
+  || root?.ownerDocument?.getElementById?.(id)
+  || globalThis.document?.getElementById?.(id)
+  || null;
 const STYLE_STORAGE_KEY = 'paint:tool-styles';
 const STYLE_HISTORY_KEY = 'paint:style-history';
 const TOOL_MENU_ITEMS = Object.freeze([
@@ -278,7 +282,7 @@ export class Toolbar {
       if (value !== null) saved = value === 'true';
     } catch {}
     this._showTextHistoryToolbar = saved;
-    const historyToolbarToggle = this.root.querySelector('#text-history-toolbar-toggle');
+    const historyToolbarToggle = getRootControl(this.root, 'text-history-toolbar-toggle');
     if (!historyToolbarToggle) return;
     historyToolbarToggle.checked = saved;
     this._listen(historyToolbarToggle, 'change', () => {
@@ -321,7 +325,7 @@ export class Toolbar {
     let enterSaves = true;
     try { enterSaves = localStorage.getItem(TEXT_ENTER_SAVES_KEY) !== 'false'; } catch {}
     this._textEnterSaves = enterSaves;
-    const enterBox = this.root.querySelector('#text-enter-saves');
+    const enterBox = getRootControl(this.root, 'text-enter-saves');
     if (enterBox) {
       enterBox.checked = enterSaves;
       this._listen(enterBox, 'change', () => {
@@ -335,7 +339,7 @@ export class Toolbar {
     let layerVisible = false;
     try { layerVisible = localStorage.getItem(TEXT_LAYER_VISIBLE_KEY) === 'true'; } catch {}
     this._textLayerVisible = layerVisible;
-    const layerBox = this.root.querySelector('#text-layer-visible');
+    const layerBox = getRootControl(this.root, 'text-layer-visible');
     if (layerBox) {
       layerBox.checked = layerVisible;
       this._listen(layerBox, 'change', () => {
@@ -351,16 +355,21 @@ export class Toolbar {
     let autoScroll = false;
     try { autoScroll = localStorage.getItem(AUTO_SCROLL_KEY) === 'true'; } catch {}
     this._autoScroll = autoScroll;
-    const syncAutoScrollBox = (box) => {
-      if (!box) return;
-      box.checked = autoScroll;
+    const autoScrollBoxes = [
+      getRootControl(this.root, 'text-auto-scroll'),
+      getRootControl(this.root, 'selection-auto-scroll'),
+    ].filter(Boolean);
+    const syncAutoScrollBoxes = () => autoScrollBoxes.forEach((box) => {
+      box.checked = this._autoScroll;
+    });
+    autoScrollBoxes.forEach((box) => {
       this._listen(box, 'change', () => {
         this._autoScroll = box.checked === true;
         try { localStorage.setItem(AUTO_SCROLL_KEY, String(this._autoScroll)); } catch {}
+        syncAutoScrollBoxes();
       });
-    };
-    syncAutoScrollBox(this.root.querySelector('#text-auto-scroll'));
-    syncAutoScrollBox(this.root.querySelector('#selection-auto-scroll'));
+    });
+    syncAutoScrollBoxes();
   }
 
   _bindEmojiPicker() {

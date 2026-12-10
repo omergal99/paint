@@ -118,8 +118,31 @@ browserTest({
         }
         await session.waitForFunction('document.querySelector("#text-editor-input") !== null');
         if (direction === 'rtl') {
-          await session.evaluate(
-            'document.querySelector("#text-history-select").style.transform = "translateX(500px)"',
+          await session.evaluate(`(() => {
+            const wrapper = document.querySelector('#text-history-select');
+            const trigger = wrapper.querySelector('#text-history-select-trigger');
+            const bounds = trigger.getBoundingClientRect();
+            const shift = innerWidth - 4 - bounds.right;
+            wrapper.style.transition = 'none';
+            wrapper.style.transform = 'translateX(' + shift + 'px)';
+          })()`);
+          const shiftedTrigger = await session.evaluate(`(() => {
+            const wrapper = document.querySelector('#text-history-select');
+            const trigger = wrapper.querySelector('#text-history-select-trigger');
+            const rect = trigger.getBoundingClientRect();
+            return {
+              transform: wrapper.style.transform,
+              computedTransform: getComputedStyle(wrapper).transform,
+              innerWidth,
+              wrapperLeft: wrapper.getBoundingClientRect().left,
+              wrapperRight: wrapper.getBoundingClientRect().right,
+              left: rect.left,
+              right: rect.right,
+            };
+          })()`);
+          assert.ok(
+            shiftedTrigger.right > 0,
+            `RTL fixture should place the trigger in the viewport: ${JSON.stringify(shiftedTrigger)}`,
           );
         }
         await session.waitForFunction(
@@ -162,6 +185,12 @@ browserTest({
             scrollX,
             popupLeftStyle: document.querySelector('.persistent-dropdown-options').style.left,
             popupRightStyle: document.querySelector('.persistent-dropdown-options').style.right,
+            popupStyleWidth: popupElement.style.width,
+            popupComputedWidth: getComputedStyle(popupElement).width,
+            popupMaxWidth: getComputedStyle(popupElement).maxWidth,
+            popupMinWidth: getComputedStyle(popupElement).minWidth,
+            popupBoxSizing: getComputedStyle(popupElement).boxSizing,
+            popupScrollWidth: popupElement.scrollWidth,
             popupOffsetParent: popupElement.offsetParent?.className,
             popupOffsetParentLeft: popupElement.offsetParent?.getBoundingClientRect?.().left,
             containingBlocks: (() => {

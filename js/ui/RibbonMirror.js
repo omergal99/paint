@@ -98,13 +98,11 @@ const writeSectionState = (id, open) => {
     globalThis.localStorage?.setItem(SECTION_STATE_KEY, JSON.stringify(next));
   } catch { /* remembering the layout is best-effort */ }
 };
-// Open by default; an explicit remembered choice wins. Mirror descriptors may
-// carry a legacy `open` flag, but the product rule is "nothing hidden on first
-// visit", so only the user's own choice overrides the default. Exported because
-// the Sidebar builds the same disclosure pattern for its settings panels.
-export const applySectionState = (details, id) => {
+// An explicit remembered choice wins; callers can choose a compact first-visit
+// default for sections whose contents are secondary.
+export const applySectionState = (details, id, { defaultOpen = true } = {}) => {
   const remembered = readSectionState()[id];
-  details.open = typeof remembered === 'boolean' ? remembered : true;
+  details.open = typeof remembered === 'boolean' ? remembered : defaultOpen;
   details.addEventListener('toggle', () => writeSectionState(id, details.open));
   return details;
 };

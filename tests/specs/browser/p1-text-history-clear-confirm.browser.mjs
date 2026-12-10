@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { browser, browserTest, paint } from './p1-browser-context.mjs';
+import { browser, browserTest, clickVisible, paint } from './p1-browser-context.mjs';
 
 const clickCurrentCenter = async (session, selector) => {
   let point = await session.evaluate(`(() => {
@@ -70,13 +70,21 @@ browserTest({
       legacyLabelAbsent: document.querySelector('.text-editor-toolbar-label') === null,
       searchPresent: Boolean(document.querySelector('.text-history-search')),
       clearPresent: Boolean(document.querySelector('.text-history-clear')),
-      toolbarLimit: document.querySelector('#text-history-limit-toolbar')?.value,
+      popupOwnsControls: document.querySelector('#text-history-select-options')
+        ?.contains(document.querySelector('.text-history-management-row')) === true,
+      popupOwnsListbox: document.querySelector('#text-history-select-options')
+        ?.contains(document.querySelector('#text-history-select-listbox')) === true,
+      popupDataTag: document.querySelector('[data-tag="text-history-select-options"]')?.id,
+      toolbarLimit: document.querySelector('#text-history-limit-toolbar')?.value ?? null,
       settingsLimit: document.querySelector('#setting-text-history-limit')?.value,
     }))()`), {
       legacyLabelAbsent: true,
       searchPresent: true,
       clearPresent: true,
-      toolbarLimit: '20',
+      popupOwnsControls: true,
+      popupOwnsListbox: true,
+      popupDataTag: 'text-history-select-options',
+      toolbarLimit: null,
       settingsLimit: '20',
     });
     await session.evaluate(`(() => {
@@ -120,7 +128,10 @@ browserTest({
   });
 
   await step('Cancel confirmation and retain the saved phrase', async () => {
-    await clickCurrentCenter(session, '.text-history-clear');
+    if (await session.evaluate('document.querySelector("#text-history-select-options")?.hidden')) {
+      await clickCurrentCenter(session, '#text-history-select-trigger');
+    }
+    await clickVisible('.text-history-clear');
     await session.waitForFunction('document.querySelector("#app-dialog")?.open === true');
     assert.match(
       await session.evaluate('document.querySelector("#app-dialog-message")?.textContent || ""'),
@@ -128,6 +139,9 @@ browserTest({
     );
     await clickCurrentCenter(session, '#app-dialog-cancel');
     await session.waitForFunction('document.querySelector("#app-dialog")?.open === false');
+    await session.waitForFunction(
+      'document.activeElement === document.querySelector("#text-editor-input")',
+    );
     assert.deepEqual(await session.evaluate(`(() => ({
       editorPresent: Boolean(document.querySelector('#text-editor-input')),
       historyEntries: document.querySelector('#text-history-select-native')?.options.length,
@@ -140,14 +154,27 @@ browserTest({
   });
 
   await step('Confirm clearing and remove the saved phrase', async () => {
-    await clickCurrentCenter(session, '.text-history-clear');
+    if (await session.evaluate('document.querySelector("#text-history-select-options")?.hidden')) {
+      await clickCurrentCenter(session, '#text-history-select-trigger');
+    }
+    await clickVisible('.text-history-clear');
     await session.waitForFunction('document.querySelector("#app-dialog")?.open === true');
     await clickCurrentCenter(session, '#app-dialog-confirm');
     await session.waitForFunction('document.querySelector("#app-dialog")?.open === false');
     await session.waitForFunction('document.querySelector("#text-history-select-native")?.options.length === 0');
     assert.equal(
-      await session.evaluate('document.querySelector("#text-history-select-native")?.disabled'),
+      await session.evaluate('document.querySelector("#text-history-select-trigger")?.disabled'),
+      false,
+      'Restore recent text remains actionable when the history is empty',
+    );
+    assert.equal(
+      await session.evaluate('document.querySelector(".text-history-empty-message")?.hidden'),
+      false,
+    );
+    assert.equal(
+      await session.evaluate('document.querySelector(".text-history-clear")?.disabled'),
       true,
+      'Clear is disabled when there is no recent text to remove',
     );
   });
 });

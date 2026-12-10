@@ -629,46 +629,21 @@
 								</div>
 								<div class="action-menu-items text-tool-menu-items menu-stay-open" role="menu"
 									aria-label="Text options">
-									<div class="settings-field choice-field">
-										<label for="text-direction-mode" data-i18n="ui.textDirection">Text direction</label>
-										<select id="text-direction-mode">
-											<option value="auto" data-i18n="ui.directionAuto">Automatic</option>
-											<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
-											<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>
-										</select>
-									</div>
-									<div class="menu-checkbox" title="Show or hide recent text controls in the editor">
-										<input type="checkbox" id="text-history-toolbar-toggle" /> <label
-											for="text-history-toolbar-toggle">Show Recent text toolbar</label>
-									</div>
-									<div class="menu-checkbox" title="Enter places the text on the canvas">
-										<input type="checkbox" id="text-enter-saves" /> <label for="text-enter-saves"
-											data-i18n="ui.textEnterSaves">Enter
-											places the text</label>
-									</div>
-									<span class="menu-option-note" id="text-enter-saves-note" data-i18n="ui.textEnterSavesHint">Enter
-										places the
-										text; Shift+Enter adds a new line. Tab reaches OK.</span>
-									<div class="menu-checkbox" title="Show the text-layer boxes on hover">
-										<input type="checkbox" id="text-layer-visible" /> <label for="text-layer-visible"
-											data-i18n="ui.textLayerVisible">Show text layer</label>
-									</div>
-									<span class="menu-option-note" id="text-layer-visible-note" data-i18n="ui.textLayerVisibleHint">Show
-										the
-										text-layer boxes when the pointer is over them. Off keeps the canvas clear until you place
-										text.</span>
 									<div class="menu-checkbox" title="Focus the committed text object after drawing">
-										<input type="checkbox" id="text-select-after-draw" /> <label for="text-select-after-draw">Select
-											text after draw</label>
+										<input type="checkbox" id="text-select-after-draw" />
+										<label for="text-select-after-draw" data-i18n="ui.selectTextAfterDraw">Select text after draw</label>
 									</div>
-									<span class="menu-option-note" id="text-select-after-draw-note">Focus targets are safe; editing
-										existing text remains deferred.</span>
-									<div class="menu-checkbox" data-i18n-attr="title:ui.autoScrollHint">
-										<input type="checkbox" id="text-auto-scroll" /> <label for="text-auto-scroll"
-											data-i18n="ui.autoScroll">Auto-scroll at edges</label>
-									</div>
-									<span class="menu-option-note" id="text-auto-scroll-note"
-										data-i18n="ui.autoScrollShort">Scroll while dragging near an edge.</span>
+									<span class="menu-option-note" id="text-select-after-draw-note"
+										data-i18n="ui.textFocusHelp">Focus targets are safe; editing existing text remains deferred.</span>
+									<button type="button" class="text-tool-settings-link" id="text-tool-settings-link"
+										data-tag="text-tool-settings-link"
+										data-dialog-opener="true" data-dialog-indicator="corner">
+										<svg class="icon size4" viewBox="0 0 20 20" aria-hidden="true">
+											<path d="M3 5h5m4 0h5M3 10h9m4 0h1M3 15h2m4 0h8M9 3v4m3 1v4m-5 1v4"
+												fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" />
+										</svg>
+										<span data-i18n="ui.textSettings">Text settings</span>
+									</button>
 									<div class="text-style-picker" aria-label="Text styles">
 										<div class="text-style-picker-heading">
 											<span>Text style</span>
@@ -1526,8 +1501,8 @@
 						data-tag="settings-search-clear" aria-label="Clear" title="Clear"
 						data-i18n-attr="aria-label:common.actions.clear,title:common.actions.clear" hidden>
 						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
-							<path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor"
-								stroke-width="1.8" stroke-linecap="round" />
+							<path d="M4 7h12M8 7V4h4v3m-8 0 1 10h6l1-10M8 10v4m4-4v4" fill="none"
+								stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
 						</svg>
 					</button>
 					<output id="settings-search-status" aria-live="polite"></output>
@@ -1542,6 +1517,7 @@
 			</header>
 			<nav class="settings-tabs" data-tag="settings-tabs" aria-label="Settings sections">
 				<button type="button" class="settings-tab active" data-settings-tab="general">GENERAL</button>
+				<button type="button" class="settings-tab" data-settings-tab="tools" data-i18n="settings.tools">TOOLS</button>
 				<button type="button" class="settings-tab" data-settings-tab="canvas">CANVAS</button>
 				<button type="button" class="settings-tab" data-settings-tab="history">HISTORY</button>
 				<button type="button" class="settings-tab" data-settings-tab="ribbon">RIBBON</button>
@@ -1618,19 +1594,62 @@
 						<span data-selected-label></span>
 					</div>
 				</div>
-				<div class="settings-field choice-field inline-choice-field">
-					<label for="setting-text-direction-mode" data-i18n="ui.textDirection">Text direction</label>
-					<select id="setting-text-direction-mode">
-						<option value="auto" data-i18n="ui.directionAuto">Automatic</option>
-						<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
-						<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>
-					</select>
-					<div class="choice-summary" id="setting-text-direction-mode-choice"
-						data-select-id="setting-text-direction-mode" data-tag="dom-div-setting-text-direction-choice">
-						<span data-selected-label></span>
-					</div>
-				</div>
 			</form>
+			<section class="settings-panel settings-body" data-settings-panel="tools" hidden>
+				<h3 data-i18n="settings.tools">Tools</h3>
+				<section class="settings-tool-group" id="text-tool-settings-group"
+					data-settings-highlight-group="text" role="group" aria-labelledby="text-tool-settings-heading">
+					<h4 id="text-tool-settings-heading" data-i18n="ui.textSettings">Text settings</h4>
+					<div class="settings-field choice-field inline-choice-field" data-tag="setting-text-direction-mode-row">
+						<label for="setting-text-direction-mode" data-i18n="ui.textDirection">Text direction</label>
+						<select id="setting-text-direction-mode">
+							<option value="auto" data-i18n="ui.directionAuto">Automatic</option>
+							<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
+							<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>
+						</select>
+						<div class="choice-summary" id="setting-text-direction-mode-choice"
+							data-select-id="setting-text-direction-mode" data-tag="dom-div-setting-text-direction-choice">
+							<span data-selected-label></span>
+						</div>
+					</div>
+					<div class="settings-field choice-field inline-choice-field"
+						data-tag="dom-div-settings-field-choice-field-inline-choice-field">
+						<label for="setting-text-history-limit" data-i18n="ui.textHistoryLimit">Recent text history limit</label>
+						<select id="setting-text-history-limit">
+							<option value="5">5</option>
+							<option value="10">10</option>
+							<option value="20">20</option>
+						</select>
+						<div class="choice-summary" id="setting-text-history-limit-choice"
+							data-select-id="setting-text-history-limit" data-tag="dom-div-setting-text-history-limit-choice">
+							<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+									data-selected-label></strong></span>
+						</div>
+					</div>
+					<div class="checkbox-row" data-tag="setting-text-history-toolbar-row">
+						<input type="checkbox" id="text-history-toolbar-toggle" />
+						<label for="text-history-toolbar-toggle" data-i18n="ui.showRecentTextToolbar">Show Recent text toolbar</label>
+					</div>
+					<div class="checkbox-row" data-tag="setting-text-enter-saves-row">
+						<input type="checkbox" id="text-enter-saves" />
+						<label for="text-enter-saves" data-i18n="ui.textEnterSaves">Enter places the text</label>
+					</div>
+					<small class="settings-help" id="text-enter-saves-note" data-i18n="ui.textEnterSavesHint">
+						Enter places the text; Shift+Enter adds a new line. Tab reaches OK.</small>
+					<div class="checkbox-row" data-tag="setting-text-layer-visible-row">
+						<input type="checkbox" id="text-layer-visible" />
+						<label for="text-layer-visible" data-i18n="ui.textLayerVisible">Show text layer</label>
+					</div>
+					<small class="settings-help" id="text-layer-visible-note" data-i18n="ui.textLayerVisibleHint">
+						Show text-layer boxes when the pointer is over them. Off keeps the canvas clear until you place text.</small>
+					<div class="checkbox-row" data-tag="setting-text-auto-scroll-row">
+						<input type="checkbox" id="text-auto-scroll" />
+						<label for="text-auto-scroll" data-i18n="ui.autoScroll">Auto-scroll at viewport edges</label>
+					</div>
+					<small class="settings-help" id="text-auto-scroll-note" data-i18n="ui.autoScrollShort">
+						Scroll while dragging near an edge.</small>
+				</section>
+			</section>
 			<section class="settings-panel settings-body" data-settings-panel="canvas" hidden>
 				<h3 data-i18n="settings.canvas">Canvas</h3>
 				<div class="settings-field choice-field"><span data-i18n="ui.canvasBackground">Canvas Background</span>
@@ -1838,19 +1857,6 @@
 					</select>
 					<div class="choice-summary" id="setting-history-save-limit-choice"
 						data-select-id="setting-history-save-limit">
-						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
-								data-selected-label></strong></span>
-					</div>
-				</div>
-				<div class="settings-field choice-field inline-choice-field">
-					<label for="setting-text-history-limit" data-i18n="ui.textHistoryLimit">Recent text history limit</label>
-					<select id="setting-text-history-limit">
-						<option value="5">5</option>
-						<option value="10">10</option>
-						<option value="20">20</option>
-					</select>
-					<div class="choice-summary" id="setting-text-history-limit-choice"
-						data-select-id="setting-text-history-limit" data-tag="dom-div-setting-text-history-limit-choice">
 						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
 								data-selected-label></strong></span>
 					</div>
