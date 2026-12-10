@@ -608,7 +608,7 @@ body {
 	display: none;
 }
 
-.canvas-loading-mask:not([hidden])~.canvas-stage .resize-handle {
+.canvas-loading-mask:not([hidden]) ~ .canvas-stage .resize-handle {
 	visibility: hidden;
 }
 
@@ -2853,11 +2853,11 @@ body.dark-mode .mirror-shape-tile {
 }
 
 .checkbox-row input:not(:disabled),
-.checkbox-row>label {
+.checkbox-row > label {
 	cursor: pointer;
 }
 
-.checkbox-row>label {
+.checkbox-row > label {
 	display: inline-flex;
 	align-items: center;
 	margin: 0;
@@ -4539,7 +4539,7 @@ html[dir="rtl"] .resize-ghost {
 dialog {
 	border: 1px solid var(--w10-border-strong);
 	border-radius: 4px;
-	padding: var(--space-125);
+	padding: 10px;
 	font-family: var(--font-ui);
 	background: var(--w10-bg);
 	color: var(--w10-text);
@@ -5078,8 +5078,8 @@ dialog h3 {
 	font-size: 11px;
 }
 
-.brush-studio .brush-studio-disclosure:hover {
-	/* background: var(--w10-hover); */
+.brush-studio .brush-studio-disclosure.brush-studio-controls-section:hover {
+	background: var(--w10-hover);
 }
 
 .brush-studio .brush-studio-disclosure>.disclosure-title:hover {
@@ -5361,6 +5361,12 @@ dialog h3 {
 	width: 100%;
 	max-width: 100%;
 	min-height: 20px;
+}
+
+.brush-studio-advanced-section[open]>.brush-studio-advanced-toggle {
+	border-bottom: 1px solid var(--w10-border);
+	padding-bottom: var(--space-025);
+	margin-bottom: var(--space-050);
 }
 
 .brush-studio-advanced-toggle:focus-visible {
@@ -6046,7 +6052,7 @@ dialog h3 {
 	right: 2px;
 	bottom: 2px;
 	min-width: 10px;
-	padding: 0 var(--space-0125);
+	padding: 0 1px;
 	border-radius: 8px;
 	background: var(--w10-search-badge);
 	color: var(--w10-search-text);
@@ -6060,7 +6066,7 @@ dialog h3 {
 	min-width: 0;
 	overflow: auto;
 	padding-block: 0 var(--space-100);
-	padding-inline: var(--space-125) var(--space-075);
+	padding-inline: 10px 6px;
 }
 
 .settings-footer {
@@ -7279,7 +7285,7 @@ dialog h3 {
 
 /* Currently expanded submenu parent: a soft active tint marks the row whose
    submenu panel is visible, whether it was opened by hover or by click. */
-.action-menu.action-submenu.open>.action-menu-trigger {
+.action-menu.action-submenu.open > .action-menu-trigger {
 	border-color: var(--w10-active-border);
 	background: var(--w10-active);
 }
@@ -7288,20 +7294,20 @@ dialog h3 {
    keep the "this one is selected" state visible even while the pointer
    previews another row. The bar is a box-shadow so the shared hover rule below
    can layer the hover cue on top and both states show at the same time. */
-.action-menu.action-submenu[data-submenu-pinned="true"]>.action-menu-trigger {
+.action-menu.action-submenu[data-submenu-pinned="true"] > .action-menu-trigger {
 	background: color-mix(in srgb, var(--w10-accent) 12%, transparent);
 	box-shadow: inset 3px 0 0 var(--w10-accent);
 	color: var(--w10-accent);
 }
 
-html[dir="rtl"] .action-menu.action-submenu[data-submenu-pinned="true"]>.action-menu-trigger {
+html[dir="rtl"] .action-menu.action-submenu[data-submenu-pinned="true"] > .action-menu-trigger {
 	box-shadow: inset -3px 0 0 var(--w10-accent);
 }
 
 /* Hovering the pinned row keeps both cues: the accent bar and label stay and
    the standard hover background/border is layered on top. */
-.action-menu.action-submenu[data-submenu-pinned="true"]>.action-menu-trigger:hover,
-.action-menu.action-submenu[data-submenu-pinned="true"]>.action-menu-trigger:focus-visible {
+.action-menu.action-submenu[data-submenu-pinned="true"] > .action-menu-trigger:hover,
+.action-menu.action-submenu[data-submenu-pinned="true"] > .action-menu-trigger:focus-visible {
 	background: var(--w10-hover);
 	border-color: var(--w10-hover-border);
 }
@@ -7471,12 +7477,12 @@ html[dir="rtl"] .submenu-arrow {
 }
 
 .menu-checkbox input,
-.menu-checkbox>label {
+.menu-checkbox > label {
 	margin: 0;
 	cursor: pointer;
 }
 
-.menu-checkbox>label {
+.menu-checkbox > label {
 	display: inline;
 }
 

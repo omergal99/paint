@@ -9,6 +9,13 @@ export const RELEASE_NOTES = Object.freeze([
 		highlights: [
 			'Keep more room for drawing with a compact Ribbon and a clearer History layout.',
 			'Manage Ribbon visibility and order from Settings, with redundant controls removed.',
+			'Fix text commit anchoring to canvas-space origin instead of scaled DOM rect.',
+			'Fix checkbox rows to keep empty whitespace inert and expose explicit hit targets.',
+			'Fix settings search to keep typed text intact and report only deepest matched areas.',
+			'Fix canvas loading mask to cover #overlay-canvas and hide resize handles until release.',
+			'Fix dialog headers to share in-flow content with uniform shell padding.',
+			'Fix submenus to pin on click, preview on hover, and show an open indicator.',
+			'Fix Brush Studio Advanced section toggle styling when open.'
 		],
 	},
 	{

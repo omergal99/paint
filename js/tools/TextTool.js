@@ -209,10 +209,7 @@ export const createTextTool = () => {
     const direction = activeEditor.dir === TEXT_DIRECTION_MODES.auto
       ? resolveTextDirection(text)
       : activeEditor.dir;
-    const anchor = {
-      x: getEditorTextAnchorX(editorBoxLeft ?? origin.x, activeEditor.offsetWidth, direction),
-      y: origin.y,
-    };
+    const anchor = origin;
     const styleRanges = normalizeTextStyleRanges(activeEditor._styleRanges || [], text.length);
     // Clear references before remove(): remove() can synchronously emit blur.
     clearEditorReferences();

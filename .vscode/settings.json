@@ -28,6 +28,6 @@
   "accessibility.signals.chatUserActionRequired": {
     "sound": "on"
 	},
-	"liveServer.settings.port": 5512,
+	"liveServer.settings.port": 5513,
 	"continue.autoApproveTerminalCommands": true
 }
