@@ -51,6 +51,18 @@ browserTest({
     anchorX = (point.x - canvas.left) * canvas.pixelWidth / canvas.width;
     await session.mouseClick(point);
     await session.waitForFunction('document.querySelector("#text-editor-input")');
+    const toolbarDragHandle = await session.evaluate(`(() => {
+      const toolbar = document.querySelector('.text-editor-toolbar');
+      const indicator = toolbar?.firstElementChild;
+      return {
+        tag: indicator?.dataset.tag,
+        icon: indicator?.querySelector('svg.icon') !== null,
+      };
+    })()`);
+    assert.deepEqual(toolbarDragHandle, {
+      tag: 'text-editor-drag-handle-icon',
+      icon: true,
+    });
     await session.evaluate(`(() => {
       window.__textDirectionDraws = [];
       const original = CanvasRenderingContext2D.prototype.fillText;
@@ -199,20 +211,50 @@ browserTest({
     assert.equal(await session.evaluate(
       'getComputedStyle(document.querySelector("#text-editor-input")).direction',
     ), 'rtl');
-    const before = await session.evaluate(`(() => {
+    await session.evaluate(`(() => {
       const input = document.querySelector('#text-editor-input');
       input.value = '123 שלום';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.setSelectionRange(2, 6);
-      return { value: input.value, start: input.selectionStart, end: input.selectionEnd };
+    })()`);
+    await session.waitForFunction(`(() => {
+      const button = document.querySelector('.text-editor-direction');
+      if (!button) return false;
+      const rect = button.getBoundingClientRect();
+      return document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      )?.closest('.text-editor-direction') === button;
+    })()`);
+    const before = await session.evaluate(`(() => {
+      const input = document.querySelector('#text-editor-input');
+      const toolbar = document.querySelector('.text-editor-toolbar').getBoundingClientRect();
+      return {
+        value: input.value,
+        start: input.selectionStart,
+        end: input.selectionEnd,
+        toolbarLeft: toolbar.left,
+        toolbarRight: toolbar.right,
+      };
     })()`);
     const directionTarget = await session.evaluate(`(() => {
       const button = document.querySelector('.text-editor-direction');
       const rect = button.getBoundingClientRect();
+      const toolbar = button.closest('.text-editor-toolbar');
       const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      const hitElement = document.elementFromPoint(center.x, center.y);
+      const toolbarRect = toolbar.getBoundingClientRect();
       return {
         bounds: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
-        hit: document.elementFromPoint(center.x, center.y)?.closest('.text-editor-direction') === button,
+        toolbarBounds: {
+          left: toolbarRect.left,
+          right: toolbarRect.right,
+          top: toolbarRect.top,
+          bottom: toolbarRect.bottom,
+        },
+        hitTag: hitElement?.tagName,
+        hitClass: hitElement?.className,
+        hit: hitElement?.closest('.text-editor-direction') === button,
       };
     })()`);
     assert.ok(directionTarget.hit, `direction control receives its center click: ${JSON.stringify(directionTarget)}`);
@@ -238,6 +280,10 @@ browserTest({
         focused: document.activeElement === input,
         preferredDirection: document.querySelector('#setting-text-direction-mode')?.value,
         events: window.__directionControlEvents,
+        toolbar: (() => {
+          const rect = document.querySelector('.text-editor-toolbar').getBoundingClientRect();
+          return { left: rect.left, right: rect.right };
+        })(),
       };
     })()`);
     assert.ok(
@@ -251,6 +297,8 @@ browserTest({
     assert.equal(after.direction, 'ltr');
     assert.equal(after.focused, true);
     assert.equal(after.preferredDirection, 'ltr');
+    assert.ok(Math.abs(after.toolbar.left - before.toolbarLeft) <= 1);
+    assert.ok(Math.abs(after.toolbar.right - before.toolbarRight) <= 1);
     await session.send('Input.dispatchKeyEvent', {
       type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27,
     });

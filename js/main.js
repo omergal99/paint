@@ -1034,23 +1034,6 @@ colorInspectorToggle?.addEventListener("click", () => {
   setColorInspectorCollapsed(!colorInspectorEl.classList.contains("collapsed"));
 });
 
-const firstUseHelpButton = document.getElementById("first-use-help-button");
-const featureGuideDialog = document.getElementById("feature-guide-dialog");
-const openFeatureGuide = (trigger = document.activeElement) => {
-  if (!featureGuideDialog) return;
-  if (!featureGuideDialog.open) featureGuideDialog.showModal();
-  setDialogUrl("help");
-};
-firstUseHelpButton?.addEventListener("click", () => openFeatureGuide(firstUseHelpButton));
-featureGuideDialog?.querySelector(".settings-close")?.addEventListener("click", () => featureGuideDialog.close());
-featureGuideDialog?.querySelector("#feature-guide-settings")?.addEventListener("click", () => {
-  featureGuideDialog.close();
-  openSettingsDialog();
-});
-featureGuideDialog?.addEventListener("close", () => {
-  if (router.param("dialog") === "help") setDialogUrl(null);
-});
-
 const colorPalette = createColorPalette({
   gridEl: document.getElementById("palette-grid"),
   primarySwatchEl: document.getElementById("primary-swatch"),
@@ -2619,8 +2602,6 @@ const restoreDialogFromUrl = () => {
   else if (dialog === "resize") openResizeDialog();
   else if (dialog === "new" && newFileDialog && !newFileDialog.open)
     newFileDialog.showModal();
-  else if (dialog === "help" && featureGuideDialog && !featureGuideDialog.open)
-    featureGuideDialog.showModal();
 };
 restoreDialogFromUrl();
 

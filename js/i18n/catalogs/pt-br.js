@@ -89,7 +89,7 @@ export const initializePtBr = (english) => {
     "ui.autoScrollHint": "Ao arrastar uma seleção, role a área de trabalho quando o ponteiro chegar a uma borda.",
     "ui.textLayerVisible": "Mostrar camada de texto",
     "ui.textLayerVisibleHint": "Mostra as caixas da camada de texto ao passar o ponteiro. Desativado mantém a tela limpa até você posicionar o texto.",
-    "ui.restoreRecentText": "Restaurar texto recente",
+    "ui.restoreRecentText": "Texto recente",
     "ui.clearRecentTextHistory": "Limpar histórico de texto recente",
     "ui.clearRecentTextHistoryConfirm": "Tem certeza de que deseja limpar todo o histórico de texto recente?",
     "ui.textCopy": "Copiar texto",

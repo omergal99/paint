@@ -164,12 +164,12 @@ export const BROWSER_SPECS = Object.freeze([
     file: path.join(root, 'tests/specs/browser/p1-theme-canvas-defaults.browser.mjs'),
   }),
   Object.freeze({
-    id: 'p1-first-use-help',
-    name: 'First-use help follows Color Inspector and remains reachable in narrow RTL ribbons',
+    id: 'p2-feature-guide-deferred',
+    name: 'First-use help remains hidden until its P2 redesign',
     spec: 'desktop',
-    device: 'Desktop and mobile emulation',
+    device: 'Desktop',
     viewport: Object.freeze({ width: 1280, height: 800 }),
-    file: path.join(root, 'tests/specs/browser/p1-first-use-help.browser.mjs'),
+    file: path.join(root, 'tests/specs/browser/p2-feature-guide-deferred.browser.mjs'),
   }),
   Object.freeze({
     id: 'p1-interface-density',

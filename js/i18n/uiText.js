@@ -75,7 +75,7 @@ export const UI_TEXT_KEYS = Object.freeze({
 	'Flip Vertical': 'ui.flipVertical',
 	Image: 'ribbon.groups.image',
 	'Show Recent text toolbar': 'ui.showRecentTextToolbar',
-	'Restore recent text': 'ui.restoreRecentText',
+	'Recent text': 'ui.restoreRecentText',
 	'Search recent text': 'ui.searchRecentText',
 	'No recent text matches': 'ui.noRecentTextMatches',
 	'No text is stored in memory.': 'ui.noRecentTextInMemory',

@@ -168,7 +168,7 @@ export const TEXT_FONT_FAMILIES = Object.freeze([
 // Phase 3 / step-01: the save-limit options live next to the setting so the
 // validator, the two selects, and the migration check share one list.
 export const HISTORY_LIMIT_OPTIONS = Object.freeze([0, 10, 20, 50, 100]);
-export const TEXT_HISTORY_LIMIT_OPTIONS = Object.freeze([5, 10, 20]);
+export const TEXT_HISTORY_LIMIT_OPTIONS = Object.freeze([5, 10, 20, 50, 75, 100]);
 export const AUTOSAVE_MODES = Object.freeze({
 	lifecycle: 'lifecycle',
 	all: 'all',
@@ -288,7 +288,7 @@ export const RIGHT_DRAG_THRESHOLD_PX = 4;
 
 export const LIMITS = Object.freeze({
 	maxHistoryEntries: 20,
-	maxTextHistoryEntries: 20,
+	maxTextHistoryEntries: 100,
 	maxStatusHistoryEntries: 50,
 	maxCanvasDimension: 10000,
 	maxImportPixels: 40 * 1024 * 1024,

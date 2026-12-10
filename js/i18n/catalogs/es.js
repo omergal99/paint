@@ -113,7 +113,7 @@ export const ES_MESSAGES = Object.freeze({
     autoScrollShort: "Desplazarse al arrastrar cerca de un borde.",
     autoScrollHint: "Cuando arrastras una selección, desplázate si el puntero alcanza un borde.",
     textLayerVisibleHint: "Muestra los cuadros de la capa de texto al pasar el puntero. Desactivado mantiene el lienzo limpio hasta que coloques texto.",
-    restoreRecentText: "Restaurar texto reciente",
+    restoreRecentText: "Texto reciente",
     clearRecentTextHistory: "Borrar el historial de texto reciente",
     clearRecentTextHistoryConfirm: "¿Seguro que quieres borrar todo el historial de texto reciente?",
     textFontFamily: "Familia tipográfica",

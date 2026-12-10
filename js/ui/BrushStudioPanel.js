@@ -350,7 +350,7 @@ export const createBrushStudioPanel = ({
 		advancedRows.dataset.tag = 'brush-studio-advanced-rows';
 		advancedRows.id = 'brush-studio-advanced-rows';
 		const advancedToggle = document.createElement('summary');
-		advancedToggle.className = 'brush-studio-advanced-toggle';
+		advancedToggle.className = 'brush-studio-section-summary brush-studio-advanced-toggle';
 		advancedToggle.dataset.tag = 'brush-studio-advanced-toggle';
 		advancedToggle.setAttribute('aria-controls', advancedRows.id);
 		const advancedArrow = document.createElement('span');

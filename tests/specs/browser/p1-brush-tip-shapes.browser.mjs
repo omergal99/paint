@@ -7,6 +7,24 @@ const expectedTips = [
   'teardrop', 'hexagon', 'cross', 'paw', 'sun',
 ];
 
+const clickSummaryEnd = async (selector) => {
+  await browser.evaluate(
+    `document.querySelector(${JSON.stringify(selector)})?.scrollIntoView({ block: "center" })`,
+  );
+  const point = await browser.evaluate(`(() => {
+    const rect = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect();
+    return rect && { x: rect.right - 4, y: rect.top + rect.height / 2 };
+  })()`);
+  assert.ok(point, `${selector} should be visible`);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+  await browser.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1,
+  });
+  await browser.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased', ...point, button: 'left', buttons: 0, clickCount: 1,
+  });
+};
+
 browserTest({
   id: 'p1-brush-tip-shapes',
   name: 'Brush Studio exposes the expanded, labelled tip-shape gallery',
@@ -64,14 +82,56 @@ browserTest({
     assert.deepEqual(gallery.map(({ shape }) => shape), expectedTips);
     assert.ok(gallery.every(({ label, icon }) => label && icon));
 
+    await browser.evaluate(`(() => {
+      const controls = document.querySelector('[data-tag="brush-studio-controls-section"]');
+      const presets = document.querySelector('[data-tag="brush-studio-presets"]');
+      controls.open = false;
+      presets.open = false;
+    })()`);
+    await browser.waitForFunction(`(() => {
+      const controls = document.querySelector('[data-tag="brush-studio-controls-section"]');
+      const presets = document.querySelector('[data-tag="brush-studio-presets"]');
+      return controls?.open === false
+        && presets?.open === false
+        && getComputedStyle(controls).rowGap === '0px'
+        && getComputedStyle(presets).rowGap === '0px';
+    })()`);
+    const closedGaps = await browser.evaluate(`(() => {
+      const controls = document.querySelector('[data-tag="brush-studio-controls-section"]');
+      const presets = document.querySelector('[data-tag="brush-studio-presets"]');
+      return {
+        controlsOpen: controls.open,
+        controlsHasOpen: controls.hasAttribute('open'),
+        controls: getComputedStyle(controls).rowGap,
+        presets: getComputedStyle(presets).rowGap,
+      };
+    })()`);
+    assert.deepEqual(closedGaps, {
+      controlsOpen: false,
+      controlsHasOpen: false,
+      controls: '0px',
+      presets: '0px',
+    });
+    await clickSummaryEnd('[data-tag="brush-studio-controls-section"] > summary');
+    await browser.waitForFunction(
+      'document.querySelector("[data-tag=\\"brush-studio-controls-section\\"]")?.open === true',
+    );
+    await browser.evaluate(
+      'document.querySelector("[data-tag=\\"brush-studio-tip-shape-summary\\"]").parentElement.open = false',
+    );
+    await clickSummaryEnd('[data-tag="brush-studio-tip-shape-summary"]');
+    await browser.waitForFunction(
+      'document.querySelector("[data-tag=\\"brush-studio-choice-group\\"]")?.open === true',
+    );
     const advancedState = await browser.evaluate(`(() => {
       const section = document.querySelector('[data-tag="brush-studio-advanced-section"]');
       const button = section?.querySelector('summary');
       const bounds = button.getBoundingClientRect();
+      const style = getComputedStyle(section);
       return {
         expanded: section.open,
         width: bounds.width,
-        sectionWidth: section.getBoundingClientRect().width,
+        sectionWidth: section.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
         display: getComputedStyle(button).display,
       };
     })()`);
@@ -81,7 +141,7 @@ browserTest({
     await browser.evaluate(
       'document.querySelector("[data-tag=\\"brush-studio-advanced-toggle\\"]")?.scrollIntoView({ block: "center" })',
     );
-    await clickVisible('[data-tag="brush-studio-advanced-toggle"]');
+    await clickSummaryEnd('[data-tag="brush-studio-advanced-toggle"]');
     await browser.waitForFunction(
       'document.querySelector("[data-tag=\\"brush-studio-advanced-section\\"]")?.open === true',
     );
@@ -97,7 +157,7 @@ browserTest({
     await browser.evaluate(
       'document.querySelector("[data-tag=\\"brush-studio-presets-summary\\"]")?.scrollIntoView({ block: "center" })',
     );
-    await clickVisible('[data-tag="brush-studio-presets-summary"]');
+    await clickSummaryEnd('[data-tag="brush-studio-presets-summary"]');
     await browser.waitForFunction(
       'document.querySelector("[data-tag=\\"brush-studio-presets\\"]")?.open === true',
     );

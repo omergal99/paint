@@ -102,7 +102,7 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 	const leadingContent = documentRef.createElement('div');
 	const dropdown = createRecentTextDropdown({
 		documentRef,
-		label: 'Restore recent text',
+		label: 'Recent text',
 		labelId: 'text-history-label',
 		leadingContent,
 		onSelect: (entry) => selected.push(entry),
@@ -128,7 +128,7 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 	assert.equal(root.getAttribute('name'), 'textHistorySelect');
 	assert.equal(control.trigger.getAttribute('aria-labelledby'), 'text-history-label');
 	assert.equal(control.trigger.getAttribute('aria-controls'), 'text-history-select-listbox');
-	assert.equal(control.title, 'Restore recent text');
+	assert.equal(control.title, 'Recent text');
 	assert.equal(control.listbox.children[0].title, entry.text);
 	assert.match(control.listbox.children[0].textContent, /…$/);
 	assert.equal(control.listbox.listeners.size, 1, 'the listbox owns one delegated option listener');
@@ -165,7 +165,7 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 test('empty recent-text history remains clickable and announces its empty state', () => {
 	const dropdown = createRecentTextDropdown({
 		documentRef: createDocument(),
-		label: 'Restore recent text',
+		label: 'Recent text',
 	});
 	const control = dropdown.control;
 
@@ -177,7 +177,7 @@ test('empty recent-text history remains clickable and announces its empty state'
 	dropdown.setEntries([{ id: 'entry-1', text: 'Earlier text' }]);
 	assert.equal(control.disabled, false);
 	assert.equal(dropdown.emptyMessage.hidden, true);
-	assert.equal(control.title, 'Restore recent text');
+	assert.equal(control.title, 'Recent text');
 	dropdown.destroy();
 });
 
@@ -185,7 +185,7 @@ test('persistent dropdown repositions on nested viewport scroll and removes its 
 	const documentRef = createDocument();
 	const dropdown = createRecentTextDropdown({
 		documentRef,
-		label: 'Restore recent text',
+		label: 'Recent text',
 	});
 	const { trigger, popup } = dropdown.control;
 	trigger.bounds = { left: 50, right: 100, top: 40, bottom: 60, width: 50, height: 20 };
@@ -207,7 +207,7 @@ test('persistent dropdown repositions on nested viewport scroll and removes its 
 test('recent-text search filters actual entries without adding a placeholder option', () => {
 	const dropdown = createRecentTextDropdown({
 		documentRef: createDocument(),
-		label: 'Restore recent text',
+		label: 'Recent text',
 	});
 
 	dropdown.setEntries([

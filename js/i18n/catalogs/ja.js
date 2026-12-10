@@ -85,7 +85,7 @@ export const initializeJa = (english) => {
     "ui.autoScrollHint": "選択範囲のドラッグ中にポインターが端へ達すると、表示領域をスクロールします。",
     "ui.textLayerVisible": "テキストレイヤーを表示",
     "ui.textLayerVisibleHint": "ポインターが乗ったときのテキストレイヤーの枠を表示します。オフではテキストを置くまでキャンバスをすっきり保ちます。",
-    "ui.restoreRecentText": "最近のテキストを復元",
+    "ui.restoreRecentText": "最近のテキスト",
     "ui.clearRecentTextHistory": "最近のテキスト履歴を消去",
     "ui.clearRecentTextHistoryConfirm": "最近のテキスト履歴をすべて消去しますか？",
     "ui.textCopy": "テキストをコピー",

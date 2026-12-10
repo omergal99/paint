@@ -68,6 +68,7 @@ browserTest({
     await session.waitForFunction('document.querySelector("#text-history-select-native")?.options.length === 1');
     assert.deepEqual(await session.evaluate(`(() => ({
       legacyLabelAbsent: document.querySelector('.text-editor-toolbar-label') === null,
+      triggerLabel: document.querySelector('[data-tag="text-history-select-trigger"]')?.textContent.trim(),
       searchPresent: Boolean(document.querySelector('.text-history-search')),
       clearPresent: Boolean(document.querySelector('.text-history-clear')),
       popupOwnsControls: document.querySelector('#text-history-select-options')
@@ -79,6 +80,7 @@ browserTest({
       settingsLimit: document.querySelector('#setting-text-history-limit')?.value,
     }))()`), {
       legacyLabelAbsent: true,
+      triggerLabel: 'Recent text',
       searchPresent: true,
       clearPresent: true,
       popupOwnsControls: true,
@@ -87,6 +89,44 @@ browserTest({
       toolbarLimit: null,
       settingsLimit: '20',
     });
+    await clickCurrentCenter(session, '[data-tag="text-history-select-trigger"]');
+    await session.waitForFunction(
+      'document.querySelector("#text-history-select-options")?.hidden === false',
+    );
+    await clickVisible('[data-tag="text-history-settings-button"]');
+    await session.waitForFunction('document.querySelector("#settings-dialog")?.open === true');
+    const textSettings = await session.evaluate(`(() => {
+      const select = document.querySelector('#setting-text-history-limit');
+      const choice = document.querySelector('#setting-text-history-limit-choice');
+      const buttons = Array.from(choice.querySelectorAll('button[data-choice]'));
+      const trigger = document.querySelector('[data-tag="text-history-select-trigger"]');
+      return {
+        options: Array.from(select.options, (option) => option.value),
+        selected: select.value,
+        equalWidthButtons: Math.max(...buttons.map((button) => button.getBoundingClientRect().width))
+          - Math.min(...buttons.map((button) => button.getBoundingClientRect().width)) <= 1,
+        triggerWidthIsNatural: trigger.getBoundingClientRect().width
+          < trigger.parentElement.getBoundingClientRect().width,
+        toolsTabTransform: getComputedStyle(document.querySelector('[data-settings-tab="tools"]')).textTransform,
+        helpGroups: ['text-enter-saves', 'text-layer-visible', 'text-auto-scroll'].every((id) => {
+          const input = document.getElementById(id);
+          const group = input?.closest('.settings-checkbox-help-group');
+          const descriptionId = input?.getAttribute('aria-describedby');
+          return Boolean(group && descriptionId
+            && group.querySelector('[id="' + descriptionId + '"]'));
+        }),
+      };
+    })()`);
+    assert.deepEqual(textSettings, {
+      options: ['5', '10', '20', '50', '75', '100'],
+      selected: '20',
+      equalWidthButtons: true,
+      triggerWidthIsNatural: true,
+      toolsTabTransform: 'uppercase',
+      helpGroups: true,
+    });
+    await clickVisible('#settings-dialog .settings-close');
+    await session.waitForFunction('document.querySelector("#settings-dialog")?.open === false');
     await session.evaluate(`(() => {
       const input = document.querySelector('.text-history-search');
       input.value = 'confirmation';
@@ -165,7 +205,7 @@ browserTest({
     assert.equal(
       await session.evaluate('document.querySelector("#text-history-select-trigger")?.disabled'),
       false,
-      'Restore recent text remains actionable when the history is empty',
+      'Recent text remains actionable when the history is empty',
     );
     assert.equal(
       await session.evaluate('document.querySelector(".text-history-empty-message")?.hidden'),

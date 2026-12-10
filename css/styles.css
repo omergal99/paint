@@ -3860,6 +3860,20 @@ html[dir="rtl"] .resize-ghost {
 	background: color-mix(in srgb, var(--w10-panel-bg, var(--w10-ribbon-bg)) 82%, transparent);
 }
 
+.text-editor-drag-handle-icon {
+	display: inline-grid;
+	flex: 0 0 16px;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	pointer-events: none;
+}
+
+.text-editor-drag-handle-icon .icon {
+	width: 14px;
+	height: 14px;
+}
+
 .text-history-controls {
 	display: flex;
 	flex: 1 1 0;
@@ -3897,7 +3911,7 @@ html[dir="rtl"] .resize-ghost {
 }
 
 .text-history-select .persistent-dropdown-trigger {
-	width: 100%;
+	width: auto;
 	min-width: 0;
 	overflow: hidden;
 	min-height: 24px;
@@ -4161,12 +4175,14 @@ html[dir="rtl"] .resize-ghost {
 }
 
 .text-editor-direction {
+	width: 40px;
 	min-height: 24px;
 	padding: var(--space-025) var(--space-075);
 	border: 1px solid var(--w10-border);
 	background: var(--w10-ribbon-bg);
 	color: var(--w10-text);
 	font: inherit;
+	text-align: center;
 	white-space: nowrap;
 	cursor: pointer;
 }
@@ -5044,11 +5060,15 @@ dialog h3 {
 .brush-studio-controls-section {
 	order: 2;
 	display: grid;
-	gap: var(--space-050);
+	gap: 0;
 	min-width: 0;
 	padding: var(--space-050);
 	border: 1px solid var(--w10-border);
 	border-radius: 3px;
+}
+
+.brush-studio-controls-section[open] {
+	gap: var(--space-050);
 }
 
 .brush-studio-controls {
@@ -5127,7 +5147,7 @@ dialog h3 {
 }
 
 .brush-studio-section-summary {
-	width: fit-content;
+	width: 100%;
 	max-width: 100%;
 	cursor: pointer;
 }
@@ -5267,7 +5287,7 @@ dialog h3 {
 	margin: 0;
 }
 
-.brush-studio-presets,
+.brush-studio-presets[open],
 .brush-studio-history {
 	display: grid;
 	gap: var(--space-050);
@@ -5367,12 +5387,12 @@ dialog h3 {
 	width: 100%;
 	max-width: 100%;
 	min-height: 20px;
-	padding: var(--space-025) var(--space-050);
-	border: 1px solid transparent;
-	border-radius: 4px;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
 	background: transparent;
 	color: var(--w10-text);
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 600;
 	text-align: start;
 	cursor: pointer;
@@ -5385,8 +5405,7 @@ dialog h3 {
 
 .brush-studio-advanced-toggle:hover,
 .brush-studio-advanced-section[open]>.brush-studio-advanced-toggle {
-	border-color: var(--w10-accent);
-	background: var(--w10-active);
+	background: var(--w10-hover);
 }
 
 .brush-studio-advanced-toggle:focus-visible {
@@ -5416,15 +5435,21 @@ html[dir="rtl"] .brush-studio-advanced-section[open] .brush-studio-advanced-togg
 .brush-studio-advanced-section {
 	display: grid;
 	min-width: 0;
+	gap: 0;
+	margin: 0;
+	padding: var(--space-050);
+	border: 1px solid var(--w10-border);
+	border-radius: 3px;
+}
+
+.brush-studio-advanced-section[open] {
+	gap: var(--space-050);
 }
 
 .brush-studio-advanced-rows {
 	display: grid;
 	gap: 5px;
-	padding: var(--space-050);
-	border: 1px solid var(--w10-border);
-	border-radius: 4px;
-	background: var(--w10-bg);
+	padding: 0;
 }
 
 .brush-studio-example-label {
@@ -6017,12 +6042,16 @@ html[dir="rtl"] .brush-studio-advanced-section[open] .brush-studio-advanced-togg
 	height: 15px;
 }
 
-.settings-search-clear:hover,
+.settings-search-clear:hover {
+	border-color: color-mix(in srgb, var(--w10-search-accent) 28%, var(--w10-border));
+	background: color-mix(in srgb, var(--w10-search-accent) 8%, transparent);
+	color: var(--w10-text);
+}
+
 .settings-search-clear:focus-visible {
 	border-color: var(--w10-search-accent);
-	background: var(--w10-search-bg-active);
-	color: var(--w10-search-accent-strong);
-	outline: 1px solid var(--w10-search-accent);
+	outline: 2px solid var(--w10-search-accent);
+	outline-offset: 1px;
 }
 
 .settings-search-clear[hidden] {
@@ -6318,6 +6347,7 @@ html[dir="rtl"] .brush-studio-advanced-section[open] .brush-studio-advanced-togg
 	cursor: pointer;
 	font-size: 11px;
 	font-weight: 700;
+	text-transform: uppercase;
 }
 
 .settings-tab.dialog-search-tab-match:not(.active) {
@@ -6564,6 +6594,27 @@ html[dir="rtl"] .brush-studio-advanced-section[open] .brush-studio-advanced-togg
 	margin: 0 0 var(--space-050);
 }
 
+.settings-checkbox-help-group {
+	display: grid;
+	gap: var(--space-025);
+	min-width: 0;
+	padding: var(--space-050);
+	border: 1px solid var(--w10-border);
+	border-radius: 3px;
+	background: var(--w10-bg);
+}
+
+.settings-checkbox-help-group>.checkbox-row {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.settings-checkbox-help-group>.settings-help {
+	margin: 0;
+	padding-inline-start: var(--space-225);
+}
+
 .settings-help {
 	color: var(--w10-text-dim);
 	font-size: 11px;
@@ -6790,6 +6841,18 @@ html[dir="rtl"] .brush-studio-advanced-section[open] .brush-studio-advanced-togg
 	color: var(--w10-text);
 	cursor: pointer;
 	font-size: 11px;
+}
+
+.choice-summary[data-equal-width="true"] {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(0, 1fr);
+}
+
+.choice-summary[data-equal-width="true"]>.segmented-choice-option {
+	min-width: 0;
+	padding-inline: var(--space-025);
+	white-space: nowrap;
 }
 
 .segmented-choice-option:hover:not(:disabled),

@@ -85,7 +85,7 @@ export const initializeFr = (english) => {
     "ui.autoScrollHint": "Pendant le déplacement d’une sélection, la zone défile lorsque le pointeur atteint un bord.",
     "ui.textLayerVisible": "Afficher le calque de texte",
     "ui.textLayerVisibleHint": "Affiche les cadres du calque de texte au survol. Désactivé garde le canevas net jusqu’au placement du texte.",
-    "ui.restoreRecentText": "Restaurer le texte récent",
+    "ui.restoreRecentText": "Texte récent",
     "ui.clearRecentTextHistory": "Effacer l’historique des textes récents",
     "ui.clearRecentTextHistoryConfirm": "Voulez-vous vraiment effacer tout l’historique des textes récents ?",
     "ui.textCopy": "Copier le texte",

@@ -85,7 +85,7 @@ export const initializeDe = (english) => {
     "ui.autoScrollHint": "Beim Ziehen einer Auswahl wird der Ansichtsbereich gescrollt, sobald der Zeiger einen Rand erreicht.",
     "ui.textLayerVisible": "Textebene anzeigen",
     "ui.textLayerVisibleHint": "Zeigt die Rahmen der Textebene, wenn der Zeiger darüber steht. Aus blendet sie bis zum Platzieren von Text aus.",
-    "ui.restoreRecentText": "Letzten Text wiederherstellen",
+    "ui.restoreRecentText": "Letzter Text",
     "ui.clearRecentTextHistory": "Verlauf letzter Texte löschen",
     "ui.clearRecentTextHistoryConfirm": "Möchtest du den gesamten Verlauf der letzten Texte wirklich löschen?",
     "ui.textCopy": "Text kopieren",

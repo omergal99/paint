@@ -87,6 +87,7 @@ export const createTextTool = () => {
   let historyDropdown = null;
   let context = null;
   let origin = null;
+  let toolbarAnchorX = null;
   let activeEditorStyles = null;
   let liveStyleRanges = [];
   let lastKnownText = '';
@@ -107,6 +108,11 @@ export const createTextTool = () => {
     if (!toolbar) return;
     const zoom = Math.max(0.01, Number(ctx.viewportManager.zoom || 100) / 100);
     toolbar.style.width = `${editor.offsetWidth * zoom}px`;
+    if (origin) {
+      const shellLeft = getEditorLeft(editor, origin.x);
+      editorShell.style.left = `${shellLeft}px`;
+      toolbar.style.left = `${(toolbarAnchorX ?? shellLeft) - shellLeft}px`;
+    }
   };
 
   const applyEditorStyle = (ctx) => {
@@ -139,7 +145,6 @@ export const createTextTool = () => {
     editor.style.color = ctx.canvasManager.primaryColor;
 
     if (origin && editorShell) {
-      editorShell.style.left = `${getEditorLeft(editor, origin.x)}px`;
       editorShell.style.top = `${origin.y + fontSize * TEXT_EDITOR_LAYOUT.topOffsetPercent / 100}px`;
     }
     syncToolbarWidth(ctx);
@@ -178,6 +183,7 @@ export const createTextTool = () => {
     historyDropdown = null;
     context = null;
     origin = null;
+    toolbarAnchorX = null;
   };
 
   const cancel = () => {
@@ -255,6 +261,7 @@ export const createTextTool = () => {
   };
 
   const open = (point, ctx, initialText) => {
+    toolbarAnchorX = null;
     const shell = document.createElement('div');
     shell.className = 'text-editor-shell';
     shell.style.left = `${point.x}px`;
@@ -266,6 +273,13 @@ export const createTextTool = () => {
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', 'Text editor controls');
     toolbar.tabIndex = 0;
+    const dragIndicator = document.createElement('span');
+    dragIndicator.className = 'text-editor-drag-handle-icon';
+    dragIndicator.dataset.tag = 'text-editor-drag-handle-icon';
+    dragIndicator.setAttribute('aria-hidden', 'true');
+    const ribbonDragIcon = document.querySelector('[data-ribbon-drag-handle] .icon');
+    if (ribbonDragIcon) dragIndicator.append(ribbonDragIcon.cloneNode(true));
+    else dragIndicator.hidden = true;
     const setHistoryToolbarVisibility = (visible) => {
       const historyVisible = visible !== false;
       // Keep the toolbar shell in the DOM. It is also the drag handle for the
@@ -348,7 +362,7 @@ export const createTextTool = () => {
     okButton.title = t('ui.textEditorOk');
     okButton.dataset.tag = 'text-editor-ok';
     okButton.setAttribute('aria-label', t('ui.textEditorOk'));
-    toolbar.append(historyControls, okButton);
+    toolbar.append(dragIndicator, historyControls, okButton);
     setHistoryToolbarVisibility(ctx.getTextHistoryToolbarVisible?.() !== false);
 
     const nextEditor = document.createElement('textarea');
@@ -357,6 +371,11 @@ export const createTextTool = () => {
     nextEditor.name = 'text';
     nextEditor.setAttribute('aria-label', 'Text to draw');
     if (initialText) nextEditor.value = initialText;
+    let editorDirectionMode = normalizeTextDirectionMode(
+      ctx.getTextDirectionMode?.(),
+      TEXT_DIRECTION_MODES.auto,
+    );
+    nextEditor.dir = editorDirectionMode;
     nextEditor.style.color = ctx.canvasManager.primaryColor;
 
     // Keep the textarea first so its top-left edge remains the exact text
@@ -458,10 +477,6 @@ export const createTextTool = () => {
     window.addEventListener('paint:text-history-toolbar-change', historyToolbarListener);
 
     let dragState = null;
-    let editorDirectionMode = normalizeTextDirectionMode(
-      ctx.getTextDirectionMode?.(),
-      TEXT_DIRECTION_MODES.auto,
-    );
     let savedSelection = { start: 0, end: 0, direction: 'none' };
     const directionButton = document.createElement('button');
     directionButton.type = 'button';
@@ -472,7 +487,7 @@ export const createTextTool = () => {
       const direction = editorDirectionMode === TEXT_DIRECTION_MODES.auto
         ? resolveTextDirection(nextEditor.value)
         : editorDirectionMode;
-      if (origin && editorShell) editorShell.style.left = `${getEditorLeft(nextEditor, origin.x)}px`;
+      syncToolbarWidth(ctx);
       const directionLabel = direction === TEXT_DIRECTION_MODES.rtl
         ? t('ui.directionRtl')
         : t('ui.directionLtr');
@@ -554,6 +569,7 @@ export const createTextTool = () => {
         x: dragState.origin.x + (clientX - dragState.clientX) / zoom,
         y: dragState.origin.y + (clientY - dragState.clientY) / zoom,
       };
+      toolbarAnchorX = dragState.toolbarAnchorX + (clientX - dragState.clientX) / zoom;
       applyEditorStyle(ctx);
     };
     const endDrag = () => {
@@ -563,7 +579,12 @@ export const createTextTool = () => {
     toolbar.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || event.target.closest('select, button, input')) return;
       event.preventDefault();
-      dragState = { clientX: event.clientX, clientY: event.clientY, origin: { ...origin } };
+      dragState = {
+        clientX: event.clientX,
+        clientY: event.clientY,
+        origin: { ...origin },
+        toolbarAnchorX,
+      };
       toolbar.setAttribute('aria-grabbed', 'true');
       toolbar.setPointerCapture?.(event.pointerId);
     });
@@ -582,10 +603,12 @@ export const createTextTool = () => {
       if (!delta || !origin) return;
       event.preventDefault();
       origin = { x: origin.x + delta[0], y: origin.y + delta[1] };
+      toolbarAnchorX += delta[0];
       applyEditorStyle(ctx);
     });
 
     getEditorParent(ctx).appendChild(shell);
+    toolbarAnchorX = getEditorLeft(nextEditor, origin.x);
     applyEditorStyle(ctx);
     if (typeof ResizeObserver === 'function') {
       editorResizeObserver = new ResizeObserver(() => syncToolbarWidth(ctx));

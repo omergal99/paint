@@ -128,7 +128,7 @@ export const EN_MESSAGES = deepFreeze({
 		selectionLabel: 'Selection:', selectingArea: 'Selecting...', selectionMenu: 'Selection', selectAll: 'Select All', deselect: 'Deselect',
 		selectRectangle: 'Rectangular Selection', selectLasso: 'Free-form Selection',
 		selectionOptions: 'Selection options', shapeOptions: 'Shape options', textOptions: 'Text options',
-		restoreRecentText: 'Restore recent text', searchRecentText: 'Search recent text',
+		restoreRecentText: 'Recent text', searchRecentText: 'Search recent text',
 		noRecentTextMatches: 'No recent text matches',
 		noRecentTextInMemory: 'No text is stored in memory.',
 		textHistoryLimit: 'Recent text history limit',

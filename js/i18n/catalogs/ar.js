@@ -85,7 +85,7 @@ export const initializeAr = (english) => {
     "ui.autoScrollHint": "عند سحب التحديد، مرّر مساحة العمل إذا وصل المؤشر إلى الحافة.",
     "ui.textLayerVisible": "الطبقة النصية",
     "ui.textLayerVisibleHint": "إظهار مربعات طبقة النص عند تمرير المؤشر عليها. الإيقاف يحافظ على وضوح اللوحة حتى تضع النص.",
-    "ui.restoreRecentText": "استعادة النص الأخير",
+    "ui.restoreRecentText": "النص الأخير",
     "ui.clearRecentTextHistory": "مسح سجل النصوص الأخيرة",
     "ui.clearRecentTextHistoryConfirm": "هل تريد بالتأكيد مسح سجل النصوص الأخيرة بالكامل؟",
     "ui.textCopy": "نسخ النص",

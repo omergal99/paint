@@ -51,13 +51,9 @@ test('Workspace strip has explicit management and split controls', () => {
 	assert.match(main, /createTabBar/);
 	assert.match(main, /createSplitView/);
 });
-test('First-use help follows the Color Inspector in the ribbon DOM order', () => {
-	const inspector = html.indexOf('<div class="color-inspector" id="color-inspector">');
-	const help = html.indexOf('id="first-use-help-button"');
-	const headerEnd = html.indexOf('</header>', inspector);
-	assert.ok(inspector >= 0 && inspector < help && help < headerEnd);
-	assert.match(html.slice(html.lastIndexOf('<section', help), help), /class="ribbon-group ribbon-group-help"/);
-	assert.match(html.slice(help, help + 240), /data-i18n="ui\.firstUseHelp"/);
+test('First-use help is deferred to P2 and hidden from the P1 ribbon', () => {
+	assert.match(html, /<section class="ribbon-group ribbon-group-help" hidden>/);
+	assert.match(html, /<div class="separator separator-after-color-inspector" hidden>/);
 });
 test('About stats use one shared loading status and resolve their values', () => {
 	const aboutStart = html.indexOf('data-settings-panel="about"');

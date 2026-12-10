@@ -1184,8 +1184,8 @@
 				</span>
 			</div>
 
-			<div class="separator separator-after-color-inspector"></div>
-			<section class="ribbon-group ribbon-group-help">
+			<div class="separator separator-after-color-inspector" hidden></div>
+			<section class="ribbon-group ribbon-group-help" hidden>
 				<div class="rbtn-row">
 					<button type="button" class="rbtn cell" id="first-use-help-button" data-tag="first-use-help"
 						data-i18n="ui.firstUseHelp" data-i18n-attr="title:ui.firstUseHelp"
@@ -1501,7 +1501,7 @@
 						data-tag="settings-search-clear" aria-label="Clear" title="Clear"
 						data-i18n-attr="aria-label:common.actions.clear,title:common.actions.clear" hidden>
 						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
-							<path d="M4 7h12M8 7V4h4v3m-8 0 1 10h6l1-10M8 10v4m4-4v4" fill="none"
+							<path d="M5 6h10M8 6V4h4v2m-6 2 1 9h6l1-9M9 10v4m3-4v4" fill="none"
 								stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
 						</svg>
 					</button>
@@ -1619,8 +1619,11 @@
 							<option value="5">5</option>
 							<option value="10">10</option>
 							<option value="20">20</option>
+							<option value="50">50</option>
+							<option value="75">75</option>
+							<option value="100">100</option>
 						</select>
-						<div class="choice-summary" id="setting-text-history-limit-choice"
+						<div class="choice-summary" id="setting-text-history-limit-choice" data-equal-width="true"
 							data-select-id="setting-text-history-limit" data-tag="dom-div-setting-text-history-limit-choice">
 							<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
 									data-selected-label></strong></span>
@@ -1630,24 +1633,30 @@
 						<input type="checkbox" id="text-history-toolbar-toggle" />
 						<label for="text-history-toolbar-toggle" data-i18n="ui.showRecentTextToolbar">Show Recent text toolbar</label>
 					</div>
-					<div class="checkbox-row" data-tag="setting-text-enter-saves-row">
-						<input type="checkbox" id="text-enter-saves" />
-						<label for="text-enter-saves" data-i18n="ui.textEnterSaves">Enter places the text</label>
+					<div class="settings-checkbox-help-group" data-tag="setting-text-enter-saves-help-group">
+						<div class="checkbox-row" data-tag="setting-text-enter-saves-row">
+							<input type="checkbox" id="text-enter-saves" aria-describedby="text-enter-saves-note" />
+							<label for="text-enter-saves" data-i18n="ui.textEnterSaves">Enter places the text</label>
+						</div>
+						<small class="settings-help" id="text-enter-saves-note" data-i18n="ui.textEnterSavesHint">
+							Enter places the text; Shift+Enter adds a new line. Tab reaches OK.</small>
 					</div>
-					<small class="settings-help" id="text-enter-saves-note" data-i18n="ui.textEnterSavesHint">
-						Enter places the text; Shift+Enter adds a new line. Tab reaches OK.</small>
-					<div class="checkbox-row" data-tag="setting-text-layer-visible-row">
-						<input type="checkbox" id="text-layer-visible" />
-						<label for="text-layer-visible" data-i18n="ui.textLayerVisible">Show text layer</label>
+					<div class="settings-checkbox-help-group" data-tag="setting-text-layer-visible-help-group">
+						<div class="checkbox-row" data-tag="setting-text-layer-visible-row">
+							<input type="checkbox" id="text-layer-visible" aria-describedby="text-layer-visible-note" />
+							<label for="text-layer-visible" data-i18n="ui.textLayerVisible">Show text layer</label>
+						</div>
+						<small class="settings-help" id="text-layer-visible-note" data-i18n="ui.textLayerVisibleHint">
+							Show text-layer boxes when the pointer is over them. Off keeps the canvas clear until you place text.</small>
 					</div>
-					<small class="settings-help" id="text-layer-visible-note" data-i18n="ui.textLayerVisibleHint">
-						Show text-layer boxes when the pointer is over them. Off keeps the canvas clear until you place text.</small>
-					<div class="checkbox-row" data-tag="setting-text-auto-scroll-row">
-						<input type="checkbox" id="text-auto-scroll" />
-						<label for="text-auto-scroll" data-i18n="ui.autoScroll">Auto-scroll at viewport edges</label>
+					<div class="settings-checkbox-help-group" data-tag="setting-text-auto-scroll-help-group">
+						<div class="checkbox-row" data-tag="setting-text-auto-scroll-row">
+							<input type="checkbox" id="text-auto-scroll" aria-describedby="text-auto-scroll-note" />
+							<label for="text-auto-scroll" data-i18n="ui.autoScroll">Auto-scroll at viewport edges</label>
+						</div>
+						<small class="settings-help" id="text-auto-scroll-note" data-i18n="ui.autoScrollShort">
+							Scroll while dragging near an edge.</small>
 					</div>
-					<small class="settings-help" id="text-auto-scroll-note" data-i18n="ui.autoScrollShort">
-						Scroll while dragging near an edge.</small>
 				</section>
 			</section>
 			<section class="settings-panel settings-body" data-settings-panel="canvas" hidden>

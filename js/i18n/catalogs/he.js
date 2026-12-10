@@ -97,7 +97,7 @@ export const initializeHe = (english) => {
     "ui.autoScrollHint": "בזמן גרירת בחירה, אזור העבודה יגלול כשהמצביע יגיע לקצה.",
     "ui.textLayerVisible": "הצגת שכבת הטקסט",
     "ui.textLayerVisibleHint": "הצג את ריבועי שכבת הטקסט כשהעכבר מעליהם. כבוי שומר על הלוח נקי עד שממקמים טקסט.",
-    "ui.restoreRecentText": "שחזור טקסט אחרון",
+    "ui.restoreRecentText": "טקסט אחרון",
     "ui.clearRecentTextHistory": "ניקוי היסטוריית הטקסט האחרונה",
     "ui.clearRecentTextHistoryConfirm": "למחוק את כל היסטוריית הטקסט האחרונה?",
     "ui.textCopy": "העתק טקסט",

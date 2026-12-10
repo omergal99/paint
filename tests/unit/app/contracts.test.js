@@ -978,6 +978,17 @@ test('text history is newest-first, de-duplicated, persisted, and bounded', () =
 	assert.equal(storage.getItem('paint:text-history'), null);
 });
 
+test('text history can retain 100 entries when configured', () => {
+	const storage = memoryStorage();
+	const store = createTextHistoryStore({ storage, maxEntries: 100 });
+	for (let index = 0; index < 101; index += 1) {
+		store.record({ text: `entry-${index}`, fontSize: 20 });
+	}
+	assert.equal(store.getAll().length, 100);
+	assert.equal(store.getAll()[0].text, 'entry-100');
+	assert.equal(store.getAll().at(-1).text, 'entry-1');
+});
+
 test('memory report separates known history bytes from browser quota', () => {
 	const dataUrl = `data:image/png;base64,${'A'.repeat(400)}`;
 	assert.ok(estimateDataUrlBytes(dataUrl) > 0);
@@ -1486,6 +1497,8 @@ test('recent-text limits and Ribbon handle preferences persist and validate', ()
 		RIBBON_DRAG_HANDLE_ICONS.grip,
 	);
 
+	settings.set({ textHistoryLimit: 100 });
+	assert.equal(settings.get().textHistoryLimit, 100);
 	settings.set({
 		textHistoryLimit: TEXT_HISTORY_LIMIT_OPTIONS[1],
 		showRibbonGroupDragHandle: false,
