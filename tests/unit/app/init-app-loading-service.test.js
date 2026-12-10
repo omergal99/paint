@@ -63,6 +63,9 @@ test('canvas loading mask covers #overlay-canvas until release', () => {
   const maskRule = ruleAfter('\n.canvas-loading-mask {');
   assert.match(maskRule, /position:\s*absolute/, 'the mask overlays the viewport');
   assert.match(maskRule, /z-index:\s*\d+/, 'the mask stacks above the canvas stage');
+  const loadingHandlesRule = ruleAfter('\n.canvas-loading-mask:not([hidden]) ~ .canvas-stage .resize-handle {');
+  assert.match(loadingHandlesRule, /visibility:\s*hidden/,
+    'canvas resize handles are hidden while the translucent loading mask is active');
   const stageRule = ruleAfter('\n.canvas-stage {');
   assert.doesNotMatch(stageRule, /z-index/, 'the stage stays below the mask (no own z-index)');
   const viewportRule = ruleAfter('\n.canvas-viewport {');
@@ -149,6 +152,15 @@ test('applyRestoredZoom() applies zoom before releasing the canvas mask', () => 
   assert.ok(releaseIdx > 0, 'applyRestoredZoom releases the canvas mask');
   assert.ok(applyIdx < releaseIdx,
     'applyZoom() runs before the mask release so geometry is final under the mask');
+});
+
+test('selection rotate action is hidden until a selection is active', () => {
+  const html = fs.readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
+  const styles = fs.readFileSync(new URL('../../../css/styles.css', import.meta.url), 'utf8');
+  assert.match(html, /<div class="selection-overlay-actions" hidden>/,
+    'the action bar starts hidden before selection UI initializes');
+  assert.match(styles, /\.selection-rotate\[hidden\]\s*\{\s*display:\s*none;/,
+    'the explicit display rule respects the rotate button hidden attribute');
 });
 
 // The spinner + label are wrapped in a pill div (flex column), mirroring

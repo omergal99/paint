@@ -533,6 +533,9 @@ body {
 .canvas-loading-mask[hidden] {
 	display: none;
 }
+.canvas-loading-mask:not([hidden]) ~ .canvas-stage .resize-handle {
+	visibility: hidden;
+}
 /* Pill around spinner + label, same pattern as .ribbon-loading-content:
    column direction stacks the spinner over the label; the solid backdrop
    keeps the text readable over the skeleton canvas background. */
@@ -3649,6 +3652,9 @@ html[dir="rtl"] .resize-ghost {
 	   #canvas-scale, so it needs the inverse zoom to stay 24px on screen. */
 	transform: scale(var(--zoom-inverse, 1));
 	transform-origin: center;
+}
+.selection-rotate[hidden] {
+	display: none;
 }
 .selection-rotate .icon { width: 14px; height: 14px; }
 
