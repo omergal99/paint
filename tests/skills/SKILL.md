@@ -27,6 +27,7 @@ npm run test:browser -- --spec desktop
 npm run test:browser -- --spec mobile
 npm run test:browser -- --spec mobile,desktop
 npm run test:browser -- --test brush-desktop
+npm run test:browser -- --spec desktop,mobile --exclude p1-user-select-settings,p1-recent-text-selection-settings
 npm run test:browser -- --test clipboard-text-paste
 npm run test:browser -- --rerun-failed latest
 npm run test:browser -- --list
@@ -67,7 +68,9 @@ retention policy remains open.
 `--rerun-failed latest` (or an explicit prior run ID)
 executes only browser test IDs marked failed in that report; infrastructure-only
 failures without test failures must be diagnosed and rerun through normal
-selection.
+selection. Use `--exclude <id[,id..]>` for an explicitly deferred browser
+journey, and report every excluded ID; an excluded run is not the complete
+suite.
 
 ## Configuration and timeout policy
 

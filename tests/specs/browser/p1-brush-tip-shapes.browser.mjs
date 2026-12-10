@@ -194,6 +194,53 @@ browserTest({
       disclosureSummaryStyles.every((style) => style === disclosureSummaryStyles[0]),
       'Brush Studio collapse summaries share the same visual treatment',
     );
+    const summaryPoint = await browser.evaluate(`(() => {
+      const section = document.querySelector('[data-tag="brush-studio-controls-section"]');
+      section.scrollIntoView({ block: 'center' });
+      const summary = section.querySelector(':scope > summary');
+      const rect = summary.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    })()`);
+    assert.ok(summaryPoint, 'Brush options summary is visible');
+    await browser.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: summaryPoint.x,
+      y: summaryPoint.y,
+    });
+    await browser.evaluate('new Promise((resolve) => requestAnimationFrame(resolve))');
+    const hoverBackground = await browser.evaluate(`(() => {
+      const section = document.querySelector('[data-tag="brush-studio-controls-section"]');
+      const summary = section.querySelector(':scope > summary');
+      const style = getComputedStyle(section);
+      const colorProbe = document.createElement('span');
+      colorProbe.style.backgroundColor = 'var(--w10-hover)';
+      section.append(colorProbe);
+      const expected = getComputedStyle(colorProbe).backgroundColor;
+      colorProbe.remove();
+      return {
+        section: style.backgroundColor,
+        expected,
+        sectionHovered: section.matches(':hover'),
+        summaryHovered: summary.matches(':hover'),
+        summary: getComputedStyle(summary).backgroundColor,
+      };
+    })()`);
+    assert.equal(
+      hoverBackground.sectionHovered && hoverBackground.summaryHovered,
+      true,
+      'the summary and its section are both under the pointer',
+    );
+    assert.equal(
+      hoverBackground.section,
+      hoverBackground.expected,
+      'hover changes the Brush options section background',
+    );
+    assert.equal(
+      hoverBackground.summary,
+      'rgba(0, 0, 0, 0)',
+      'the summary does not own the hover background',
+    );
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
     await browser.evaluate(
       'document.querySelector("[data-tag=\\"brush-studio-advanced-toggle\\"]")?.scrollIntoView({ block: "center" })',
     );

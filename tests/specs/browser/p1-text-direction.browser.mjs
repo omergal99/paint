@@ -141,37 +141,6 @@ browserTest({
     })()`);
   });
   await step('Change direction in Tools settings without losing the live edit', async () => {
-    const selected = await session.evaluate(`(() => {
-      window.__selectionFreezeErrors = [];
-      window.addEventListener('error', (event) => window.__selectionFreezeErrors.push(event.message));
-      window.addEventListener('unhandledrejection', (event) => window.__selectionFreezeErrors.push(String(event.reason)));
-      const trigger = document.querySelector('#text-history-select-trigger');
-      trigger.style.userSelect = 'all';
-      const range = document.createRange();
-      range.selectNodeContents(trigger);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      return selection.toString();
-    })()`);
-    assert.equal(selected, 'Recent text');
-    for (let cycle = 0; cycle < 2; cycle += 1) {
-      await clickVisible('#btn-settings');
-      await session.waitForFunction('document.querySelector("#settings-dialog")?.open === true');
-      await clickVisible('#settings-dialog .settings-close');
-      await session.waitForFunction('document.querySelector("#settings-dialog")?.open === false');
-    }
-    assert.deepEqual(await session.evaluate(`({
-      readyState: document.readyState,
-      canvasPresent: Boolean(document.querySelector('#paint-canvas')),
-      editorPresent: Boolean(document.querySelector('#text-editor-input')),
-      errors: window.__selectionFreezeErrors,
-    })`), {
-      readyState: 'complete',
-      canvasPresent: true,
-      editorPresent: true,
-      errors: [],
-    });
     await clickVisible('#btn-text-menu');
     assert.equal(await session.evaluate(
       'document.querySelector("#text-tool-settings-link") !== null'

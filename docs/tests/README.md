@@ -23,6 +23,7 @@ Run one browser journey or group when diagnosing:
 npm run test:browser -- --spec desktop
 npm run test:browser -- --spec mobile
 npm run test:browser -- --spec mobile,desktop
+npm run test:browser -- --spec desktop,mobile --exclude p1-user-select-settings,p1-recent-text-selection-settings
 npm run test:browser -- --test selection-select
 npm run test:browser -- --test selection-deselect
 npm run test:browser -- --test canvas-resize
@@ -32,7 +33,10 @@ npm run test:browser -- --rerun-failed latest
 ```
 
 `--spec` values run in the order supplied. Use `--test <id>` for one journey;
-the current IDs are listed with `npm run test:browser -- --list`.
+use `--exclude <id[,id..]>` to skip explicitly deferred journeys while
+retaining the rest of the selected suite. Always report excluded IDs; this is
+not equivalent to a complete run. The current IDs are listed with
+`npm run test:browser -- --list`.
 
 ## Current browser journeys
 

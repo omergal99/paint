@@ -1,6 +1,7 @@
 const VALUE_OPTIONS = Object.freeze({
   '--spec': 'spec',
   '--test': 'test',
+  '--exclude': 'exclude',
   '--chrome-discovery-timeout-ms': 'chromeDiscoveryTimeoutMs',
   '--chrome-timeout-ms': 'chromeStartupTimeoutMs',
   '--server-timeout-ms': 'serverReadyTimeoutMs',
@@ -15,7 +16,15 @@ const VALUE_OPTIONS = Object.freeze({
 });
 
 export const parseRunnerArguments = (args = []) => {
-  const parsed = { specs: [], test: null, overrides: {}, list: false, help: false, diagnostics: false };
+  const parsed = {
+    specs: [],
+    test: null,
+    exclude: [],
+    overrides: {},
+    list: false,
+    help: false,
+    diagnostics: false,
+  };
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index];
     if (argument === '--list') {
@@ -49,6 +58,8 @@ export const parseRunnerArguments = (args = []) => {
     } else if (configKey === 'test') {
       if (parsed.test) throw new Error('Use --test only once per run.');
       parsed.test = value;
+    } else if (configKey === 'exclude') {
+      parsed.exclude.push(...value.split(',').map((id) => id.toLowerCase()));
     } else if (configKey === 'artifactDirectory') {
       parsed.overrides[configKey] = value;
     } else {
@@ -58,7 +69,10 @@ export const parseRunnerArguments = (args = []) => {
   return parsed;
 };
 
-export const selectBrowserSpecs = (specs, { specs: selectedSpecs = [], test } = {}) => {
+export const selectBrowserSpecs = (
+  specs,
+  { specs: selectedSpecs = [], test, exclude = [] } = {},
+) => {
   let selected = specs;
   if (selectedSpecs.length) {
     const invalid = selectedSpecs.filter((name) => !specs.some((spec) => spec.spec === name));
@@ -76,6 +90,15 @@ export const selectBrowserSpecs = (specs, { specs: selectedSpecs = [], test } = 
     ));
     if (selected.length === 0) throw new Error(`No browser test matches "${test}".`);
   }
+  if (exclude.length) {
+    const excludedIds = new Set(exclude.map((id) => id.toLowerCase()));
+    const unknown = [...excludedIds].filter(
+      (id) => !specs.some((spec) => spec.id.toLowerCase() === id),
+    );
+    if (unknown.length) throw new Error(`Unknown browser test to exclude: ${unknown.join(', ')}.`);
+    selected = selected.filter((spec) => !excludedIds.has(spec.id.toLowerCase()));
+    if (selected.length === 0) throw new Error('No browser tests remain after exclusions.');
+  }
   return selected;
 };
 
@@ -84,12 +107,14 @@ export const runnerUsage = `Usage:
   npm run test:browser -- --spec desktop
   npm run test:browser -- --spec mobile
   npm run test:browser -- --test brush-desktop
+  npm run test:browser -- --spec desktop,mobile --exclude p1-user-select-settings
   npm run test:browser -- --rerun-failed latest
   npm run test:browser -- --list
 
 Options:
   --spec <desktop|mobile[,..]>  Select browser spec group
   --test <id|name>              Select one browser test
+  --exclude <id[,id..]>         Exclude browser test IDs from a selection
   --rerun-failed <run|latest>   Rerun tests that failed in a prior report
   --list                        List browser tests without running
   --diagnostics                 Capture screenshots after named steps

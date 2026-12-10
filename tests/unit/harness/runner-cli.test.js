@@ -24,6 +24,14 @@ test('browser runner selects a single stable test id and lists desktop groups', 
 test('browser runner rejects unknown selections and malformed timeout values', () => {
   assert.throws(() => selectBrowserSpecs(specs, parseRunnerArguments(['--spec', 'tablet'])), /Unknown browser spec/);
   assert.throws(() => parseRunnerArguments(['--test']), /requires a value/);
+  assert.throws(() => selectBrowserSpecs(
+    specs,
+    parseRunnerArguments(['--exclude', 'unknown-test']),
+  ), /Unknown browser test to exclude/);
+  assert.throws(() => selectBrowserSpecs(
+    specs,
+    parseRunnerArguments(['--exclude', 'brush-desktop,brush-mobile']),
+  ), /No browser tests remain after exclusions/);
   assert.equal(parseRunnerArguments(['--rerun-failed', 'latest']).rerunFailed, 'latest');
   assert.throws(() => parseRunnerArguments(['--rerun-failed']), /requires a run ID/);
   assert.throws(() => createTestConfig({ overrides: { appReadyTimeoutMs: 0 } }), /between 1 and 600000/);

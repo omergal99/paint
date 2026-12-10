@@ -165,8 +165,8 @@ const main = async () => {
     return;
   }
 
-  if (cli.rerunFailed && (cli.specs.length || cli.test)) {
-    throw new Error('Do not combine --rerun-failed with --spec or --test.');
+  if (cli.rerunFailed && (cli.specs.length || cli.test || cli.exclude.length)) {
+    throw new Error('Do not combine --rerun-failed with --spec, --test, or --exclude.');
   }
   const config = createTestConfig({
     projectOverrides: projectConfig,

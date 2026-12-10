@@ -5078,8 +5078,12 @@ dialog h3 {
 	font-size: 11px;
 }
 
+.brush-studio .brush-studio-disclosure:hover {
+	/* background: var(--w10-hover); */
+}
+
 .brush-studio .brush-studio-disclosure>.disclosure-title:hover {
-	background: var(--w10-hover);
+	background: transparent;
 }
 
 .brush-studio-controls-section {

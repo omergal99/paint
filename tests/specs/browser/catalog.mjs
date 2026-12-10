@@ -116,6 +116,14 @@ export const BROWSER_SPECS = Object.freeze([
     file: path.join(root, 'tests/specs/browser/p1-user-select-settings.browser.mjs'),
   }),
   Object.freeze({
+    id: 'p1-recent-text-selection-settings',
+    name: 'Recent text selection keeps Text and Settings responsive',
+    spec: 'desktop',
+    device: 'Desktop',
+    viewport: Object.freeze({ width: 1280, height: 800 }),
+    file: path.join(root, 'tests/specs/browser/p1-recent-text-selection-settings.browser.mjs'),
+  }),
+  Object.freeze({
     id: 'p1-text-history-clear-confirm',
     name: 'Clearing recent text history requires an app confirmation',
     spec: 'desktop',
