@@ -1295,7 +1295,7 @@
 				</main>
 
 				<!-- ===================== RIGHT SIDEBAR ===================== -->
-				<aside class="right-sidebar" id="right-sidebar" style="display: none; width: 250px;">
+				<aside class="right-sidebar" id="right-sidebar" style="display: none;">
 					<div class="sidebar-resizer" id="sidebar-resizer"></div>
 					<div class="sidebar-header">
 						<h3 id="sidebar-title">Sidebar</h3>
@@ -1769,7 +1769,7 @@
 							<option value="lifecycle" data-i18n="ui.autoSaveLifecycle">Exit/refresh</option>
 							<option value="all" data-i18n="ui.allAutomaticEvents">All automatic events</option>
 							<option value="interval" data-i18n="ui.sessionAutoSaveInterval">At a timed interval</option>
-							<option value="actions10" data-i18n="ui.sessionAutoSaveActions">Every N actions</option>
+							<option value="actions10" data-i18n-ignore>Every 10 actions</option>
 							<option value="manual" data-i18n="ui.onlyManual">Only manually (Save Current button)</option>
 						</select>
 						<div class="choice-summary" id="setting-history-auto-save-mode-choice"
@@ -1778,25 +1778,29 @@
 									data-selected-label></strong></span>
 						</div>
 					</div>
-					<div class="settings-field choice-field inline-choice-field">
-						<label for="setting-history-auto-save-actions"
+					<div class="settings-field choice-field autosave-choice-field">
+						<label for="setting-history-auto-save-actions" id="setting-history-auto-save-actions-label"
 							data-i18n="ui.sessionAutoSaveActionsPerSave">Actions per save</label>
-						<input type="number" id="setting-history-auto-save-actions" min="1" max="1000" step="1" required
-							data-tag="setting-history-auto-save-actions" />
+						<div class="autosave-choice-control">
+							<input type="number" id="setting-history-auto-save-actions" min="1" max="1000" step="1" required
+								data-tag="setting-history-auto-save-actions" />
+							<div class="autosave-quick-choices" role="group"
+								aria-labelledby="setting-history-auto-save-actions-label"
+								data-history-autosave-actions-presets></div>
+						</div>
 					</div>
-					<div class="settings-field choice-field inline-choice-field">
-						<label for="setting-history-auto-save-interval"
+					<div class="settings-field choice-field autosave-choice-field">
+						<label for="setting-history-auto-save-interval" id="setting-history-auto-save-interval-label"
 							data-i18n="ui.sessionAutoSaveIntervalLength">Interval</label>
-						<select id="setting-history-auto-save-interval">
-							<option value="10" data-i18n="ui.sessionInterval10Seconds">10 seconds</option>
-							<option value="30" data-i18n="ui.sessionInterval30Seconds">30 seconds</option>
-							<option value="60" data-i18n="ui.sessionInterval1Minute">1 minute</option>
-							<option value="300" data-i18n="ui.sessionInterval5Minutes">5 minutes</option>
-						</select>
-						<div class="choice-summary" id="setting-history-auto-save-interval-choice"
-							data-select-id="setting-history-auto-save-interval">
-							<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
-									data-selected-label></strong></span>
+						<div class="autosave-choice-control">
+							<div class="autosave-number-unit">
+								<input type="number" id="setting-history-auto-save-interval" min="10" max="3600" step="1"
+									required data-tag="setting-history-auto-save-interval" />
+								<span data-i18n="ui.sessionSeconds">seconds</span>
+							</div>
+							<div class="autosave-quick-choices" role="group"
+								aria-labelledby="setting-history-auto-save-interval-label"
+								data-history-autosave-interval-presets></div>
 						</div>
 					</div>
 				</div>
@@ -1835,7 +1839,7 @@
 							<option value="lifecycle" data-i18n="ui.sessionAutoSaveLifecycle">Exit/refresh</option>
 							<option value="all" data-i18n="ui.sessionAutoSaveAll">Every snapshot</option>
 							<option value="interval" data-i18n="ui.sessionAutoSaveInterval">At a timed interval</option>
-							<option value="actions10" data-i18n="ui.sessionAutoSaveActions">Every N actions</option>
+							<option value="actions10" data-i18n-ignore>Every 10 actions</option>
 						</select>
 						<div class="choice-summary" id="setting-session-auto-save-mode-choice"
 							data-select-id="setting-session-auto-save-mode">
@@ -1843,25 +1847,29 @@
 									data-selected-label></strong></span>
 						</div>
 					</div>
-					<div class="settings-field choice-field inline-choice-field">
-						<label for="setting-session-auto-save-actions"
+					<div class="settings-field choice-field autosave-choice-field">
+						<label for="setting-session-auto-save-actions" id="setting-session-auto-save-actions-label"
 							data-i18n="ui.sessionAutoSaveActionsPerSave">Actions per save</label>
-						<input type="number" id="setting-session-auto-save-actions" min="1" max="1000" step="1" required
-							data-tag="setting-session-auto-save-actions" />
+						<div class="autosave-choice-control">
+							<input type="number" id="setting-session-auto-save-actions" min="1" max="1000" step="1" required
+								data-tag="setting-session-auto-save-actions" />
+							<div class="autosave-quick-choices" role="group"
+								aria-labelledby="setting-session-auto-save-actions-label"
+								data-session-autosave-actions-presets></div>
+						</div>
 					</div>
-					<div class="settings-field choice-field inline-choice-field">
-						<label for="setting-session-auto-save-interval"
+					<div class="settings-field choice-field autosave-choice-field">
+						<label for="setting-session-auto-save-interval" id="setting-session-auto-save-interval-label"
 							data-i18n="ui.sessionAutoSaveIntervalLength">Interval</label>
-						<select id="setting-session-auto-save-interval">
-							<option value="10" data-i18n="ui.sessionInterval10Seconds">10 seconds</option>
-							<option value="30" data-i18n="ui.sessionInterval30Seconds">30 seconds</option>
-							<option value="60" data-i18n="ui.sessionInterval1Minute">1 minute</option>
-							<option value="300" data-i18n="ui.sessionInterval5Minutes">5 minutes</option>
-						</select>
-						<div class="choice-summary" id="setting-session-auto-save-interval-choice"
-							data-select-id="setting-session-auto-save-interval">
-							<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
-									data-selected-label></strong></span>
+						<div class="autosave-choice-control">
+							<div class="autosave-number-unit">
+								<input type="number" id="setting-session-auto-save-interval" min="10" max="3600" step="1"
+									required data-tag="setting-session-auto-save-interval" />
+								<span data-i18n="ui.sessionSeconds">seconds</span>
+							</div>
+							<div class="autosave-quick-choices" role="group"
+								aria-labelledby="setting-session-auto-save-interval-label"
+								data-session-autosave-interval-presets></div>
 						</div>
 					</div>
 					<div class="settings-field choice-field inline-choice-field">

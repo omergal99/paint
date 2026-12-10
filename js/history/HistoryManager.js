@@ -11,6 +11,7 @@ import {
 	EVENTS,
 	SESSION_AUTOSAVE_MODES,
 	isValidAutoSaveActionsPerSave,
+	isValidAutoSaveIntervalSeconds,
 } from '../core/constants.js';
 
 export const MAX_HISTORY = 20;
@@ -404,8 +405,8 @@ export class HistoryManager {
     actionsPerSave = AUTOSAVE_ACTIONS_PER_SAVE,
   } = {}) {
     const normalizedLimit = Number.isInteger(Number(limit)) ? Math.max(0, Number(limit)) : MAX_HISTORY;
-    const normalizedInterval = Number.isFinite(Number(intervalSeconds))
-      ? Math.max(10, Number(intervalSeconds))
+    const normalizedInterval = isValidAutoSaveIntervalSeconds(intervalSeconds)
+      ? Number(intervalSeconds)
       : 60;
     this._sessionPersistence = {
       enabled: Boolean(enabled),

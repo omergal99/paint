@@ -47,11 +47,12 @@ const MIRROR_DESCRIPTORS = Object.freeze({
   file: fileMirrorDescriptor,
   clipboard: clipboardMirrorDescriptor,
   image: imageMirrorDescriptor,
-  tools: ({ brushState, getPrimaryColor, setPrimaryColor, getPalette }) => toolsMirrorDescriptor({
+  tools: ({ brushState, getPrimaryColor, setPrimaryColor, getPalette, activateBrush }) => toolsMirrorDescriptor({
     brushState,
     getPrimaryColor,
     setPrimaryColor,
     getPalette,
+    activateBrush,
   }),
   shapes: shapesMirrorDescriptor,
   colors: colorsMirrorDescriptor,
@@ -69,10 +70,12 @@ export class Sidebar {
 		aiConnectionStore = null,
 		historyManager = null,
 		brushState = null,
+		activateBrush = null,
 		ribbonGroupVisibility,
 	}) {
 		this.canvasManager = canvasManager;
 		this.brushState = brushState;
+		this.activateBrush = activateBrush;
 		this.historyManager = historyManager;
 		this.statusBar = statusBar;
 		this.palette = palette;
@@ -566,6 +569,7 @@ export class Sidebar {
 				openHistoryView: (view, options) => this.openHistoryView(view, options),
 				openHistoryPreferences: (trigger) => this.openHistoryPreferences(trigger),
 				brushState: this.brushState,
+				activateBrush: this.activateBrush,
 				getPrimaryColor: () => this.palette?.primary,
 				setPrimaryColor: (color) => this.palette?.setPrimary(color),
 				getPalette: () => this.palette?.getPalette?.() || [],
@@ -958,7 +962,7 @@ export class Sidebar {
 			isResizing = true;
 			pointerId = e.pointerId;
 			startX = e.clientX;
-			startWidth = parseInt(document.defaultView.getComputedStyle(this.sidebar).width, 10) || 250;
+			startWidth = parseInt(document.defaultView.getComputedStyle(this.sidebar).width, 10) || 412;
 			resizer.setPointerCapture?.(pointerId);
 			document.body.style.cursor = 'ew-resize';
 			e.preventDefault();
@@ -988,7 +992,14 @@ export class Sidebar {
 	}
 
 	_saveSidebarWidth() {
-		try { localStorage.setItem('paint:sidebar-width', this.sidebar.style.width || '250px'); } catch { }
+		try {
+			const width = this.sidebar.style.width
+				|| document.defaultView.getComputedStyle(this.sidebar).width
+				|| '412px';
+			localStorage.setItem('paint:sidebar-width', width);
+		} catch (err) {
+			console.warn('Unable to save sidebar width:', err);
+		}
 	}
 
 	_restoreSidebarWidth() {

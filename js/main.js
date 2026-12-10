@@ -95,13 +95,12 @@ import {
   DEFAULT_SETTINGS,
   AUTOSAVE_MODES,
   isValidAutoSaveActionsPerSave,
+  isValidAutoSaveIntervalSeconds,
   CUSTOM_ACTION_COMMANDS,
   EVENTS,
   HISTORY_LIMIT_OPTIONS,
   HISTORY_VIEWS,
   SESSION_AUTOSAVE_MODES,
-  SESSION_AUTOSAVE_INTERVAL_OPTIONS,
-  HISTORY_AUTOSAVE_INTERVAL_OPTIONS,
   SESSION_SAVE_LIMIT_OPTIONS,
   INTERFACE_DENSITIES,
   INTERFACE_SPACING_SCALES,
@@ -485,9 +484,7 @@ const getHistoryPrefs = () => {
       s.historyAutoSaveMode === AUTOSAVE_MODES.legacyClose
         ? AUTOSAVE_MODES.lifecycle
         : s.historyAutoSaveMode || DEFAULT_SETTINGS.historyAutoSaveMode,
-    intervalSeconds: HISTORY_AUTOSAVE_INTERVAL_OPTIONS.includes(
-      Number(s.historyAutoSaveIntervalSeconds),
-    )
+    intervalSeconds: isValidAutoSaveIntervalSeconds(s.historyAutoSaveIntervalSeconds)
       ? Number(s.historyAutoSaveIntervalSeconds)
       : DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds,
     actionsPerSave: isValidAutoSaveActionsPerSave(s.historyAutoSaveActionsPerSave)
@@ -589,9 +586,7 @@ historyManager.configureSessionPersistence({
   limit: SESSION_SAVE_LIMIT_OPTIONS.includes(Number(readSettings().sessionSaveLimit))
     ? Number(readSettings().sessionSaveLimit)
     : DEFAULT_SETTINGS.sessionSaveLimit,
-  intervalSeconds: SESSION_AUTOSAVE_INTERVAL_OPTIONS.includes(
-    Number(readSettings().sessionAutoSaveIntervalSeconds),
-  )
+  intervalSeconds: isValidAutoSaveIntervalSeconds(readSettings().sessionAutoSaveIntervalSeconds)
     ? Number(readSettings().sessionAutoSaveIntervalSeconds)
     : DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
   actionsPerSave: readSettings().sessionAutoSaveActionsPerSave
@@ -1114,6 +1109,7 @@ const sidebar = new Sidebar({
   dialogService,
   aiConnectionStore,
   brushState,
+  activateBrush: () => toolManager.setActive("brush"),
   ribbonGroupVisibility,
 });
 
@@ -2639,6 +2635,7 @@ const toolbar = new Toolbar({
     openResizeDialog,
     setPrimaryColor: (hex, alpha) => colorPalette.setPrimary(hex, alpha),
     openBrushStudio: () => {
+      toolManager.setActive("brush");
       sidebar.openGroupSettings(
         document.querySelector('[data-ribbon-key="tools"]'),
       );
@@ -2907,6 +2904,7 @@ const destroyEditor = () => {
   // makes a future document/tab host safe to dispose without retaining canvas
   // pointer handlers, geometry observers, history Blob URLs, or panel frames.
   historyManager.persistSession();
+  historyControls.destroy();
   dataTagObserver?.disconnect();
   imageDropController.destroy();
   destroySelectionHandleBindings();

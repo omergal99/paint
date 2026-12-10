@@ -2,6 +2,7 @@ import {
 	AUTOSAVE_ACTIONS_PER_SAVE,
 	AUTOSAVE_MODES,
 	isValidAutoSaveActionsPerSave,
+	isValidAutoSaveIntervalSeconds,
 } from '../core/constants.js';
 
 const isChangeDrivenMode = (mode) => [
@@ -32,7 +33,7 @@ export const createHistoryAutoSaveController = ({
 		return {
 			enabled: preferences.autoSave === true,
 			mode: preferences.mode,
-			intervalSeconds: Number.isFinite(intervalSeconds) && intervalSeconds > 0
+			intervalSeconds: isValidAutoSaveIntervalSeconds(intervalSeconds)
 				? intervalSeconds
 				: 60,
 			actionsPerSave: isValidAutoSaveActionsPerSave(configuredActionsPerSave)

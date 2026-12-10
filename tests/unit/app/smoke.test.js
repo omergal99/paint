@@ -524,8 +524,13 @@ test('History preferences row re-translates on locale and settings changes', () 
   assert.match(main, /setAttribute\("data-i18n-runtime", key\)/);
   assert.match(main, /removeAttribute\("data-i18n-runtime"\)/);
   // Auto-save state keeps message keys (not pre-translated strings).
-  assert.match(historyControls, /\[AUTOSAVE_MODES\.actions10\]: 'ui\.sessionAutoSaveActions'/);
+  assert.match(historyControls, /t\('ui\.sessionAutoSaveActionsCount', \{\s*count: readActionThreshold/);
+  assert.match(historyControls, /option\.textContent = t\('ui\.sessionAutoSaveActionsCount'/);
   assert.match(historyControls, /setLocalizedText\(status, prefs\.autoSave \? \(modeKeys\[prefs\.mode\] \?\? null\) : 'ui\.off'\)/);
+  assert.match(historyControls, /data-history-autosave-actions-presets/);
+  assert.match(historyControls, /data-session-autosave-actions-presets/);
+  assert.match(historyControls, /data-history-autosave-interval-presets/);
+  assert.match(historyControls, /data-session-autosave-interval-presets/);
   // "Off" is keyed; a plain number clears the tag so it is never overwritten.
   assert.match(historyControls, /setLocalizedText\(limitStatus, 'ui\.off'\)/);
   assert.match(historyControls, /limitStatus\.removeAttribute\('data-i18n-runtime'\)/);
@@ -690,13 +695,30 @@ test('Settings dialog has a HISTORY tab with history controls', () => {
   assert.match(html, /id="setting-history-auto-save"/);
   assert.match(html, /id="setting-history-auto-save-mode"/);
   assert.match(html, /<option value="interval" data-i18n="ui\.sessionAutoSaveInterval">/);
-  assert.match(html, /<option value="actions10" data-i18n="ui\.sessionAutoSaveActions">/);
+  assert.match(html, /<option value="actions10" data-i18n-ignore>Every 10 actions<\/option>/);
   assert.match(html, /id="setting-history-auto-save-interval"/);
+  assert.match(html, /id="setting-session-auto-save-interval" min="10" max="3600"/);
+  assert.match(html, /data-history-autosave-actions-presets/);
+  assert.match(html, /data-session-autosave-actions-presets/);
+  assert.match(html, /data-history-autosave-interval-presets/);
+  assert.match(html, /data-session-autosave-interval-presets/);
   assert.match(html, /id="setting-history-auto-save-actions" min="1" max="1000"/);
   assert.match(html, /id="setting-session-auto-save-actions" min="1" max="1000"/);
   assert.match(html, /id="setting-history-save-limit"/);
   assert.match(html, /id="settings-history-export-all"/);
   assert.match(html, /id="settings-history-clear"/);
+});
+
+test('Spacing tokens name each 25-percent multiplier of the base unit', () => {
+  const styles = read('css/styles.css');
+  const tokenNames = [...styles.matchAll(/--space-(\d{3}):/g)].map((match) => match[1]);
+  assert.deepEqual(tokenNames, [
+    '025', '050', '075', '100', '125', '150',
+    '175', '200', '225', '250', '275', '300',
+  ]);
+  assert.match(styles, /--spacing-unit:\s*8px/);
+  assert.match(styles, /--space-100:\s*var\(--spacing-unit\)/);
+  assert.doesNotMatch(styles, /--space-(?:[1-9]|1[0-2])\s*:/);
 });
 
 test('zoom slider has 5% minimum step and zoom input accepts wide manual range', () => {
@@ -854,7 +876,8 @@ test('History auto-save toggle + export-all are wired and guarded', () => {
   const fileActions = read('js/app/fileActions.js');
   assert.match(html, /id="history-auto-save-toggle"/);
   assert.match(html, /id="history-export-all-btn"/);
-  assert.match(main, /shouldAutoSaveHistory\(\)/);
+  assert.match(main, /const shouldAutoSaveHistory = \(\) =>/);
+  assert.match(main, /shouldAutoSaveHistory,/);
   assert.match(main, /shouldAutoSaveOnClose\(\)/);
   assert.match(fileActions, /if \(shouldAutoSaveHistory\(\)\) await sidebar\.saveCurrentToHistory/);
   assert.match(fileActions, /if \(shouldAutoSaveHistory\(\)\) sidebar\.saveCurrentToHistory/);
@@ -1061,7 +1084,7 @@ test('New defaults are safe and configurable', () => {
   assert.match(html, /id="setting-show-ai-chat"[^>]*\/>/);
   assert.match(read('js/app/settingsHydration.js'), /saved\.showAiChat === true/);
   assert.match(html, /id="rotate-selection-toggle" checked/);
-  assert.match(main, /mode:\s*s\.historyAutoSaveMode\s*===\s*"close"\s*\?\s*"lifecycle"/);
+  assert.match(main, /s\.historyAutoSaveMode === AUTOSAVE_MODES\.legacyClose\s*\?\s*AUTOSAVE_MODES\.lifecycle/);
   assert.match(html, /id="setting-default-canvas-size"/);
   assert.match(html, /id="setting-default-zoom"/);
   assert.match(html, /id="setting-show-zoom-reset"/);
@@ -1750,7 +1773,7 @@ test('W4 text/studio/selection contracts (phase 1)', () => {
   assert.match(textTool, /ctx\.getTextEnterSaves\?\.\(\) !== false/);
   assert.match(textTool, /!event\.shiftKey/);
   assert.match(textTool, /t\('ui\.textEditorOk'\)/);
-  // W4-03: Brush preview canvas tracks the clipped frame at the current DPR.
+  // W4-03: Brush preview canvas grows beyond its fixed frame at the current DPR.
   const brushPanel = read('js/ui/BrushStudioPanel.js');
   const styles = read('css/styles.css');
   assert.match(
@@ -1759,13 +1782,13 @@ test('W4 text/studio/selection contracts (phase 1)', () => {
   );
   assert.match(
     brushPanel,
-    /const previewHeight = Math\.max\(1, Math\.round\(logicalHeight \* pixelRatio\)\);/,
+    /const previewHeight = Math\.max\(1, Math\.round\(previewCanvasHeight \* pixelRatio\)\);/,
   );
   assert.match(brushPanel, /previewResizeObserver\?\.observe\(previewFrame\);/);
-  assert.match(styles, /\.brush-studio-preview-frame\s*\{[^}]*overflow:\s*hidden;/);
+  assert.match(styles, /\.brush-studio-preview-frame\s*\{[^}]*height:\s*80px;[^}]*overflow:\s*visible;/);
   assert.match(
     styles,
-    /\.brush-studio-preview\s*\{[^}]*inset:\s*0;[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*pointer-events:\s*none;/,
+    /\.brush-studio-preview\s*\{[^}]*top:\s*50%;[^}]*width:\s*100%;[^}]*pointer-events:\s*none;/,
   );
   // W4-05: slider-duplicated example rows collapse under an Advanced toggle.
   assert.match(read('js/ui/BrushStudioPanel.js'), /SLIDER_OWNED_IDS/);

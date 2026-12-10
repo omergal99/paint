@@ -51,6 +51,7 @@ export const createBrushStrokeRenderer = (context, brush, {
 		: [];
 	const useStampColors = (colorMode === 'random' || colorMode === 'series') && stampColors.length > 1;
 	const randomShape = brush?.randomShape === true;
+	const randomSize = brush?.randomSize === true;
 	const multipleTipShapes = brush?.multipleTipShapes === true || randomShape;
 	const randomTipShapes = Array.isArray(brush?.randomTipShapes)
 		? brush.randomTipShapes.filter((shape) => BRUSH_TIP_OPTIONS.includes(shape))
@@ -96,7 +97,8 @@ export const createBrushStrokeRenderer = (context, brush, {
 	};
 
 	const stamp = (point, stampAlpha = alpha, sizeMultiplier = 1) => {
-		const stampSize = Math.max(1, size * sizeMultiplier);
+		const randomSizeMultiplier = randomSize ? 0.5 + random() : 1;
+		const stampSize = Math.max(1, size * sizeMultiplier * randomSizeMultiplier);
 		const radius = stampSize / 2;
 		const shape = resolveShape();
 		const stampColor = resolveColor();
@@ -153,6 +155,125 @@ export const createBrushStrokeRenderer = (context, brush, {
 			context.lineTo(-radius * 0.78, radius * 0.46);
 			context.lineTo(-radius * 0.9, radius * 0.3);
 			context.closePath();
+			context.fill();
+		} else if ([
+			'heart', 'flower', 'clover', 'cloud', 'moon', 'lightning',
+			'leaf', 'teardrop', 'hexagon', 'cross', 'paw', 'sun',
+		].includes(shape)) {
+			context.translate(x, y);
+			if (rotation) context.rotate(rotation);
+			context.beginPath();
+			if (shape === 'heart') {
+				context.moveTo(0, radius * 0.9);
+				context.bezierCurveTo(-radius * 0.25, radius * 0.64, -radius, 0, -radius * 0.7, -radius * 0.48);
+				context.bezierCurveTo(-radius * 0.42, -radius * 0.92, -radius * 0.08, -radius * 0.68, 0, -radius * 0.42);
+				context.bezierCurveTo(radius * 0.08, -radius * 0.68, radius * 0.42, -radius * 0.92, radius * 0.7, -radius * 0.48);
+				context.bezierCurveTo(radius, 0, radius * 0.25, radius * 0.64, 0, radius * 0.9);
+			} else if (shape === 'flower') {
+				for (let petal = 0; petal < 6; petal += 1) {
+					const angle = petal * Math.PI / 3;
+					context.moveTo(Math.cos(angle) * radius * 0.66, Math.sin(angle) * radius * 0.66);
+					context.arc(
+						Math.cos(angle) * radius * 0.42,
+						Math.sin(angle) * radius * 0.42,
+						radius * 0.3,
+						0,
+						Math.PI * 2,
+					);
+				}
+			} else if (shape === 'clover') {
+				for (let lobe = 0; lobe < 4; lobe += 1) {
+					const angle = lobe * Math.PI / 2 + Math.PI / 4;
+					context.moveTo(Math.cos(angle) * radius * 0.55, Math.sin(angle) * radius * 0.55);
+					context.arc(
+						Math.cos(angle) * radius * 0.34,
+						Math.sin(angle) * radius * 0.34,
+						radius * 0.27,
+						0,
+						Math.PI * 2,
+					);
+				}
+				context.moveTo(0, radius * 0.35);
+				context.lineTo(radius * 0.12, radius * 0.94);
+				context.lineTo(-radius * 0.08, radius * 0.94);
+				context.closePath();
+			} else if (shape === 'cloud') {
+				context.moveTo(-radius * 0.78, radius * 0.42);
+				context.bezierCurveTo(-radius, radius * 0.34, -radius, -radius * 0.04, -radius * 0.72, -radius * 0.16);
+				context.bezierCurveTo(-radius * 0.68, -radius * 0.58, -radius * 0.2, -radius * 0.7, 0, -radius * 0.4);
+				context.bezierCurveTo(radius * 0.25, -radius * 0.86, radius * 0.82, -radius * 0.56, radius * 0.76, -radius * 0.12);
+				context.bezierCurveTo(radius, radius * 0.02, radius * 0.9, radius * 0.48, radius * 0.52, radius * 0.48);
+				context.closePath();
+			} else if (shape === 'moon') {
+				context.moveTo(radius * 0.6, -radius * 0.82);
+				context.bezierCurveTo(-radius * 0.12, -radius * 0.72, -radius * 0.34, radius * 0.32, radius * 0.6, radius * 0.82);
+				context.bezierCurveTo(-radius * 0.1, radius * 0.94, -radius * 0.9, radius * 0.52, -radius * 0.9, 0);
+				context.bezierCurveTo(-radius * 0.9, -radius * 0.52, -radius * 0.1, -radius * 0.94, radius * 0.6, -radius * 0.82);
+				context.closePath();
+			} else if (shape === 'lightning') {
+				context.moveTo(radius * 0.12, -radius);
+				context.lineTo(-radius * 0.62, radius * 0.06);
+				context.lineTo(-radius * 0.12, radius * 0.06);
+				context.lineTo(-radius * 0.32, radius);
+				context.lineTo(radius * 0.68, -radius * 0.22);
+				context.lineTo(radius * 0.12, -radius * 0.22);
+				context.closePath();
+			} else if (shape === 'leaf') {
+				context.moveTo(-radius * 0.84, radius * 0.6);
+				context.bezierCurveTo(-radius * 0.82, -radius * 0.28, -radius * 0.1, -radius * 0.9, radius * 0.84, -radius * 0.82);
+				context.bezierCurveTo(radius * 0.9, radius * 0.04, radius * 0.4, radius * 0.82, -radius * 0.84, radius * 0.6);
+				context.closePath();
+			} else if (shape === 'teardrop') {
+				context.moveTo(0, -radius);
+				context.bezierCurveTo(radius * 0.28, -radius * 0.48, radius, radius * 0.08, radius * 0.78, radius * 0.55);
+				context.bezierCurveTo(radius * 0.52, radius, -radius * 0.52, radius, -radius * 0.78, radius * 0.55);
+				context.bezierCurveTo(-radius, radius * 0.08, -radius * 0.28, -radius * 0.48, 0, -radius);
+				context.closePath();
+			} else if (shape === 'hexagon') {
+				for (let vertex = 0; vertex < 6; vertex += 1) {
+					const angle = vertex * Math.PI / 3;
+					const px = Math.cos(angle) * radius;
+					const py = Math.sin(angle) * radius;
+					if (vertex === 0) context.moveTo(px, py);
+					else context.lineTo(px, py);
+				}
+				context.closePath();
+			} else if (shape === 'cross') {
+				context.moveTo(-radius * 0.3, -radius);
+				context.lineTo(radius * 0.3, -radius);
+				context.lineTo(radius * 0.3, -radius * 0.3);
+				context.lineTo(radius, -radius * 0.3);
+				context.lineTo(radius, radius * 0.3);
+				context.lineTo(radius * 0.3, radius * 0.3);
+				context.lineTo(radius * 0.3, radius);
+				context.lineTo(-radius * 0.3, radius);
+				context.lineTo(-radius * 0.3, radius * 0.3);
+				context.lineTo(-radius, radius * 0.3);
+				context.lineTo(-radius, -radius * 0.3);
+				context.lineTo(-radius * 0.3, -radius * 0.3);
+				context.closePath();
+			} else if (shape === 'paw') {
+				context.arc(-radius * 0.48, -radius * 0.38, radius * 0.2, 0, Math.PI * 2);
+				context.arc(radius * 0.48, -radius * 0.38, radius * 0.2, 0, Math.PI * 2);
+				context.arc(-radius * 0.82, radius * 0.02, radius * 0.17, 0, Math.PI * 2);
+				context.arc(radius * 0.82, radius * 0.02, radius * 0.17, 0, Math.PI * 2);
+				context.moveTo(0, radius * 0.22);
+				context.bezierCurveTo(-radius * 0.62, radius * 0.22, -radius * 0.7, radius, -radius * 0.2, radius * 0.78);
+				context.lineTo(0, radius * 0.68);
+				context.lineTo(radius * 0.2, radius * 0.78);
+				context.bezierCurveTo(radius * 0.7, radius, radius * 0.62, radius * 0.22, 0, radius * 0.22);
+				context.closePath();
+			} else if (shape === 'sun') {
+				for (let ray = 0; ray < 16; ray += 1) {
+					const angle = ray * Math.PI / 8 - Math.PI / 2;
+					const reach = radius * (ray % 2 === 0 ? 1 : 0.68);
+					const px = Math.cos(angle) * reach;
+					const py = Math.sin(angle) * reach;
+					if (ray === 0) context.moveTo(px, py);
+					else context.lineTo(px, py);
+				}
+				context.closePath();
+			}
 			context.fill();
 		} else if (shape === 'diamond') {
 			// Half-diagonal r*sqrt(2): exactly the size x size square rotated 45

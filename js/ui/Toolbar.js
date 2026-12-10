@@ -463,6 +463,7 @@ export class Toolbar {
 
     options.forEach((input) => {
       input.addEventListener('input', () => {
+        this.toolManager?.setActive('brush');
         const field = input.dataset.brushOption;
         const value = Number(input.value);
         this.brushState?.set({ [field]: field === 'size' ? value : value / 100 });

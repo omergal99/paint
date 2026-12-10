@@ -12,7 +12,13 @@ const QUICK_TOOL_TAGS = Object.freeze([
 ]);
 const FILLMODE_TAGS = Object.freeze(['fillmode-outline', 'fillmode-outline-fill', 'fillmode-fill']);
 
-export const toolsMirrorDescriptor = ({ brushState, getPrimaryColor, setPrimaryColor, getPalette } = {}) => Object.freeze({
+export const toolsMirrorDescriptor = ({
+  brushState,
+  getPrimaryColor,
+  setPrimaryColor,
+  getPalette,
+  activateBrush,
+} = {}) => Object.freeze({
   key: 'tools',
   titleKey: 'ribbon.groups.tools',
   layout: 'tabs',
@@ -75,7 +81,13 @@ export const toolsMirrorDescriptor = ({ brushState, getPrimaryColor, setPrimaryC
             host.append(icon, title, reset);
           },
         },
-        createBrushStudioPanel({ brushState, getPrimaryColor, setPrimaryColor, getPalette }),
+        createBrushStudioPanel({
+          brushState,
+          getPrimaryColor,
+          setPrimaryColor,
+          getPalette,
+          activateBrush,
+        }),
       ],
     },
   ],

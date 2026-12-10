@@ -4,6 +4,8 @@ export const BRUSH_STATE_SCHEMA_VERSION = 1;
 export const BRUSH_STYLE_OPTIONS = Object.freeze(['round', 'calligraphic']);
 export const BRUSH_TIP_OPTIONS = Object.freeze([
 	'round', 'soft', 'square', 'diamond', 'ellipse', 'line', 'star', 'octopus',
+	'heart', 'flower', 'clover', 'cloud', 'moon', 'lightning', 'leaf',
+	'teardrop', 'hexagon', 'cross', 'paw', 'sun',
 ]);
 
 // SSOT for stamp blending: the panel select, the renderer, and tests all read
@@ -65,6 +67,7 @@ const DEFAULT_BRUSH_STATE = Object.freeze({
 	colors: Object.freeze([]),
 	multipleTipShapes: false,
 	randomShape: false,
+	randomSize: false,
 	randomTipShapes: Object.freeze(['round']),
 	presets: Object.freeze([]),
 	history: Object.freeze([]),
@@ -112,6 +115,7 @@ const normalizeValue = (key, value) => {
 	if (key === 'blendMode') return BRUSH_BLEND_MODE_IDS.includes(value) ? value : null;
 	if (key === 'colorMode') return BRUSH_COLOR_MODE_IDS.includes(value) ? value : null;
 	if (key === 'randomShape') return typeof value === 'boolean' ? value : null;
+	if (key === 'randomSize') return typeof value === 'boolean' ? value : null;
 	if (key === 'multipleTipShapes') return typeof value === 'boolean' ? value : null;
 	if (key === 'randomTipShapes') {
 		if (!Array.isArray(value)) return null;

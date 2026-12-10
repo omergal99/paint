@@ -100,7 +100,7 @@ test('History interval mode saves the latest change when its interval elapses', 
 	await harness.timers.advance(700);
 	assert.equal(harness.getSaves(), 1);
 	harness.controller.onDocumentChanged();
-	await harness.timers.advance(9299);
+	await harness.timers.advance(9999);
 	assert.equal(harness.getSaves(), 1);
 	await harness.timers.advance(1);
 	assert.equal(harness.getSaves(), 2);

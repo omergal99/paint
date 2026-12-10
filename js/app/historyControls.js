@@ -6,12 +6,14 @@ import { renderSegmentedChoices } from '../ui/segmentedChoices.js';
 import { t } from '../i18n/messages.js';
 import {
 	AUTOSAVE_MODES,
+	AUTOSAVE_ACTION_QUICK_OPTIONS,
 	DEFAULT_SETTINGS,
 	HISTORY_AUTOSAVE_INTERVAL_OPTIONS,
 	HISTORY_AUTOSAVE_MODES,
 	HISTORY_LIMIT_OPTIONS,
 	HISTORY_VIEWS,
 	isValidAutoSaveActionsPerSave,
+	isValidAutoSaveIntervalSeconds,
 } from '../core/constants.js';
 import {
   SESSION_AUTOSAVE_MODES,
@@ -25,6 +27,13 @@ const setSettingsFieldDisabled = (id, disabled) => {
 	control.disabled = disabled;
 	control.closest('.settings-field')?.setAttribute('aria-disabled', String(disabled));
 };
+
+const AUTOSAVE_INTERVAL_PRESET_LABEL_KEYS = Object.freeze({
+	10: 'ui.sessionInterval10Seconds',
+	30: 'ui.sessionInterval30Seconds',
+	60: 'ui.sessionInterval1Minute',
+	300: 'ui.sessionInterval5Minutes',
+});
 
 /**
  * @param {object} deps collaborators owned by main.js
@@ -40,6 +49,123 @@ export const initHistoryControls = ({
   historyManager = null,
   setLocalizedText,
 }) => {
+	const readActionThreshold = (id, settingsKey) => {
+		const current = Number(document.getElementById(id)?.value);
+		if (isValidAutoSaveActionsPerSave(current)) return current;
+		return Number(readSettings()[settingsKey] ?? DEFAULT_SETTINGS[settingsKey]);
+	};
+	const readIntervalSeconds = (id, settingsKey) => {
+		const current = Number(document.getElementById(id)?.value);
+		if (isValidAutoSaveIntervalSeconds(current)) return current;
+		return Number(readSettings()[settingsKey] ?? DEFAULT_SETTINGS[settingsKey]);
+	};
+	const fillPresetButtons = ({
+		containerSelector,
+		values,
+		valueDataKey,
+		labelForValue,
+		labelKeyForValue,
+		ariaLabelForValue,
+	} = {}) => {
+		document.querySelectorAll(containerSelector).forEach((container) => {
+			container.replaceChildren(...values.map((value) => {
+				const button = document.createElement('button');
+				button.type = 'button';
+				button.className = 'autosave-quick-choice';
+				button.dataset[valueDataKey] = String(value);
+				button.textContent = labelForValue(value);
+				button.setAttribute('aria-pressed', 'false');
+				if (ariaLabelForValue) button.setAttribute('aria-label', ariaLabelForValue(value));
+				if (labelKeyForValue) button.dataset.i18n = labelKeyForValue(value);
+				return button;
+			}));
+		});
+	};
+	fillPresetButtons({
+		containerSelector: '[data-history-autosave-actions-presets]',
+		values: AUTOSAVE_ACTION_QUICK_OPTIONS,
+		valueDataKey: 'historyAutosaveActionsPreset',
+		labelForValue: String,
+		ariaLabelForValue: (count) => t('ui.sessionAutoSaveActionsCount', { count }),
+	});
+	fillPresetButtons({
+		containerSelector: '[data-session-autosave-actions-presets]',
+		values: AUTOSAVE_ACTION_QUICK_OPTIONS,
+		valueDataKey: 'sessionAutosaveActionsPreset',
+		labelForValue: String,
+		ariaLabelForValue: (count) => t('ui.sessionAutoSaveActionsCount', { count }),
+	});
+	fillPresetButtons({
+		containerSelector: '[data-history-autosave-interval-presets]',
+		values: HISTORY_AUTOSAVE_INTERVAL_OPTIONS,
+		valueDataKey: 'historyAutosaveIntervalPreset',
+		labelForValue: (seconds) => t(AUTOSAVE_INTERVAL_PRESET_LABEL_KEYS[seconds]),
+		labelKeyForValue: (seconds) => AUTOSAVE_INTERVAL_PRESET_LABEL_KEYS[seconds],
+	});
+	fillPresetButtons({
+		containerSelector: '[data-session-autosave-interval-presets]',
+		values: SESSION_AUTOSAVE_INTERVAL_OPTIONS,
+		valueDataKey: 'sessionAutosaveIntervalPreset',
+		labelForValue: (seconds) => t(AUTOSAVE_INTERVAL_PRESET_LABEL_KEYS[seconds]),
+		labelKeyForValue: (seconds) => AUTOSAVE_INTERVAL_PRESET_LABEL_KEYS[seconds],
+	});
+	let syncActionPresetButtons = () => {};
+	let syncSessionActionPresetButtons = () => {};
+	let syncIntervalPresetButtons = () => {};
+	let syncSessionIntervalPresetButtons = () => {};
+	const syncActionModeLabels = () => {
+		[
+			['setting-history-auto-save-mode', 'setting-history-auto-save-actions', 'historyAutoSaveActionsPerSave'],
+			['setting-session-auto-save-mode', 'setting-session-auto-save-actions', 'sessionAutoSaveActionsPerSave'],
+		].forEach(([modeId, actionsId, settingsKey]) => {
+			const mode = document.getElementById(modeId);
+			const option = mode?.querySelector(`option[value="${AUTOSAVE_MODES.actions10}"]`);
+			if (!option) return;
+			option.textContent = t('ui.sessionAutoSaveActionsCount', {
+				count: readActionThreshold(actionsId, settingsKey),
+			});
+		});
+		document.querySelectorAll(
+			'[data-history-autosave-actions-presets] button, [data-session-autosave-actions-presets] button',
+		).forEach((button) => {
+			button.setAttribute('aria-label', t('ui.sessionAutoSaveActionsCount', {
+				count: button.dataset.historyAutosaveActionsPreset
+					?? button.dataset.sessionAutosaveActionsPreset,
+			}));
+		});
+	};
+	const syncAutoSaveQuickChoices = () => {
+		syncActionPresetButtons();
+		syncSessionActionPresetButtons();
+		syncIntervalPresetButtons();
+		syncSessionIntervalPresetButtons();
+		syncActionModeLabels();
+	};
+	const bindQuickChoices = ({ inputId, buttonSelector, valueDataKey, onInput } = {}) => {
+		const input = document.getElementById(inputId);
+		const buttons = [...document.querySelectorAll(buttonSelector)];
+		const sync = () => {
+			const value = Number(input?.value);
+			buttons.forEach((button) => {
+				const selected = Number.isFinite(value) && Number(button.dataset[valueDataKey]) === value;
+				button.classList.toggle('selected', selected);
+				button.setAttribute('aria-pressed', String(selected));
+				button.disabled = Boolean(input?.disabled);
+			});
+		};
+		input?.addEventListener('input', () => {
+			sync();
+			onInput?.();
+		});
+		buttons.forEach((button) => button.addEventListener('click', () => {
+			if (!input || input.disabled) return;
+			input.value = button.dataset[valueDataKey];
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+		}));
+		sync();
+		return sync;
+	};
 	const syncSaveControlAvailability = () => {
 		const historyAutoSave = document.getElementById('setting-history-auto-save');
 		const historyMode = document.getElementById('setting-history-auto-save-mode');
@@ -71,6 +197,7 @@ export const initHistoryControls = ({
 			'setting-session-auto-save-actions',
 			!sessionEnabled || sessionMode?.value !== AUTOSAVE_MODES.actions10,
 		);
+		syncAutoSaveQuickChoices();
 		renderSegmentedChoices();
 	};
 
@@ -98,7 +225,7 @@ export const initHistoryControls = ({
 		if (historyInterval) {
 			const interval = Number(sessionSettings.historyAutoSaveIntervalSeconds
 				?? DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds);
-			historyInterval.value = String(HISTORY_AUTOSAVE_INTERVAL_OPTIONS.includes(interval)
+			historyInterval.value = String(isValidAutoSaveIntervalSeconds(interval)
 				? interval
 				: DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds);
 		}
@@ -130,7 +257,7 @@ export const initHistoryControls = ({
 		if (sessionInterval) {
 			const interval = Number(sessionSettings.sessionAutoSaveIntervalSeconds
 				?? DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds);
-			sessionInterval.value = String(SESSION_AUTOSAVE_INTERVAL_OPTIONS.includes(interval)
+			sessionInterval.value = String(isValidAutoSaveIntervalSeconds(interval)
 				? interval
 				: DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds);
 		}
@@ -146,10 +273,21 @@ export const initHistoryControls = ({
 			[AUTOSAVE_MODES.lifecycle]: 'ui.autoSaveLifecycle',
 			[AUTOSAVE_MODES.all]: 'ui.allAutomaticEvents',
 			[AUTOSAVE_MODES.interval]: 'ui.sessionAutoSaveInterval',
-			[AUTOSAVE_MODES.actions10]: 'ui.sessionAutoSaveActions',
 			[AUTOSAVE_MODES.manual]: 'ui.onlyManualShort',
 		};
-		setLocalizedText(status, prefs.autoSave ? (modeKeys[prefs.mode] ?? null) : 'ui.off');
+		if (prefs.autoSave && prefs.mode === AUTOSAVE_MODES.actions10) {
+			if (status) {
+				status.textContent = t('ui.sessionAutoSaveActionsCount', {
+					count: readActionThreshold(
+						'setting-history-auto-save-actions',
+						'historyAutoSaveActionsPerSave',
+					),
+				});
+				status.removeAttribute('data-i18n-runtime');
+			}
+		} else {
+			setLocalizedText(status, prefs.autoSave ? (modeKeys[prefs.mode] ?? null) : 'ui.off');
+		}
 		syncSaveControlAvailability();
 	}
 
@@ -289,18 +427,27 @@ export const initHistoryControls = ({
 	const historyLimitSel = document.getElementById('history-save-limit');
 	const settingLimit = document.getElementById('setting-history-save-limit');
 
-	const readActionThreshold = (id, settingsKey) => {
-		const current = Number(document.getElementById(id)?.value);
-		if (isValidAutoSaveActionsPerSave(current)) return current;
-		return Number(readSettings()[settingsKey] ?? DEFAULT_SETTINGS[settingsKey]);
-	};
+	syncActionPresetButtons = bindQuickChoices({
+		inputId: 'setting-history-auto-save-actions',
+		buttonSelector: '[data-history-autosave-actions-preset]',
+		valueDataKey: 'historyAutosaveActionsPreset',
+		onInput: () => {
+			syncActionModeLabels();
+			renderSegmentedChoices();
+		},
+	});
+	syncIntervalPresetButtons = bindQuickChoices({
+		inputId: 'setting-history-auto-save-interval',
+		buttonSelector: '[data-history-autosave-interval-preset]',
+		valueDataKey: 'historyAutosaveIntervalPreset',
+	});
 	const persistHistoryPrefs = () => {
 		const state = {
 			historyAutoSave: autoSaveToggle ? autoSaveToggle.checked : (settingAutoSave ? settingAutoSave.checked : true),
 			historyAutoSaveMode: settingAutoMode ? settingAutoMode.value : DEFAULT_SETTINGS.historyAutoSaveMode,
-			historyAutoSaveIntervalSeconds: Number(
-				settingAutoInterval?.value ?? readSettings().historyAutoSaveIntervalSeconds
-				?? DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds,
+			historyAutoSaveIntervalSeconds: readIntervalSeconds(
+				'setting-history-auto-save-interval',
+				'historyAutoSaveIntervalSeconds',
 			),
 			historyAutoSaveActionsPerSave: readActionThreshold(
 				'setting-history-auto-save-actions',
@@ -330,12 +477,20 @@ export const initHistoryControls = ({
 		renderSegmentedChoices();
 	});
 	settingAutoInterval?.addEventListener('change', () => {
+		if (!settingAutoInterval.reportValidity()) {
+			syncHistoryControls();
+			return;
+		}
 		persistHistoryPrefs();
 		renderSegmentedChoices();
 	});
 	settingAutoActions?.addEventListener('change', () => {
-		if (!settingAutoActions.reportValidity()) return;
+		if (!settingAutoActions.reportValidity()) {
+			syncHistoryControls();
+			return;
+		}
 		persistHistoryPrefs();
+		syncHistoryControls();
 		saveSettings();
 	});
 	const sessionAutoSave = document.getElementById('setting-session-auto-save');
@@ -343,10 +498,27 @@ export const initHistoryControls = ({
 	const sessionLimit = document.getElementById('setting-session-save-limit');
 	const sessionInterval = document.getElementById('setting-session-auto-save-interval');
 	const sessionActions = document.getElementById('setting-session-auto-save-actions');
+	syncSessionActionPresetButtons = bindQuickChoices({
+		inputId: 'setting-session-auto-save-actions',
+		buttonSelector: '[data-session-autosave-actions-preset]',
+		valueDataKey: 'sessionAutosaveActionsPreset',
+		onInput: () => {
+			syncActionModeLabels();
+			renderSegmentedChoices();
+		},
+	});
+	syncSessionIntervalPresetButtons = bindQuickChoices({
+		inputId: 'setting-session-auto-save-interval',
+		buttonSelector: '[data-session-autosave-interval-preset]',
+		valueDataKey: 'sessionAutosaveIntervalPreset',
+	});
 	const persistSessionPrefs = () => {
 		const mode = sessionMode?.value || DEFAULT_SETTINGS.sessionAutoSaveMode;
 		const limit = Number(sessionLimit?.value ?? DEFAULT_SETTINGS.sessionSaveLimit);
-		const interval = Number(sessionInterval?.value ?? DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds);
+		const interval = readIntervalSeconds(
+			'setting-session-auto-save-interval',
+			'sessionAutoSaveIntervalSeconds',
+		);
 		const actionsPerSave = readActionThreshold(
 			'setting-session-auto-save-actions',
 			'sessionAutoSaveActionsPerSave',
@@ -355,7 +527,7 @@ export const initHistoryControls = ({
 			sessionAutoSave: sessionAutoSave?.checked === true,
 			sessionAutoSaveMode: SESSION_AUTOSAVE_MODES.includes(mode) ? mode : DEFAULT_SETTINGS.sessionAutoSaveMode,
 			sessionSaveLimit: SESSION_SAVE_LIMIT_OPTIONS.includes(limit) ? limit : DEFAULT_SETTINGS.sessionSaveLimit,
-			sessionAutoSaveIntervalSeconds: SESSION_AUTOSAVE_INTERVAL_OPTIONS.includes(interval)
+			sessionAutoSaveIntervalSeconds: isValidAutoSaveIntervalSeconds(interval)
 				? interval
 				: DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
 			sessionAutoSaveActionsPerSave: actionsPerSave,
@@ -364,7 +536,7 @@ export const initHistoryControls = ({
 			enabled: sessionAutoSave?.checked === true,
 			mode: SESSION_AUTOSAVE_MODES.includes(mode) ? mode : DEFAULT_SETTINGS.sessionAutoSaveMode,
 			limit: SESSION_SAVE_LIMIT_OPTIONS.includes(limit) ? limit : DEFAULT_SETTINGS.sessionSaveLimit,
-			intervalSeconds: SESSION_AUTOSAVE_INTERVAL_OPTIONS.includes(interval)
+			intervalSeconds: isValidAutoSaveIntervalSeconds(interval)
 				? interval
 				: DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
 			actionsPerSave,
@@ -375,14 +547,27 @@ export const initHistoryControls = ({
 	sessionAutoSave?.addEventListener('change', persistSessionPrefs);
 	sessionMode?.addEventListener('change', persistSessionPrefs);
 	sessionLimit?.addEventListener('change', persistSessionPrefs);
-	sessionInterval?.addEventListener('change', persistSessionPrefs);
+	sessionInterval?.addEventListener('change', () => {
+		if (!sessionInterval.reportValidity()) {
+			syncHistoryControls();
+			return;
+		}
+		persistSessionPrefs();
+	});
 	sessionActions?.addEventListener('change', () => {
-		if (!sessionActions.reportValidity()) return;
+		if (!sessionActions.reportValidity()) {
+			syncHistoryControls();
+			return;
+		}
 		persistSessionPrefs();
 	});
 	document.getElementById('setting-restore-last-image')?.addEventListener('change', saveSettings);
 	historyLimitSel?.addEventListener('change', (e) => applyHistoryLimit(e.target.value));
 	settingLimit?.addEventListener('change', (e) => applyHistoryLimit(e.target.value));
+
+	const localeTarget = document.documentElement;
+	const onLocaleChange = () => syncHistoryControls();
+	localeTarget?.addEventListener('paint:locale-change', onLocaleChange);
 
 		// ---------- export / clear wiring ----------
 	document.getElementById('history-export-all-btn')?.addEventListener('click', () => exportAllHistory());
@@ -414,5 +599,6 @@ export const initHistoryControls = ({
     applyHistoryLimit,
     restoreHistoryLimit,
     applyHistoryState,
+    destroy: () => localeTarget?.removeEventListener('paint:locale-change', onLocaleChange),
   });
 };

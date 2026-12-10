@@ -114,6 +114,23 @@ export const createBrushStudioHarness = async ({ test, after }) => {
     return maximumRun;
   })()`);
 
+  const previewInkBounds = () => browser.evaluate(`(() => {
+    const canvas = document.querySelector('[data-tag="sidebar-mirror-brush-studio"] .brush-studio-preview');
+    if (!canvas) return null;
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const bounds = { left: canvas.width, top: canvas.height, right: -1, bottom: -1 };
+    for (let y = 0; y < canvas.height; y += 1) {
+      for (let x = 0; x < canvas.width; x += 1) {
+        if (pixels[(y * canvas.width + x) * 4 + 3] === 0) continue;
+        bounds.left = Math.min(bounds.left, x);
+        bounds.top = Math.min(bounds.top, y);
+        bounds.right = Math.max(bounds.right, x);
+        bounds.bottom = Math.max(bounds.bottom, y);
+      }
+    }
+    return bounds.right < 0 ? null : bounds;
+  })()`);
+
   const previewGeometry = () => browser.waitForFunction(`(() => {
     const host = document.querySelector('[data-tag="sidebar-mirror-brush-studio"]');
     const frame = host?.querySelector('.brush-studio-preview-frame');
@@ -123,7 +140,7 @@ export const createBrushStudioHarness = async ({ test, after }) => {
     const previewRect = preview.getBoundingClientRect();
     const pixelRatio = window.devicePixelRatio || 1;
     const expectedWidth = Math.max(1, Math.round(frame.clientWidth * pixelRatio));
-    const expectedHeight = Math.max(1, Math.round(frame.clientHeight * pixelRatio));
+    const expectedHeight = Math.max(1, Math.round(previewRect.height * pixelRatio));
     if (preview.width !== expectedWidth || preview.height !== expectedHeight) return false;
     return {
       frame: {
@@ -153,10 +170,22 @@ export const createBrushStudioHarness = async ({ test, after }) => {
     fullCanvasHash: () => hashCanvas('#paint-canvas'),
     openStudio,
     paint,
+    previewInkBounds,
     previewInkHeight,
     previewHash: () => hashCanvas('[data-tag="sidebar-mirror-brush-studio"] canvas'),
     previewGeometry,
     resizeSidebar,
+    setDirection: (direction) => browser.evaluate(
+      `document.documentElement.dir = ${JSON.stringify(direction)}`,
+    ),
     setBrushControl,
+    setRandomSize: (enabled) => browser.evaluate(`(() => {
+      const input = document.querySelector('[data-brush-random-size]');
+      if (!input) return false;
+      input.checked = ${JSON.stringify(enabled)};
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return input.checked;
+    })()`),
+    setViewport: (options) => browser.setViewport(options),
   });
 };

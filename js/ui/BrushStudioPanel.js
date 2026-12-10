@@ -6,10 +6,26 @@ import { t } from '../i18n/messages.js';
 
 const DEFAULT_STAMP_NEUTRAL_COLORS = Object.freeze(['#3f3f3f', '#c3c3c3', '#ffffff']);
 const STAMP_COLOR_LIMIT = 30;
-const ADDITIONAL_STAMP_COLOR_COUNT = 7;
+const ADDITIONAL_STAMP_COLOR_COUNT = 12;
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const MAX_BRUSH_SIZE = 300;
-const PREVIEW_UNSCALED_SIZE = 32;
+const PREVIEW_UNSCALED_SIZE = 40;
+const PREVIEW_MAX_STAMP_EXTENT = 120;
+
+const getBrushTipExtentScale = ({
+	tipShape,
+	roundness = 1,
+	angle = 0,
+	angleJitter = 0,
+} = {}) => {
+	if (tipShape !== 'square' && tipShape !== 'diamond') return 1;
+	const shapeScale = tipShape === 'diamond' ? Math.SQRT2 : 1;
+	const widthScale = shapeScale * Math.max(0.05, Math.min(1, Number(roundness) || 1));
+	const heightScale = shapeScale;
+	if (Number(angleJitter) > 0) return Math.hypot(widthScale, heightScale);
+	const radians = (Number(angle) * Math.PI) / 180;
+	return Math.abs(Math.sin(radians)) * widthScale + Math.abs(Math.cos(radians)) * heightScale;
+};
 
 export const mapBrushSizeToPreview = ({ size, maxDisplaySize } = {}) => {
 	const brushSize = Number(size);
@@ -19,7 +35,7 @@ export const mapBrushSizeToPreview = ({ size, maxDisplaySize } = {}) => {
 		Number.isFinite(brushSize) ? brushSize : 1,
 	));
 	const maxPreviewSize = Math.max(1, Number.isFinite(availableSize) ? availableSize : 1);
-	const unscaledSize = Math.min(PREVIEW_UNSCALED_SIZE, maxPreviewSize * 0.6);
+	const unscaledSize = Math.min(PREVIEW_UNSCALED_SIZE, maxPreviewSize * 0.8);
 	if (boundedSize <= unscaledSize) return boundedSize;
 
 	// Preserve 1:1 sizing for small brushes and compress the remaining range into the frame.
@@ -74,11 +90,23 @@ const makeBrushIcon = (shape) => {
 	icon.setAttribute('viewBox', '0 0 20 20');
 	icon.setAttribute('class', 'icon size4');
 	icon.setAttribute('aria-hidden', 'true');
-	const customPath = shape === 'star'
-		? 'M10 1.5 12.4 7.2 18.6 7.7 13.9 11.8 15.4 18 10 14.6 4.6 18 6.1 11.8 1.4 7.7 7.6 7.2Z'
-		: shape === 'octopus'
-			? 'M4.6 9a5.4 5.4 0 0 1 10.8 0v1l2.2 3.2-1.6 1-1.8-2.2-1.2 3.2-1.5-.6-.8-2.5-.8 2.5-1.5.6-1.2-3.2-1.8 2.2-1.6-1L4.6 10Z'
-			: null;
+	const customPaths = {
+		star: 'M10 1.5 12.4 7.2 18.6 7.7 13.9 11.8 15.4 18 10 14.6 4.6 18 6.1 11.8 1.4 7.7 7.6 7.2Z',
+		octopus: 'M4.6 9a5.4 5.4 0 0 1 10.8 0v1l2.2 3.2-1.6 1-1.8-2.2-1.2 3.2-1.5-.6-.8-2.5-.8 2.5-1.5.6-1.2-3.2-1.8 2.2-1.6-1L4.6 10Z',
+		heart: 'M10 18 2.8 10.8a4.3 4.3 0 0 1 6.1-6.1L10 5.8l1.1-1.1a4.3 4.3 0 0 1 6.1 6.1Z',
+		flower: 'M10 9C5.4 9 5 5.1 7.4 3.8 9 2.9 10 5 10 7c0-2 1-4.1 2.6-3.2C15 5.1 14.6 9 10 9Zm1 1c0-4.6 3.9-5 5.2-2.6 1 1.6-1.1 2.6-3.1 2.6 2 0 4.1 1 3.1 2.6C15 17 11 16.6 11 12Zm-2 0c0 4.6-3.9 5-5.2 2.6-1-1.6 1.1-2.6 3.1-2.6-2 0-4.1-1-3.1-2.6C5 6 9 6.4 9 11Zm1 1c4.6 0 5 3.9 2.6 5.2C11 18.1 10 16 10 14c0 2-1 4.1-2.6 3.2C5 16 5.4 12 10 12Z',
+		clover: 'M10 9C6 9 5.6 5.6 7.5 4.2 9.2 3 10.5 5.2 10 7c-.5-1.8.8-4 2.5-2.8C14.4 5.6 14 9 10 9Zm1 1c0-4 3.4-4.4 4.8-2.5 1.2 1.7-1 3-2.8 2.5 1.8-.5 4 .8 2.8 2.5C14.4 15.4 11 15 11 11Zm-2 0c0 4-3.4 4.4-4.8 2.5-1.2-1.7 1-3 2.8-2.5-1.8.5-4-.8-2.8-2.5C5.6 5.6 9 6 9 10Zm1 1h1v5h-1z',
+		cloud: 'M4.1 15.5a3.1 3.1 0 0 1-.2-6.2A5.2 5.2 0 0 1 14 8a3.8 3.8 0 0 1 1.4 7.5Z',
+		moon: 'M14.8 2.7a7.8 7.8 0 1 0 2.5 14.5A8.1 8.1 0 0 1 14.8 2.7Z',
+		lightning: 'M11.5 1.5 4 11h4.8l-.6 7.5L16 8.8h-4.7Z',
+		leaf: 'M17.5 2.5C8 2.7 3 6.2 3 12a5.5 5.5 0 0 0 5.5 5.5c5.8 0 9.3-5 9-15Z M5 15 14 6',
+		teardrop: 'M10 2C8.5 5.5 4 9.2 4 13a6 6 0 0 0 12 0c0-3.8-4.5-7.5-6-11Z',
+		hexagon: 'M5.2 3.5h9.6L19 10l-4.2 6.5H5.2L1 10Z',
+		cross: 'M7 2h6v5h5v6h-5v5H7v-5H2V7h5Z',
+		paw: 'M6.1 9.1a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm7.8 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4ZM3.4 13a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6Zm13.2 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6ZM10 10c-2.7 0-5.3 3.5-5.3 5.6a2 2 0 0 0 2.6 1.9l2.7-.7 2.7.7a2 2 0 0 0 2.6-1.9C15.3 13.5 12.7 10 10 10Z',
+		sun: 'M10 1.5 11.4 5l3-2-1 3.6 3.7-.1-2.5 2.8 3.4 1.5-3.5 1.1 1.8 3.2-3.5-.9-.3 3.7-2.5-2.8-2.5 2.8-.3-3.7-3.5.9 1.8-3.2-3.5-1.1 3.4-1.5-2.5-2.8 3.7.1-1-3.6 3 2Z',
+	};
+	const customPath = customPaths[shape] || null;
 	const element = document.createElementNS(
 		'http://www.w3.org/2000/svg',
 		customPath ? 'path'
@@ -139,7 +167,13 @@ const fieldLabel = (key) => {
 	return label;
 };
 
-export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimaryColor, getPalette } = {}) => ({
+export const createBrushStudioPanel = ({
+	brushState,
+	getPrimaryColor,
+	setPrimaryColor,
+	getPalette,
+	activateBrush,
+} = {}) => ({
 	kind: 'custom',
 	mount(host) {
 		host.classList.add('brush-studio');
@@ -187,7 +221,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		tipLegend.textContent = t('ui.brushTipShape');
 		const tipChoices = document.createElement('div');
 		tipChoices.className = 'brush-studio-tip-choices';
-		['round', 'soft', 'square', 'diamond', 'ellipse', 'line', 'star', 'octopus'].forEach((shape) => {
+		BRUSH_TIP_OPTIONS.forEach((shape) => {
 			const button = document.createElement('button');
 			button.type = 'button';
 			button.className = 'brush-studio-tip';
@@ -227,6 +261,17 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 
 		const dynamics = document.createElement('div');
 		dynamics.className = 'brush-studio-dynamics';
+		const randomSizeRow = document.createElement('label');
+		randomSizeRow.className = 'brush-studio-check';
+		const randomSizeInput = document.createElement('input');
+		randomSizeInput.type = 'checkbox';
+		randomSizeInput.dataset.brushRandomSize = '';
+		randomSizeInput.dataset.tag = 'brush-studio-random-size';
+		const randomSizeText = document.createElement('span');
+		randomSizeText.dataset.brushI18n = 'ui.brushRandomSize';
+		randomSizeText.textContent = t('ui.brushRandomSize');
+		randomSizeRow.append(randomSizeInput, randomSizeText);
+		dynamics.append(randomSizeRow);
 		[
 			['pressureSize', 'ui.brushPressureSize'],
 			['pressureFlow', 'ui.brushPressureFlow'],
@@ -564,6 +609,9 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			host.querySelectorAll('[data-brush-multiple-shapes]').forEach((input) => {
 				input.checked = Boolean(state.multipleTipShapes);
 			});
+			host.querySelectorAll('[data-brush-random-size]').forEach((input) => {
+				input.checked = Boolean(state.randomSize);
+			});
 			const randomTips = new Set(state.randomTipShapes || [state.tipShape]);
 			host.querySelectorAll('[data-brush-random-shape]').forEach((input) => {
 				input.checked = Boolean(state.randomShape);
@@ -621,24 +669,45 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		const renderPreview = (state) => {
 			const size = Math.max(1, Number(state.size) || 1);
 			const scatter = Math.max(0, Math.min(1, Number(state.scatter) || 0));
+			const previewTips = state.multipleTipShapes
+				&& Array.isArray(state.randomTipShapes)
+				&& state.randomTipShapes.length
+				? state.randomTipShapes
+				: [state.tipShape || 'round'];
+			const tipExtentScale = Math.max(...previewTips.map((tipShape) => getBrushTipExtentScale({
+				tipShape,
+				roundness: state.roundness,
+				angle: state.angle,
+				angleJitter: state.angleJitter,
+			})));
 			const logicalWidth = previewFrame.clientWidth;
 			const logicalHeight = previewFrame.clientHeight;
 			if (logicalWidth <= 0 || logicalHeight <= 0) return;
 			const pixelRatio = window.devicePixelRatio || 1;
 			const previewWidth = Math.max(1, Math.round(logicalWidth * pixelRatio));
-			const previewHeight = Math.max(1, Math.round(logicalHeight * pixelRatio));
+			const stampExtentScale = tipExtentScale + scatter;
+			const maxStampSizeMultiplier = state.randomSize ? 1.5 : 1;
+			const maxPreviewSize = Math.max(
+				1,
+				PREVIEW_MAX_STAMP_EXTENT / (stampExtentScale * maxStampSizeMultiplier),
+			);
+			const displaySize = mapBrushSizeToPreview({ size, maxDisplaySize: maxPreviewSize });
+			const stampExtent = displaySize * stampExtentScale * maxStampSizeMultiplier / 2;
+			const previewCanvasHeight = Math.max(
+				logicalHeight,
+				Math.ceil(displaySize * stampExtentScale + 16),
+			);
+			const previewHeight = Math.max(1, Math.round(previewCanvasHeight * pixelRatio));
 			if (preview.width !== previewWidth) preview.width = previewWidth;
 			if (preview.height !== previewHeight) preview.height = previewHeight;
+			preview.style.height = `${previewCanvasHeight}px`;
+			previewFrame.style.marginBlock = `${Math.ceil((previewCanvasHeight - logicalHeight) / 2)}px`;
 
 			const context = preview.getContext('2d');
 			if (!context) return;
 			context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-			context.clearRect(0, 0, logicalWidth, logicalHeight);
+			context.clearRect(0, 0, logicalWidth, previewCanvasHeight);
 			const color = getPrimaryColor?.() || '#2563eb';
-			const maxPreviewSize = Math.max(1, (logicalHeight - 16) / (Math.SQRT2 + scatter));
-			const displaySize = mapBrushSizeToPreview({ size, maxDisplaySize: maxPreviewSize });
-			// Reserve room for rotated square tips and their scatter offsets.
-			const stampExtent = displaySize * (Math.SQRT2 + scatter) / 2;
 			const margin = Math.ceil(stampExtent + 8);
 			const renderer = createBrushStrokeRenderer(context, {
 				...state,
@@ -647,8 +716,8 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			}, { color, alpha: state.alpha });
 			const startX = Math.min(margin, logicalWidth / 2);
 			const endX = Math.max(startX, logicalWidth - startX);
-			const centerY = logicalHeight / 2;
-			const amplitude = Math.max(0, Math.min(logicalHeight / 6, centerY - stampExtent - 2));
+			const centerY = previewCanvasHeight / 2;
+			const amplitude = Math.max(0, Math.min(previewCanvasHeight / 6, centerY - stampExtent - 2));
 			const pathWidth = Math.max(1, endX - startX);
 			for (let x = startX; x <= endX; x += 8) {
 				const y = centerY
@@ -678,6 +747,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			colors: Array.isArray(preset.colors) ? preset.colors : [],
 			multipleTipShapes: preset.multipleTipShapes ?? (preset.randomShape === true),
 			randomShape: preset.randomShape ?? false,
+			randomSize: preset.randomSize ?? false,
 			randomTipShapes: Array.isArray(preset.randomTipShapes)
 				? preset.randomTipShapes
 				: [preset.tipShape || 'round'],
@@ -715,6 +785,9 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 
 		host.addEventListener('input', (event) => {
 			const input = event.target;
+			if (input.matches?.(
+				'[data-brush-control], [data-brush-dynamic], [data-brush-random-shape], [data-brush-multiple-shapes], [data-brush-random-size]',
+			)) activateBrush?.();
 			if (input.matches?.('[data-brush-control]')) {
 				const field = input.dataset.brushControl;
 				const config = RANGE_FIELDS.find((entry) => entry.field === field);
@@ -729,6 +802,10 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			}
 			if (input.matches?.('[data-brush-random-shape]')) {
 				brushState.set({ randomShape: input.checked });
+				return;
+			}
+			if (input.matches?.('[data-brush-random-size]')) {
+				brushState.set({ randomSize: input.checked });
 				return;
 			}
 			if (input.matches?.('[data-brush-multiple-shapes]')) {
@@ -751,6 +828,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 			if (!grid) return;
 			const raw = Number(input.value);
 			if (!Number.isFinite(raw)) return;
+			activateBrush?.();
 			if (grid.kind === 'color') {
 				const base = getPrimaryColor?.() || '#000000';
 				const value = Math.max(0, Math.min(100, Math.round(raw)));
@@ -787,6 +865,7 @@ export const createBrushStudioPanel = ({ brushState, getPrimaryColor, setPrimary
 		host.addEventListener('click', (event) => {
 			const button = event.target.closest?.('button');
 			if (!button || !host.contains(button)) return;
+			activateBrush?.();
 			if (button.classList.contains('brush-studio-rename-preset')) {
 				beginPresetRename(button.closest('.brush-studio-custom-preset'));
 				return;

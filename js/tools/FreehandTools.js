@@ -17,6 +17,7 @@ const makeBrushHistoryEntry = (brush, color) => ({
 	colorMode: brush.colorMode,
 	colors: brush.colors,
 	randomShape: brush.randomShape,
+	randomSize: brush.randomSize,
 	color,
 });
 

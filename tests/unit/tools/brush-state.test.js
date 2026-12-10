@@ -42,6 +42,7 @@ test('brush state persists validated settings and notifies subscribers', () => {
 		colors: [],
 		multipleTipShapes: false,
 		randomShape: false,
+		randomSize: false,
 		randomTipShapes: ['round'],
 		presets: [],
 		history: [],
@@ -86,6 +87,8 @@ test('brush state rejects invalid fields and ignores unsupported persisted schem
 		'colour sets keep only valid lower-cased hex values',
 	);
 	assert.equal(brushState.set({ randomShape: true }).randomShape, true);
+	assert.equal(brushState.set({ randomSize: true }).randomSize, true);
+	assert.throws(() => brushState.set({ randomSize: 'yes' }), /Invalid brush setting/);
 	assert.equal(brushState.get().multipleTipShapes, true, 'random selection requires multiple-shape mode');
 	assert.equal(brushState.set({ multipleTipShapes: false }).randomShape, false);
 	assert.throws(() => brushState.set({ randomShape: 'yes' }), /Invalid brush setting/);

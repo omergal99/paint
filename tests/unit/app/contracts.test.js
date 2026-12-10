@@ -1463,8 +1463,10 @@ test('History interval and configurable action thresholds persist and validate',
 	});
 	restored = settings.get();
 	assert.equal(restored.historyAutoSaveMode, DEFAULT_SETTINGS.historyAutoSaveMode);
+	assert.equal(restored.historyAutoSaveIntervalSeconds, 37);
+	settings.set({ historyAutoSaveIntervalSeconds: 3601 });
 	assert.equal(
-		restored.historyAutoSaveIntervalSeconds,
+		settings.get().historyAutoSaveIntervalSeconds,
 		DEFAULT_SETTINGS.historyAutoSaveIntervalSeconds,
 	);
 	assert.deepEqual(
@@ -1533,16 +1535,18 @@ test('Session autosave mode, interval, and save limit persist and validate', () 
 	settings.set({
 		sessionAutoSaveMode: 'invalid',
 		sessionSaveLimit: 37,
-		sessionAutoSaveIntervalSeconds: 7,
+		sessionAutoSaveIntervalSeconds: 37,
 		sessionAutoSaveActionsPerSave: 0,
 	});
 	assert.equal(settings.get().sessionAutoSaveMode, DEFAULT_SETTINGS.sessionAutoSaveMode);
 	assert.equal(settings.get().sessionSaveLimit, DEFAULT_SETTINGS.sessionSaveLimit);
+	assert.equal(settings.get().sessionAutoSaveIntervalSeconds, 37);
+	assert.equal(settings.get().sessionAutoSaveActionsPerSave, AUTOSAVE_ACTIONS_PER_SAVE);
+	settings.set({ sessionAutoSaveIntervalSeconds: 3601 });
 	assert.equal(
 		settings.get().sessionAutoSaveIntervalSeconds,
 		DEFAULT_SETTINGS.sessionAutoSaveIntervalSeconds,
 	);
-	assert.equal(settings.get().sessionAutoSaveActionsPerSave, AUTOSAVE_ACTIONS_PER_SAVE);
 	assert.deepEqual([...SESSION_AUTOSAVE_MODES], ['lifecycle', 'all', 'interval', 'actions10']);
 	assert.deepEqual([...SESSION_SAVE_LIMIT_OPTIONS], [0, 10, 20, 50, 100]);
 	assert.deepEqual([...SESSION_AUTOSAVE_INTERVAL_OPTIONS], [10, 30, 60, 300]);

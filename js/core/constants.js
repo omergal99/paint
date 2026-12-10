@@ -193,6 +193,12 @@ export const SESSION_SAVE_LIMIT_OPTIONS = Object.freeze([0, 10, 20, 50, 100]);
 export const AUTOSAVE_INTERVAL_OPTIONS = Object.freeze([10, 30, 60, 300]);
 export const HISTORY_AUTOSAVE_INTERVAL_OPTIONS = AUTOSAVE_INTERVAL_OPTIONS;
 export const SESSION_AUTOSAVE_INTERVAL_OPTIONS = AUTOSAVE_INTERVAL_OPTIONS;
+export const AUTOSAVE_INTERVAL_SECONDS_MIN = 10;
+export const AUTOSAVE_INTERVAL_SECONDS_MAX = 3600;
+export const isValidAutoSaveIntervalSeconds = (value) => Number.isInteger(Number(value))
+	&& Number(value) >= AUTOSAVE_INTERVAL_SECONDS_MIN
+	&& Number(value) <= AUTOSAVE_INTERVAL_SECONDS_MAX;
+export const AUTOSAVE_ACTION_QUICK_OPTIONS = Object.freeze([5, 10, 20, 50]);
 export const AUTOSAVE_ACTIONS_PER_SAVE = 10;
 export const AUTOSAVE_ACTIONS_PER_SAVE_MIN = 1;
 export const AUTOSAVE_ACTIONS_PER_SAVE_MAX = 1000;

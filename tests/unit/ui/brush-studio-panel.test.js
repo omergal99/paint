@@ -9,7 +9,7 @@ import { COLOR_PALETTES } from '../../../js/utils/color.js';
 
 test('Brush preview keeps small sizes true and continues scaling larger sizes within the frame', () => {
 	const maxDisplaySize = 72;
-	const sizes = [1, 16, 32, 64, 100, 150, 300].map((size) => (
+	const sizes = [1, 16, 40, 64, 100, 150, 300].map((size) => (
 		mapBrushSizeToPreview({ size, maxDisplaySize })
 	));
 
@@ -69,7 +69,7 @@ test('Stamp Colors retain selected colors from outside the active Paint palette'
 	]);
 });
 
-test('Stamp Colors add one row of distinct saturated colors without extra blacks or grays', () => {
+test('Stamp Colors add twelve distinct saturated colors without extra blacks or grays', () => {
 	const palette = COLOR_PALETTES[0];
 	const additionalColors = getAdditionalStampColors({ palette });
 	const options = getStampColorOptions({ palette, additionalColors });
@@ -82,9 +82,14 @@ test('Stamp Colors add one row of distinct saturated colors without extra blacks
 		'#22b14c',
 		'#00a2e8',
 		'#3f48cc',
+		'#a349a4',
+		'#b97a57',
+		'#ffc90e',
+		'#efe4b0',
+		'#b5e61d',
 	]);
 	assert.ok(additionalColors.every((color) => !palette.includes(color)));
-	assert.equal(options.length, 31);
+	assert.equal(options.length, 36);
 	assert.deepEqual(options.slice(0, 3), ['#3f3f3f', '#c3c3c3', '#ffffff']);
 	assert.ok(!options.includes('#000000'));
 });

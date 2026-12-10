@@ -5,6 +5,7 @@ import {
 	BRUSH_BLEND_MODES,
 	BRUSH_BLEND_COMPOSITE,
 	BRUSH_BLEND_MODE_IDS,
+	BRUSH_TIP_OPTIONS,
 } from '../../../js/tools/BrushState.js';
 import { createBrushStrokeRenderer, textureNoise } from '../../../js/tools/BrushStrokeRenderer.js';
 
@@ -77,6 +78,20 @@ test('a plain round brush still draws the axis-aligned arc stamp (no new fields)
 	renderer.drawTo({ x: 0, y: 0 });
 	assert.equal(context.ellipses.length, 0);
 	assert.deepEqual(context.arcs.map((arc) => arc.radius), [5]);
+});
+
+test('random size varies each stamp between half and one-and-a-half of the effective size', () => {
+	const smaller = createContext();
+	createBrushStrokeRenderer(smaller, {
+		size: 20, spacing: 0.5, hardness: 1, flow: 1, tipShape: 'round', randomSize: true,
+	}, { random: () => 0 }).drawTo({ x: 0, y: 0 });
+	assert.equal(smaller.arcs[0].radius, 5);
+
+	const larger = createContext();
+	createBrushStrokeRenderer(larger, {
+		size: 20, spacing: 0.5, hardness: 1, flow: 1, tipShape: 'round', randomSize: true,
+	}, { random: () => 1 }).drawTo({ x: 0, y: 0 });
+	assert.equal(larger.arcs[0].radius, 15);
 });
 
 test('roundness renders an elliptical tip and scatter offsets the stamp', () => {
@@ -256,4 +271,20 @@ test('star and octopus tips draw custom filled paths', () => {
 	assert.equal(octopus.beziers.length, 1);
 	assert.ok(octopus.points.length >= 10);
 	assert.equal(octopus.fills.length, 1);
+});
+
+test('every configured brush tip renders a filled stamp', () => {
+	for (const tipShape of BRUSH_TIP_OPTIONS) {
+		const context = createContext();
+		createBrushStrokeRenderer(context, {
+			size: 20,
+			spacing: 0.5,
+			tipShape,
+		}).drawTo({ x: 10, y: 10 });
+		const hasPaint = context.fills.length
+			+ context.rects.length
+			+ context.ellipses.length
+			+ context.arcs.length > 0;
+		assert.ok(hasPaint, `${tipShape} tip draws a filled stamp`);
+	}
 });
