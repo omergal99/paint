@@ -164,6 +164,14 @@ export const BROWSER_SPECS = Object.freeze([
     file: path.join(root, 'tests/specs/browser/p1-first-use-help.browser.mjs'),
   }),
   Object.freeze({
+    id: 'p1-interface-density',
+    name: 'Interface density and spacing scale choices update and persist',
+    spec: 'desktop',
+    device: 'Desktop and mobile emulation',
+    viewport: Object.freeze({ width: 1280, height: 800 }),
+    file: path.join(root, 'tests/specs/browser/p1-interface-density.browser.mjs'),
+  }),
+  Object.freeze({
     id: 'p1-text-range-formatting',
     name: 'Text style toolbar preserves editing and formats only the selected range',
     spec: 'desktop',

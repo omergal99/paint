@@ -69,6 +69,7 @@ const DEFAULT_BRUSH_STATE = Object.freeze({
 	randomShape: false,
 	randomSize: false,
 	randomTipShapes: Object.freeze(['round']),
+	tipOrder: Object.freeze(BRUSH_TIP_OPTIONS),
 	presets: Object.freeze([]),
 	history: Object.freeze([]),
 	dynamics: Object.freeze({
@@ -121,6 +122,11 @@ const normalizeValue = (key, value) => {
 		if (!Array.isArray(value)) return null;
 		const valid = value.filter((shape) => BRUSH_TIP_OPTIONS.includes(shape));
 		return clone(valid.length ? valid : ['round']).slice(0, BRUSH_TIP_OPTIONS.length);
+	}
+	if (key === 'tipOrder') {
+		if (!Array.isArray(value)) return null;
+		const unique = [...new Set(value.filter((shape) => BRUSH_TIP_OPTIONS.includes(shape)))];
+		return [...unique, ...BRUSH_TIP_OPTIONS.filter((shape) => !unique.includes(shape))];
 	}
 	if (key === 'colors') {
 		if (!Array.isArray(value)) return null;
@@ -213,7 +219,6 @@ export const createBrushState = ({
 			}
 			next[field] = normalized;
 		}
-		if (patch.multipleTipShapes === false) next.randomShape = false;
 		if (patch.randomShape === true) next.multipleTipShapes = true;
 		state = next;
 		persist();

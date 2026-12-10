@@ -12,6 +12,7 @@
 //   #canvas-scale  - INNER box. Keeps image-pixel dimensions (set by
 //                    CanvasResizer) and carries the CSS `scale()` transform.
 //                    All drawing/handle math stays in true image coordinates.
+import { SCHEMA_VERSIONS, STORAGE_KEYS } from '../core/constants.js';
 
 // Zoom percent bounds for the editable input and every runtime clamp
 // (matches `#zoom-input` min="5" max="2500"). The range slider is a coarse
@@ -25,8 +26,54 @@ const STEP_ABOVE_200 = 10;
 const SLIDER_MIN = 0;
 const SLIDER_MID = 500;
 const SLIDER_MAX = 1000;
-const ZOOM_STORAGE_KEY = 'paint:zoom';
-const INITIAL_ZOOM_STORAGE_KEY = 'paint:initial-zoom';
+
+const parseZoom = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number.parseInt(String(value), 10);
+  return Number.isNaN(parsed) ? null : Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, parsed));
+};
+
+const readViewportPreferences = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.viewport);
+    if (raw) {
+      try {
+        const stored = JSON.parse(raw);
+        if (stored?.schemaVersion === SCHEMA_VERSIONS.viewport) {
+          const zoom = parseZoom(stored.zoom);
+          const initialZoom = parseZoom(stored.initialZoom);
+          return {
+            zoom,
+            initialZoom,
+            hasSavedZoom: zoom !== null,
+            migrateLegacy: false,
+            readOnly: false,
+          };
+        }
+        if (Number.isInteger(stored?.schemaVersion)) {
+          return { zoom: null, initialZoom: null, hasSavedZoom: false, migrateLegacy: false, readOnly: true };
+        }
+      } catch {
+        // A malformed grouped record falls back to the legacy keys if present.
+      }
+    }
+
+    const legacyZoom = localStorage.getItem(STORAGE_KEYS.legacyZoom);
+    const legacyInitialZoom = localStorage.getItem(STORAGE_KEYS.legacyInitialZoom);
+    const zoom = parseZoom(legacyZoom);
+    const initialZoom = parseZoom(legacyInitialZoom);
+    return {
+      zoom,
+      initialZoom,
+      hasSavedZoom: zoom !== null,
+      migrateLegacy: legacyZoom !== null || legacyInitialZoom !== null,
+      readOnly: false,
+    };
+  } catch (error) {
+    console.warn('Unable to restore viewport preferences:', error);
+    return { zoom: null, initialZoom: null, hasSavedZoom: false, migrateLegacy: false, readOnly: false };
+  }
+};
 
 const zoomFromSliderPosition = (position) => {
   const clamped = Math.min(SLIDER_MAX, Math.max(SLIDER_MIN, Number(position)));
@@ -57,7 +104,12 @@ export class ViewportManager {
     this.zoomResetBtn = zoomResetBtn;
     this.zoomInput = zoomInput;
     this.zoomSlider = zoomSlider;
-    this.zoom = this._restoreZoom(); // percent
+    const savedViewport = readViewportPreferences();
+    this.initialZoom = savedViewport.initialZoom ?? 100;
+    this.zoom = savedViewport.zoom ?? this.initialZoom; // percent
+    this._hasSavedZoom = savedViewport.hasSavedZoom;
+    this._viewportStorageReadOnly = savedViewport.readOnly;
+    if (savedViewport.migrateLegacy) this._persistViewportPreferences({ removeLegacyKeys: true });
     this._canvasRect = null;
     this._geometryDirty = true;
     this._zoomReady = false; // canvas content (e.g. restored image) not ready yet
@@ -191,31 +243,45 @@ export class ViewportManager {
     this.invalidateGeometry();
   }
 
-  _restoreZoom() {
-    try {
-      const saved = localStorage.getItem(ZOOM_STORAGE_KEY);
-      const parsed = parseInt(saved, 10);
-      if (Number.isNaN(parsed)) {
-        const initial = parseInt(localStorage.getItem(INITIAL_ZOOM_STORAGE_KEY), 10);
-        return Number.isNaN(initial) ? 100 : Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, initial));
-      }
-      return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, parsed));
-    } catch {
-      return 100;
+  hasSavedZoom() {
+    return this._hasSavedZoom;
+  }
+
+  _persistViewportPreferences({ removeLegacyKeys = false } = {}) {
+    if (this._viewportStorageReadOnly) {
+      console.warn('Unsupported viewport preference version; leaving saved preferences unchanged.');
+      return false;
     }
+    try {
+      localStorage.setItem(STORAGE_KEYS.viewport, JSON.stringify({
+        schemaVersion: SCHEMA_VERSIONS.viewport,
+        zoom: this._hasSavedZoom ? this.zoom : null,
+        initialZoom: this.initialZoom,
+      }));
+    } catch (error) {
+      console.warn('Unable to save viewport preferences:', error);
+      return false;
+    }
+    if (removeLegacyKeys) {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.legacyZoom);
+        localStorage.removeItem(STORAGE_KEYS.legacyInitialZoom);
+      } catch (error) {
+        console.warn('Unable to remove legacy viewport preferences:', error);
+      }
+    }
+    return true;
   }
 
   setInitialZoom(percent) {
     const value = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(Number(percent) || 100)));
-    try { localStorage.setItem(INITIAL_ZOOM_STORAGE_KEY, String(value)); } catch {}
+    this.initialZoom = value;
+    this._persistViewportPreferences();
   }
 
   _persistZoom() {
-    try {
-      localStorage.setItem(ZOOM_STORAGE_KEY, String(this.zoom));
-    } catch (err) {
-      console.warn('Unable to save zoom:', err);
-    }
+    this._hasSavedZoom = true;
+    this._persistViewportPreferences();
   }
 
   /**

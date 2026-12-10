@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { createBrushState, BRUSH_STATE_SCHEMA_VERSION } from '../../../js/tools/BrushState.js';
+import {
+	BRUSH_TIP_OPTIONS,
+	createBrushState,
+	BRUSH_STATE_SCHEMA_VERSION,
+} from '../../../js/tools/BrushState.js';
 import { createBrushTool, createEraserTool, createPencilTool } from '../../../js/tools/FreehandTools.js';
 import { createBrushStrokeRenderer } from '../../../js/tools/BrushStrokeRenderer.js';
 
@@ -44,6 +48,7 @@ test('brush state persists validated settings and notifies subscribers', () => {
 		randomShape: false,
 		randomSize: false,
 		randomTipShapes: ['round'],
+		tipOrder: [...BRUSH_TIP_OPTIONS],
 		presets: [],
 		history: [],
 		dynamics: { pressureSize: false, pressureFlow: false, speedSize: 0, speedFlow: 0 },
@@ -90,7 +95,8 @@ test('brush state rejects invalid fields and ignores unsupported persisted schem
 	assert.equal(brushState.set({ randomSize: true }).randomSize, true);
 	assert.throws(() => brushState.set({ randomSize: 'yes' }), /Invalid brush setting/);
 	assert.equal(brushState.get().multipleTipShapes, true, 'random selection requires multiple-shape mode');
-	assert.equal(brushState.set({ multipleTipShapes: false }).randomShape, false);
+	assert.equal(brushState.set({ multipleTipShapes: false }).randomShape, true,
+		'disabling multiple tips preserves the random preference for when the option is re-enabled');
 	assert.throws(() => brushState.set({ randomShape: 'yes' }), /Invalid brush setting/);
 });
 
@@ -119,6 +125,35 @@ test('legacy single-shape preferences do not preselect every tip in multi mode',
 	const brushState = createBrushState({ storage });
 	assert.equal(brushState.get().multipleTipShapes, false);
 	assert.deepEqual(brushState.get().randomTipShapes, ['square']);
+});
+
+test('selected brush tips and their order persist independently of multiple-tip mode', () => {
+	const storage = createStorage();
+	const brushState = createBrushState({ storage });
+	brushState.set({
+		multipleTipShapes: true,
+		randomShape: true,
+		randomTipShapes: ['star', 'square'],
+		tipOrder: ['star', 'square', 'round'],
+	});
+
+	const singleTipState = brushState.set({ multipleTipShapes: false, tipShape: 'diamond' });
+	assert.equal(singleTipState.randomShape, true);
+	assert.deepEqual(singleTipState.randomTipShapes, ['star', 'square']);
+	assert.equal(singleTipState.tipShape, 'diamond');
+
+	const restored = createBrushState({ storage });
+	assert.equal(restored.set({ multipleTipShapes: true }).randomShape, true);
+	assert.deepEqual(restored.get().randomTipShapes, ['star', 'square']);
+	assert.deepEqual(restored.get().tipOrder.slice(0, 3), ['star', 'square', 'round']);
+});
+
+test('brush tip order normalizes duplicates and appends any missing available tips', () => {
+	const brushState = createBrushState({ storage: createStorage() });
+	const order = brushState.set({ tipOrder: ['star', 'square', 'star', 'invalid'] }).tipOrder;
+	assert.equal(order.length, BRUSH_TIP_OPTIONS.length);
+	assert.deepEqual(order.slice(0, 2), ['star', 'square']);
+	assert.deepEqual(order.slice(2), BRUSH_TIP_OPTIONS.filter((shape) => !['star', 'square'].includes(shape)));
 });
 
 test('custom preset rename controls delegate events through the Brush Studio root', () => {

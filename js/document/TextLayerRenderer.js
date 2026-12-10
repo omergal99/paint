@@ -54,12 +54,12 @@ const buildTextLineSegments = ({ line, lineStart, baseStyles, ranges }) => {
 		.filter((segment) => segment.text.length > 0);
 };
 
-export const getTextStrokeWidth = ({ fontSize, strokeWidth = 0, styles = [] } = {}) => {
+export const getTextStrokeWidth = ({ fontSize, strokeWidth, styles = [] } = {}) => {
 	const styleSet = getTextStyleSet(styles);
 	if (!styleSet.has('outline') && !styleSet.has('black-outline')) return 0;
 	const size = Math.max(1, Number(fontSize) || 16);
-	const configuredWidth = Number(strokeWidth);
-	return styleSet.has('black-outline') && configuredWidth > 0
+	const configuredWidth = strokeWidth == null ? Number.NaN : Number(strokeWidth);
+	return styleSet.has('black-outline') && Number.isFinite(configuredWidth) && configuredWidth >= 0
 		? configuredWidth
 		: Math.max(1, size * .06);
 };
@@ -165,13 +165,16 @@ export const renderTextObject = ({ context, object } = {}) => {
 				: lineX + offset;
 			offset += segmentWidth;
 			if (segmentStyles.has('outline') || segmentStyles.has('black-outline')) {
-				context.strokeStyle = segmentStyles.has('black-outline')
-					? (/^#[\da-f]{6}$/i.test(String(object.strokeColor || '')) ? object.strokeColor : '#000')
-					: color;
-				context.lineWidth = getTextStrokeWidth({ fontSize, strokeWidth: object.strokeWidth, styles: segmentStyles });
-				context.lineJoin = 'round';
-				context.lineCap = 'round';
-				context.strokeText(text, segmentX, lineY);
+				const strokeWidth = getTextStrokeWidth({ fontSize, strokeWidth: object.strokeWidth, styles: segmentStyles });
+				if (strokeWidth > 0) {
+					context.strokeStyle = segmentStyles.has('black-outline')
+						? (/^#[\da-f]{6}$/i.test(String(object.strokeColor || '')) ? object.strokeColor : '#000')
+						: color;
+					context.lineWidth = strokeWidth;
+					context.lineJoin = 'round';
+					context.lineCap = 'round';
+					context.strokeText(text, segmentX, lineY);
+				}
 			}
 			context.fillText(text, segmentX, lineY);
 			if (segmentStyles.has('underline')) {

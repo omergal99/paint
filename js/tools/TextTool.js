@@ -3,7 +3,7 @@
 // metadata is rendered by TextLayerService. Layout values stay shared so the
 // editor and committed layer keep the same font-size-dependent geometry.
 
-import { EVENTS, KEYBOARD_KEYS, TEXT_HISTORY_LIMIT_OPTIONS } from '../core/constants.js';
+import { EVENTS, KEYBOARD_KEYS } from '../core/constants.js';
 import { hexToRgb } from '../utils/color.js';
 import { t } from '../i18n/messages.js';
 import { createRecentTextDropdown } from '../ui/RecentTextDropdown.js';
@@ -47,6 +47,33 @@ const getCanvasTextOffset = (fontSize) => (
   fontSize * TEXT_EDITOR_LAYOUT.canvasTextOffsetPercent / 100
 );
 
+const createTextToolbarIcon = ({ pathData, circles = [] }) => {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.classList.add('icon');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.setAttribute('focusable', 'false');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', pathData);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  icon.append(path);
+  circles.forEach(({ cx, cy }) => {
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', String(cx));
+    circle.setAttribute('cy', String(cy));
+    circle.setAttribute('r', '2');
+    circle.setAttribute('fill', 'var(--w10-bg)');
+    circle.setAttribute('stroke', 'currentColor');
+    circle.setAttribute('stroke-width', '2');
+    icon.append(circle);
+  });
+  return icon;
+};
+
 export const createTextTool = () => {
   let editor = null;
   let editorShell = null;
@@ -59,7 +86,6 @@ export const createTextTool = () => {
   let historyUnsubscribe = null;
   let historyToolbarListener = null;
   let historyLocaleListener = null;
-  let textHistoryLimitListener = null;
   let strokeStyleListener = null;
   let fontFamilyListener = null;
   let textStyleListener = null;
@@ -121,7 +147,6 @@ export const createTextTool = () => {
     editorResizeObserver?.disconnect();
     historyUnsubscribe?.();
     if (historyToolbarListener) window.removeEventListener('paint:text-history-toolbar-change', historyToolbarListener);
-    if (textHistoryLimitListener) window.removeEventListener('paint:text-history-limit-change', textHistoryLimitListener);
     if (historyLocaleListener) document.documentElement.removeEventListener('paint:locale-change', historyLocaleListener);
     if (strokeStyleListener) window.removeEventListener('paint:text-stroke-style-change', strokeStyleListener);
     if (fontFamilyListener) window.removeEventListener(EVENTS.textFontFamilyChanged, fontFamilyListener);
@@ -134,7 +159,6 @@ export const createTextTool = () => {
     editorResizeObserver = null;
     historyToolbarListener = null;
     historyLocaleListener = null;
-    textHistoryLimitListener = null;
     strokeStyleListener = null;
     fontFamilyListener = null;
     textStyleListener = null;
@@ -196,7 +220,7 @@ export const createTextTool = () => {
       fontFamily: ctx.getFontFamily(),
       color: { ...rgb, a: Number(ctx.canvasManager.primaryAlpha ?? 1) },
       styles: [...styles],
-      strokeWidth: styles.has('black-outline') ? (ctx.getTextStrokeWidth?.() || 1) : 0,
+      strokeWidth: styles.has('black-outline') ? (ctx.getTextStrokeWidth?.() ?? 1) : 0,
       strokeColor: ctx.getTextStrokeColor?.() || '#000000',
       zIndex: Date.now(),
       styleRanges,
@@ -218,6 +242,7 @@ export const createTextTool = () => {
     shell.className = 'text-editor-shell';
     shell.style.left = `${point.x}px`;
     let clearHistoryConfirmationOpen = false;
+    let settingsDialogOpening = false;
 
     const toolbar = document.createElement('div');
     toolbar.className = 'text-editor-toolbar';
@@ -238,6 +263,7 @@ export const createTextTool = () => {
     historyControls.className = 'text-history-controls';
     const historyManagementRow = document.createElement('div');
     historyManagementRow.className = 'text-history-management-row';
+    historyManagementRow.dataset.tag = 'text-history-select-options';
     const searchInput = document.createElement('input');
     searchInput.type = 'search';
     searchInput.className = 'text-history-search';
@@ -250,26 +276,37 @@ export const createTextTool = () => {
     const searchStatus = document.createElement('output');
     searchStatus.className = 'text-history-search-status';
     searchStatus.setAttribute('aria-live', 'polite');
-    const textHistoryLimitLabel = document.createElement('label');
-    textHistoryLimitLabel.className = 'visually-hidden';
-    textHistoryLimitLabel.htmlFor = 'text-history-limit-toolbar';
-    textHistoryLimitLabel.textContent = t('ui.textHistoryLimit');
-    textHistoryLimitLabel.setAttribute('data-i18n-runtime', 'ui.textHistoryLimit');
-    const textHistoryLimit = document.createElement('select');
-    textHistoryLimit.id = 'text-history-limit-toolbar';
-    textHistoryLimit.className = 'text-history-limit';
-    textHistoryLimit.dataset.tag = 'text-history-limit';
-    textHistoryLimit.setAttribute('aria-label', t('ui.textHistoryLimit'));
-    textHistoryLimit.setAttribute('data-i18n-attr', 'aria-label:ui.textHistoryLimit');
-    TEXT_HISTORY_LIMIT_OPTIONS.forEach((value) => {
-      const option = document.createElement('option');
-      option.value = String(value);
-      option.textContent = String(value);
-      textHistoryLimit.append(option);
-    });
-    textHistoryLimit.value = String(ctx.getTextHistoryLimit?.() || TEXT_HISTORY_LIMIT_OPTIONS.at(-1));
+    const clearHistoryButton = document.createElement('button');
+    clearHistoryButton.type = 'button';
+    clearHistoryButton.className = 'text-history-clear';
+    clearHistoryButton.dataset.tag = 'text-history-clear-button';
+    clearHistoryButton.append(createTextToolbarIcon({
+      pathData: 'M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v5m4-5v5',
+    }));
+    clearHistoryButton.setAttribute('aria-label', t('ui.clearRecentTextHistory'));
+    clearHistoryButton.setAttribute('data-i18n-attr', 'aria-label:ui.clearRecentTextHistory,title:ui.clearRecentTextHistory');
+    clearHistoryButton.title = t('ui.clearRecentTextHistory');
+    clearHistoryButton.dataset.dialogOpener = 'true';
+    clearHistoryButton.dataset.dialogIndicator = DIALOG_INDICATOR_VARIANTS.corner;
+    appendDialogIndicator(clearHistoryButton, { variant: DIALOG_INDICATOR_VARIANTS.corner });
+    const textHistorySettingsButton = document.createElement('button');
+    textHistorySettingsButton.type = 'button';
+    textHistorySettingsButton.className = 'text-history-settings';
+    textHistorySettingsButton.dataset.tag = 'text-history-settings-button';
+    textHistorySettingsButton.append(createTextToolbarIcon({
+      pathData: 'M4 6h5m4 0h7M4 12h2m4 0h10M4 18h9m4 0h3',
+      circles: [{ cx: 11, cy: 6 }, { cx: 7, cy: 12 }, { cx: 15, cy: 18 }],
+    }));
+    textHistorySettingsButton.setAttribute('aria-label', t('ui.textHistoryLimit'));
+    textHistorySettingsButton.setAttribute('data-i18n-attr', 'aria-label:ui.textHistoryLimit,title:ui.textHistoryLimit');
+    textHistorySettingsButton.title = t('ui.textHistoryLimit');
+    textHistorySettingsButton.dataset.dialogOpener = 'true';
+    textHistorySettingsButton.dataset.dialogIndicator = DIALOG_INDICATOR_VARIANTS.corner;
+    appendDialogIndicator(textHistorySettingsButton, { variant: DIALOG_INDICATOR_VARIANTS.corner });
+    historyManagementRow.append(searchInput, clearHistoryButton, textHistorySettingsButton, searchStatus);
     historyDropdown = createRecentTextDropdown({
       label: t('ui.restoreRecentText'),
+      leadingContent: historyManagementRow,
       onSelect: (entry) => {
         nextEditor.value = entry.text;
         liveStyleRanges = [];
@@ -283,20 +320,7 @@ export const createTextTool = () => {
     });
     const historyList = historyDropdown.element;
     historyList.dataset.tag = 'text-history-select';
-    const clearHistoryButton = document.createElement('button');
-    clearHistoryButton.type = 'button';
-    clearHistoryButton.className = 'text-history-clear';
-    const clearHistoryLabel = document.createElement('span');
-    clearHistoryLabel.textContent = t('common.actions.clear');
-    clearHistoryLabel.setAttribute('data-i18n-runtime', 'common.actions.clear');
-    clearHistoryButton.append(clearHistoryLabel);
-    clearHistoryButton.setAttribute('aria-label', t('ui.clearRecentTextHistory'));
-    clearHistoryButton.setAttribute('data-i18n-attr', 'aria-label:ui.clearRecentTextHistory');
-    clearHistoryButton.dataset.dialogOpener = 'true';
-    clearHistoryButton.dataset.dialogIndicator = DIALOG_INDICATOR_VARIANTS.corner;
-    appendDialogIndicator(clearHistoryButton, { variant: DIALOG_INDICATOR_VARIANTS.corner });
-    historyManagementRow.append(searchInput, searchStatus, clearHistoryButton, textHistoryLimitLabel, textHistoryLimit);
-    historyControls.append(historyManagementRow, historyList);
+    historyControls.append(historyList);
     // OK places the text explicitly (same commit as blur). It is a real button
     // so Tab reaches it directly from the textarea.
     const okButton = document.createElement('button');
@@ -337,17 +361,21 @@ export const createTextTool = () => {
     const syncHistoryManagementLabels = () => {
       searchInput.placeholder = t('ui.searchRecentText');
       searchInput.setAttribute('aria-label', t('ui.searchRecentText'));
-      textHistoryLimitLabel.textContent = t('ui.textHistoryLimit');
-      textHistoryLimit.setAttribute('aria-label', t('ui.textHistoryLimit'));
-      clearHistoryLabel.textContent = t('common.actions.clear');
       clearHistoryButton.setAttribute('aria-label', t('ui.clearRecentTextHistory'));
+      clearHistoryButton.title = t('ui.clearRecentTextHistory');
+      textHistorySettingsButton.setAttribute('aria-label', t('ui.textHistoryLimit'));
+      textHistorySettingsButton.title = t('ui.textHistoryLimit');
       appendDialogIndicator(clearHistoryButton, {
+        variant: DIALOG_INDICATOR_VARIANTS.corner,
+      });
+      appendDialogIndicator(textHistorySettingsButton, {
         variant: DIALOG_INDICATOR_VARIANTS.corner,
       });
       searchStatus.textContent = searchInput.value.trim().length >= 2
         && historyDropdown.control.options.length === 0
         ? t('ui.noRecentTextMatches')
         : '';
+      syncDirectionControls();
     };
     const syncSearchResults = () => {
       const matches = historyDropdown.setQuery(searchInput.value);
@@ -356,15 +384,18 @@ export const createTextTool = () => {
         : '';
     };
     searchInput.addEventListener('input', syncSearchResults);
-    textHistoryLimit.addEventListener('change', () => {
-      ctx.setTextHistoryLimit?.(textHistoryLimit.value);
+    textHistorySettingsButton.addEventListener('click', () => {
+      if (typeof ctx.openTextHistorySettings !== 'function') return;
+      settingsDialogOpening = true;
+      try {
+        ctx.openTextHistorySettings(textHistorySettingsButton);
+      } catch (error) {
+        settingsDialogOpening = false;
+        throw error;
+      }
     });
     historyLocaleListener = syncHistoryManagementLabels;
     document.documentElement.addEventListener('paint:locale-change', historyLocaleListener);
-    textHistoryLimitListener = (event) => {
-      textHistoryLimit.value = String(event.detail?.limit ?? ctx.getTextHistoryLimit?.() ?? TEXT_HISTORY_LIMIT_OPTIONS.at(-1));
-    };
-    window.addEventListener('paint:text-history-limit-change', textHistoryLimitListener);
     clearHistoryButton.addEventListener('click', () => {
       void (async () => {
         clearHistoryConfirmationOpen = true;
@@ -421,7 +452,8 @@ export const createTextTool = () => {
       const directionLabel = direction === TEXT_DIRECTION_MODES.rtl
         ? t('ui.directionRtl')
         : t('ui.directionLtr');
-      directionButton.textContent = `⇄ ${directionLabel}`;
+      directionButton.textContent = direction === TEXT_DIRECTION_MODES.rtl ? 'RTL' : 'LTR';
+      directionButton.title = directionLabel;
       directionButton.setAttribute('aria-label', `${t('ui.textDirection')}: ${directionLabel}`);
       if (editorDirectionMode === TEXT_DIRECTION_MODES.auto) {
         directionButton.setAttribute('aria-description', t('ui.directionAuto'));
@@ -565,7 +597,13 @@ export const createTextTool = () => {
       // Toolbar controls belong to this editing session. Defer the decision
       // until focus has moved so selecting/restoring text does not commit it.
       setTimeout(() => {
-        if (!editor || editorShell?.contains(document.activeElement)) return;
+        if (!editor) return;
+        if (settingsDialogOpening) {
+          settingsDialogOpening = false;
+          rememberSelection();
+          return;
+        }
+        if (editorShell?.contains(document.activeElement)) return;
         if (clearHistoryConfirmationOpen || document.activeElement?.closest?.(
           '.text-tool-menu, .text-style-picker, #text-font-family-picker, #text-direction-mode, #setting-text-direction-mode',
         )) {

@@ -246,6 +246,7 @@ test('outline preview and raster strokes share the same width calculation', () =
 	assert.equal(getTextStrokeWidth({ fontSize: 20, styles: ['outline'] }), 1.2);
 	assert.equal(getTextStrokeWidth({ fontSize: 8, styles: ['outline'] }), 1);
 	assert.equal(getTextStrokeWidth({ fontSize: 24, strokeWidth: 5, styles: ['black-outline'] }), 5);
+	assert.equal(getTextStrokeWidth({ fontSize: 24, strokeWidth: 0, styles: ['black-outline'] }), 0);
 	const context = fakeContext();
 	const object = {
 		text: 'Five',
@@ -261,6 +262,24 @@ test('outline preview and raster strokes share the same width calculation', () =
 	assert.equal(context.lineWidth, 5, 'the raster stroke uses the exact CSS preview width in canvas pixels');
 	assert.equal(context.lineJoin, 'round');
 	assert.equal(context.lineCap, 'round');
+});
+
+test('zero-width black outlines do not fall back to a visible raster stroke', () => {
+	const context = fakeContext();
+	const object = {
+		text: 'No outline',
+		x: 0,
+		y: 0,
+		fontSize: 24,
+		fontFamily: 'Arial',
+		color: { r: 0, g: 0, b: 0, a: 1 },
+		styles: ['black-outline'],
+		strokeWidth: 0,
+	};
+
+	assert.equal(renderTextObject({ context, object }), true);
+	assert.equal(context.calls.some((call) => Array.isArray(call) && call[0] === 'strokeText'), false);
+	assert.equal(context.calls.some((call) => Array.isArray(call) && call[0] === 'fillText'), true);
 });
 
 test('text copy uses the Clipboard API when available', async () => {

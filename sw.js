@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paint-shell-v1-9-2-da2ccc75';
+const CACHE_NAME = 'paint-shell-v1-9-2-05c381e2';
 const CACHE_PREFIX = 'paint-shell-';
 const SHELL = [
   './index.html',

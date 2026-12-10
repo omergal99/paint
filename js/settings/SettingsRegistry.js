@@ -6,6 +6,7 @@
 export const DEFAULT_SETTING_STORAGE_KEYS = Object.freeze([
   'omerpaint:settings',
   'paint:colors',
+  'paint:viewport',
   'paint:zoom',
   'paint:initial-zoom',
   'paint:selected-tool',

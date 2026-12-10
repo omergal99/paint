@@ -80,7 +80,30 @@ browserTest({
       await session.evaluate('document.querySelectorAll("#feature-guide-dialog .feature-guide-card").length'),
       3,
     );
+    assert.equal(
+      await session.evaluate('document.querySelectorAll("#feature-guide-dialog .feature-guide-card h3").length'),
+      3,
+      'each feature card should have a localized heading',
+    );
+    assert.equal(
+      await session.evaluate('document.querySelectorAll("#feature-guide-dialog .feature-guide-visual").length'),
+      3,
+      'each feature card should have a decorative visual',
+    );
+    assert.ok(await session.evaluate(`document.querySelector('#feature-guide-dialog [data-tag="dom-div-feature-guide-body"]')`));
     assert.ok(await session.evaluate('document.querySelector("#feature-guide-title")?.textContent.trim()'));
+    await session.setViewport({ width: 390, height: 844, mobile: true, deviceScaleFactor: 1 });
+    const narrowDialog = await session.evaluate(`(() => {
+      const dialog = document.querySelector('#feature-guide-dialog').getBoundingClientRect();
+      const body = document.querySelector('#feature-guide-dialog [data-tag="dom-div-feature-guide-body"]');
+      return {
+        columns: getComputedStyle(body).gridTemplateColumns.split(' ').length,
+        fitsViewport: dialog.left >= 0 && dialog.right <= innerWidth
+          && dialog.top >= 0 && dialog.bottom <= innerHeight,
+      };
+    })()`);
+    assert.equal(narrowDialog.columns, 1, 'feature cards should stack on narrow viewports');
+    assert.equal(narrowDialog.fitsViewport, true, 'feature guide should stay within the mobile viewport');
     await clickVisible('#feature-guide-dialog .settings-close');
     await session.waitForFunction('document.querySelector("#feature-guide-dialog")?.open === false');
   });

@@ -220,7 +220,7 @@ const buildTabs = (sections, hooks, layoutKey) => {
     tab.id = `sidebar-mirror-tab-${section.id}`;
     const { list, syncers: itemSyncers, disposers: itemDisposers } = buildItems(section, hooks);
     const panel = mk('div', 'disclosure-section mirror-tab-panel');
-    panel.dataset.tag = `sidebar-mirror-${section.id}`;
+    panel.dataset.tag = `sidebar-mirror-panel-${section.id}`;
     panel.id = `sidebar-mirror-panel-${section.id}`;
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', tab.id);

@@ -256,6 +256,24 @@ test('multiple selected tip shapes cycle in display order when random mode is of
 	assert.equal(context.rects.length, 2, 'square tips occupy alternating stamps');
 });
 
+test('multiple selected tip shapes cycle in their saved custom order', () => {
+	const context = createContext();
+	const renderer = createBrushStrokeRenderer(context, {
+		size: 10,
+		spacing: 0.5,
+		hardness: 1,
+		flow: 1,
+		tipShape: 'round',
+		multipleTipShapes: true,
+		randomShape: false,
+		randomTipShapes: ['square', 'round'],
+	});
+	renderer.drawTo({ x: 0, y: 0 });
+	renderer.drawTo({ x: 20, y: 0 });
+	assert.equal(context.rects.length, 3, 'square stamps come first in the configured order');
+	assert.equal(context.arcs.length, 2, 'round stamps alternate after square');
+});
+
 test('star and octopus tips draw custom filled paths', () => {
 	const star = createContext();
 	createBrushStrokeRenderer(star, {

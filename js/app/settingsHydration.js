@@ -157,7 +157,7 @@ const applySavedSettings = () => {
       canvasManager.setBackgroundColor(solidColor);
     }
     viewportManager.setInitialZoom(getDefaultZoom());
-    if (!localStorage.getItem('paint:zoom')) viewportManager.setZoom(getDefaultZoom());
+    if (!viewportManager.hasSavedZoom()) viewportManager.setZoom(getDefaultZoom());
     // Startup begins from the configured blank size. app.js restores the
     // canonical IndexedDB working record afterwards, so this must not inspect
     // the retired localStorage canvas key or restore timing would depend on

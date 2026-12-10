@@ -316,7 +316,8 @@ test('Text editing keeps recent textarea history separate from deferred object e
 	assert.match(historyStore, /maxTextHistoryEntries/);
 	assert.match(textTool, /className = 'text-editor-shell'/);
 	assert.match(textTool, /createRecentTextDropdown/);
-	assert.match(read('js/ui/RecentTextDropdown.js'), /id = 'text-history-select'/);
+	assert.match(read('js/ui/RecentTextDropdown.js'), /wrapperId: 'text-history-select'/);
+	assert.match(read('js/ui/RecentTextDropdown.js'), /triggerId: 'text-history-select-trigger'/);
 	assert.match(read('js/ui/RecentTextDropdown.js'), /name = 'textHistorySelect'/);
 	assert.match(read('js/ui/RecentTextDropdown.js'), /option\.title = entry\.text/);
 	assert.match(textTool, /textHistoryStore\?\.record/);
@@ -686,10 +687,12 @@ test('the first paint matches the default visual settings', () => {
 
 test('Zoom is persisted so a refresh keeps the last zoom level', () => {
   const vpm = read('js/canvas/ViewportManager.js');
-  assert.match(vpm, /ZOOM_STORAGE_KEY/);
-  assert.match(vpm, /this\.zoom\s*=\s*this\._restoreZoom\(\)/);
+  assert.match(vpm, /STORAGE_KEYS\.viewport/);
+  assert.match(vpm, /this\.zoom\s*=\s*savedViewport\.zoom \?\? this\.initialZoom/);
   assert.match(vpm, /_persistZoom\(\)/);
-  assert.match(vpm, /localStorage\.setItem\(ZOOM_STORAGE_KEY/);
+  assert.match(vpm, /localStorage\.setItem\(STORAGE_KEYS\.viewport/);
+  assert.match(vpm, /STORAGE_KEYS\.legacyZoom/);
+  assert.match(vpm, /removeLegacyKeys: true/);
 });
 
 test('Settings dialog has a HISTORY tab with history controls', () => {
@@ -722,6 +725,16 @@ test('Spacing tokens name each 25-percent multiplier of the base unit', () => {
   assert.match(styles, /--spacing-unit:\s*8px/);
   assert.match(styles, /--space-100:\s*var\(--spacing-unit\)/);
   assert.doesNotMatch(styles, /--space-(?:[1-9]|1[0-2])\s*:/);
+});
+
+test('spacing scale and interface density use button choices with visible ribbon effects', () => {
+  const styles = read('css/styles.css');
+  assert.match(html, /id="setting-interface-density-choice"[^>]*data-select-id="setting-interface-density"/);
+  assert.match(html, /id="setting-interface-spacing-scale-choice"[^>]*data-select-id="setting-interface-spacing-scale"/);
+  assert.match(html, /data-i18n="ui.interfaceDensityHelp"/);
+  assert.match(styles, /html\[data-interface-density="compact"\][\s\S]*--ribbon-control-band:\s*44px/);
+  assert.match(styles, /html\[data-interface-density="wide"\][\s\S]*--ribbon-control-band:\s*56px/);
+  assert.match(styles, /\.ribbon-group\s*\{[\s\S]*gap:\s*var\(--ribbon-item-gap\)/);
 });
 
 test('zoom slider has 5% minimum step and zoom input accepts wide manual range', () => {
@@ -862,7 +875,7 @@ test('settings search keeps text intact and reports only deepest areas', () => {
   assert.match(read('js/i18n/messages.js'), /more: 'More'/);
   assert.match(read('index.html'), /class="ribbon ribbon-loading"/);
   assert.match(read('js/app.js'), /RIBBON_STARTUP_MASK_ENABLED = true/);
-  assert.match(read('js/app.js'), /paint:ready.*releaseRibbonLoading/s);
+  assert.match(read('js/app.js'), /addEventListener\(EVENTS\.headerReady,[\s\S]*releaseRibbonLoading/s);
   assert.match(read('index.html'), /class="ribbon-group ribbon-group-file" data-ribbon-key="file"/);
   assert.match(main, /getRibbonGroupKey/);
   assert.match(read('js/app/settingsHydration.js'), /ribbonVisibility\[stableKey\] \?\? ribbonVisibility\[legacyKey\]/);
@@ -1569,6 +1582,7 @@ test('boot phases are measurable instead of guessed', () => {
   const afterHydrate = main.indexOf('markBoot("boot:after-hydrate");', hydrate);
   assert.ok(beforeHydrate >= 0 && hydrate > beforeHydrate && afterHydrate > hydrate);
   assert.match(app, /markBoot\('boot:main-module-evaluated'\);/);
+  assert.match(app, /markBoot\('boot:header-ready'\);/);
   assert.match(app, /markBoot\('boot:interactive'\);/);
   assert.match(main, /markBoot\("boot:background-start"\);[\s\S]*?markBoot\("boot:background-work-start"\);[\s\S]*?markBoot\("boot:background-ready"\);/);
 });
@@ -1683,11 +1697,13 @@ test('Brush option surfaces share BrushState and expose accessible controls', ()
 	assert.match(read('js/tools/BrushState.js'), /schemaVersion: BRUSH_STATE_SCHEMA_VERSION/);
 });
 
-test('text outline preview and raster defaults share a one-pixel width and stored color', () => {
-  assert.match(html, /id="text-outline-stroke-width"[^>]*value="1"/);
+test('text outline preview supports a longer sample and zero-width black outlines', () => {
+  assert.match(html, /id="text-style-preview"[^>]*>AaBb1234</);
+  assert.match(html, /id="text-outline-stroke-width"[^>]*min="0"[^>]*value="1"/);
   assert.match(html, /id="text-outline-stroke-width-value"[^>]*>1px</);
-  assert.match(main, /value >= 1 && value <= 20 \? value : 1/);
-  assert.match(read('js/tools/TextTool.js'), /ctx\.getTextStrokeWidth\?\.\(\) \|\| 1/);
+  assert.match(main, /saved === null \? Number\.NaN : Number\(saved\)/);
+  assert.match(main, /value >= 0 && value <= 20 \? value : 1/);
+  assert.match(read('js/tools/TextTool.js'), /ctx\.getTextStrokeWidth\?\.\(\) \?\? 1/);
   assert.match(read('js/document/TextLayerRenderer.js'), /context\.strokeStyle = styleSet\.has\('black-outline'\)/);
   assert.match(read('js/document/TextLayerRenderer.js'), /context\.strokeText\(text, segmentX, lineY\)/);
   assert.match(read('js/document/TextLayerRenderer.js'), /context\.fillText\(text, segmentX, lineY\)/);
@@ -1716,6 +1732,8 @@ test('sidebar identity, panels and disclosure sections behave as one contract', 
   assert.match(sidebar, /document\.querySelector\(`\[data-ribbon-key="\$\{key\}"\]`\)/);
   assert.match(sidebar, /restorePendingPanel\(\) \{/);
   assert.match(main, /sidebar\.restorePendingPanel\(\);/);
+  assert.match(mirror, /details\.dataset\.tag = `sidebar-mirror-\$\{section\.id\}`;/);
+  assert.match(mirror, /panel\.dataset\.tag = `sidebar-mirror-panel-\$\{section\.id\}`;/);
 
   // 3. The header describes whichever panel is visible.
   assert.match(sidebar, /this\.title\.textContent = `\$\{titleText\} \$\{t\('settings\.title'\)\}`;/);
@@ -1802,7 +1820,8 @@ test('W4 text/studio/selection contracts (phase 1)', () => {
   );
   // W4-05: slider-duplicated example rows collapse under an Advanced toggle.
   assert.match(read('js/ui/BrushStudioPanel.js'), /SLIDER_OWNED_IDS/);
-  assert.match(read('css/styles.css'), /\.brush-studio-advanced-toggle/);
+  assert.match(read('css/styles.css'), /\.brush-studio-advanced-toggle\s*\{[^}]*width:\s*100%;/);
+  assert.match(read('css/styles.css'), /\.brush-studio-advanced-toggle\[aria-expanded="true"\]/);
   // W4-07: the save-selection submenu is selection-gated and inner actions
   // disable together with the trigger.
   assert.match(html, /action-submenu-trigger[\s\S]*?data-requires-selection[\s\S]*?action-submenu-items/);

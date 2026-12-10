@@ -10,6 +10,7 @@ import { installTelemetry } from './telemetry.js';
 import { APP_VERSION } from './version.js';
 import { markBoot } from './app/bootTiming.js';
 import { EVENTS } from './core/constants.js';
+import { t } from './i18n/messages.js';
 
 const canvas = document.getElementById('paint-canvas');
 const presentedStorageFailures = new Set();
@@ -33,7 +34,7 @@ const RIBBON_STARTUP_MASK_DELAY_MS = getDebugLoadingDelay(1);
 const ribbon = document.getElementById('ribbon');
 if (ribbon) {
   if (RIBBON_STARTUP_MASK_ENABLED) {
-    window.addEventListener('paint:ready', () => {
+    window.addEventListener(EVENTS.headerReady, () => {
       if (RIBBON_STARTUP_MASK_DELAY_MS > 0) {
         window.setTimeout(() => releaseRibbonLoading(ribbon), RIBBON_STARTUP_MASK_DELAY_MS);
       } else {
@@ -44,6 +45,14 @@ if (ribbon) {
     releaseRibbonLoading(ribbon);
   }
 }
+
+let headerReadyAnnounced = false;
+const announceHeaderReady = () => {
+  if (headerReadyAnnounced) return;
+  headerReadyAnnounced = true;
+  markBoot('boot:header-ready');
+  window.dispatchEvent(new CustomEvent(EVENTS.headerReady));
+};
 
 const currentCanvasMetadata = () => ({
   width: canvasManager.width,
@@ -202,8 +211,10 @@ const startEditorRuntime = async () => {
   });
 
   // Startup is blank by default. When the History preference opts in, the
-  // IndexedDB recovery decision completes before `paint:ready` fires.
+  // IndexedDB recovery decision completes before `paint:ready` fires. The
+  // header is ready independently, so it remains usable while this happens.
   const restore = shouldRestoreLastImage();
+  announceHeaderReady();
   void (restore ? restoreWorkingCanvas() : Promise.resolve(false))
     .catch((error) => {
       console.warn('Unable to restore working canvas:', error);
@@ -233,6 +244,7 @@ if (canvas) {
   const launch = () => {
     void startEditorRuntime().catch((error) => {
       console.error('Paint editor startup failed:', error);
+      announceHeaderReady();
       window.dispatchEvent(new CustomEvent('paint:ready'));
     });
   };

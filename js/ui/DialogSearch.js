@@ -43,6 +43,7 @@ const addDeepestOwner = (owners, owner) => {
 export const createDialogSearch = ({
 	dialog,
 	input,
+	clearButton,
 	status,
 	previousButton,
 	nextButton,
@@ -55,6 +56,9 @@ export const createDialogSearch = ({
 	let results = [];
 	let activeIndex = -1;
 	const searchShell = input?.closest?.('.settings-search');
+	const syncClearButton = () => {
+		if (clearButton) clearButton.hidden = !input?.value;
+	};
 
 	const setNavigationState = (visible) => {
 		[previousButton, nextButton].forEach((button) => {
@@ -78,6 +82,7 @@ export const createDialogSearch = ({
 		results = [];
 		activeIndex = -1;
 		setNavigationState(false);
+		syncClearButton();
 		if (status) status.textContent = '';
 	};
 
@@ -125,7 +130,15 @@ export const createDialogSearch = ({
 	const focusResult = (direction = 1) => focusResultAt(activeIndex + direction);
 
 	const bind = () => {
-		input?.addEventListener('input', () => search());
+		input?.addEventListener('input', () => {
+			search();
+			syncClearButton();
+		});
+		clearButton?.addEventListener('click', () => {
+			if (input) input.value = '';
+			clear();
+			input?.focus();
+		});
 		input?.addEventListener('keydown', (event) => {
 			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') return;
 			if (event.key === 'Escape') {
@@ -149,6 +162,7 @@ export const createDialogSearch = ({
 			if (input) input.value = '';
 			clear();
 		});
+		syncClearButton();
 	};
 
 	return Object.freeze({ bind, clear, search, next: () => focusResult(1), previous: () => focusResult(-1), getResults: () => [...results] });

@@ -12,6 +12,10 @@ export const createPersistentDropdown = ({
 	documentRef = globalThis.document,
 	labelledBy,
 	emptyLabel = '',
+	leadingContent = null,
+	wrapperId = '',
+	triggerId = '',
+	listboxId = '',
 } = {}) => {
 	if (!select || !documentRef?.createElement) {
 		throw new TypeError('Persistent dropdown requires a select element and document');
@@ -30,6 +34,7 @@ export const createPersistentDropdown = ({
 	};
 	const wrapper = documentRef.createElement('div');
 	wrapper.className = `persistent-dropdown ${select.className || ''}`.trim();
+	if (wrapperId) wrapper.id = wrapperId;
 	if (name) wrapper.setAttribute('name', name);
 	if (select.dataset?.tag) {
 		wrapper.dataset.tag = select.dataset.tag;
@@ -39,12 +44,10 @@ export const createPersistentDropdown = ({
 	const trigger = documentRef.createElement('button');
 	trigger.type = 'button';
 	trigger.className = 'persistent-dropdown-trigger';
-	// The original select's id moves to the trigger (a <button>, which is
-	// labelable) instead of the wrapper <div>, so any static
-	// `<label for="...">` in the markup keeps a valid association after this
-	// enhancement. A <div> target breaks `label.control` and Lighthouse/axe
-	// report "Incorrect use of <label for=FORM_ELEMENT>".
-	if (id) trigger.id = id;
+	// By default the original select id moves to the labelable trigger. A
+	// composite dropdown can provide a separate trigger id and reserve the
+	// original id for its wrapper.
+	if (triggerId || id) trigger.id = triggerId || id;
 	trigger.setAttribute('role', 'combobox');
 	trigger.setAttribute('aria-haspopup', 'listbox');
 	trigger.setAttribute('aria-expanded', 'false');
@@ -60,7 +63,7 @@ export const createPersistentDropdown = ({
 	listbox.className = 'persistent-dropdown-options';
 	listbox.setAttribute('role', 'listbox');
 	listbox.hidden = true;
-	if (id) listbox.id = `${id}-options`;
+	if (listboxId || id) listbox.id = listboxId || `${id}-options`;
 	trigger.setAttribute('aria-controls', listbox.id);
 
 	const nativeId = id ? `${id}-native` : '';
@@ -73,6 +76,7 @@ export const createPersistentDropdown = ({
 
 	const parent = select.parentNode;
 	if (parent) parent.replaceChild(wrapper, select);
+	if (leadingContent) wrapper.append(leadingContent);
 	wrapper.append(trigger, listbox, select);
 
 	let activeIndex = -1;
@@ -85,15 +89,12 @@ export const createPersistentDropdown = ({
 			|| typeof listbox.getBoundingClientRect !== 'function') return;
 		const previousVisibility = listbox.style.visibility;
 		listbox.style.visibility = 'hidden';
-		let { width, height } = listbox.getBoundingClientRect();
-		const maxWidth = Math.max(120, view.innerWidth - 16);
-		if (width > maxWidth) {
-			listbox.style.width = `${maxWidth}px`;
-			void listbox.offsetWidth;
-			const measured = listbox.getBoundingClientRect();
-			width = measured.width;
-			height = measured.height;
-		}
+		const triggerWidth = trigger.getBoundingClientRect().width;
+		const maxWidth = Math.max(120, view.innerWidth - 24);
+		listbox.style.maxWidth = `${maxWidth}px`;
+		listbox.style.width = `${Math.min(Math.max(triggerWidth, 280), maxWidth)}px`;
+		void listbox.offsetWidth;
+		const { width, height } = listbox.getBoundingClientRect();
 		positionPopup({
 			popup: listbox,
 			width,
@@ -112,6 +113,7 @@ export const createPersistentDropdown = ({
 		if (listbox.style) {
 			listbox.style.position = '';
 			listbox.style.width = '';
+			listbox.style.maxWidth = '';
 			listbox.style.left = '';
 			listbox.style.right = '';
 			listbox.style.top = '';
@@ -184,7 +186,7 @@ export const createPersistentDropdown = ({
 		[...select.options].forEach((option, index) => {
 			const item = documentRef.createElement('button');
 			item.type = 'button';
-			item.id = `${id || 'dropdown'}-option-${index}`;
+			item.id = `${listbox.id || id || 'dropdown'}-option-${index}`;
 			item.className = 'persistent-dropdown-option';
 			item.setAttribute('role', 'option');
 			item.setAttribute('aria-selected', String(option.value === select.value));

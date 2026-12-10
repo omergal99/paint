@@ -127,7 +127,7 @@ browserTest({
         );
 
         const triggerRect = await session.evaluate(`(() => {
-          const rect = document.querySelector('#text-history-select').getBoundingClientRect();
+          const rect = document.querySelector('#text-history-select-trigger').getBoundingClientRect();
           return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
         })()`);
         assert.ok(
@@ -139,14 +139,15 @@ browserTest({
         await evaluateAt(
           session,
           `${width}px ${direction}: open history dropdown`,
-          'document.querySelector("#text-history-select").click()',
+          'document.querySelector("#text-history-select-trigger").click()',
         );
         await session.waitForFunction(
           'document.querySelector(".persistent-dropdown-options")?.hidden === false',
         );
         const popup = await evaluateAt(session, `${width}px ${direction}: read popup bounds`, `(() => {
           const rect = document.querySelector('.persistent-dropdown-options').getBoundingClientRect();
-          const anchor = document.querySelector('#text-history-select').getBoundingClientRect();
+          const popupElement = document.querySelector('.persistent-dropdown-options');
+          const anchor = document.querySelector('#text-history-select-trigger').getBoundingClientRect();
           return {
             left: rect.left,
             right: rect.right,
@@ -161,6 +162,8 @@ browserTest({
             scrollX,
             popupLeftStyle: document.querySelector('.persistent-dropdown-options').style.left,
             popupRightStyle: document.querySelector('.persistent-dropdown-options').style.right,
+            popupOffsetParent: popupElement.offsetParent?.className,
+            popupOffsetParentLeft: popupElement.offsetParent?.getBoundingClientRect?.().left,
             containingBlocks: (() => {
               const blocks = [];
               let node = document.querySelector('.persistent-dropdown-options').parentElement;

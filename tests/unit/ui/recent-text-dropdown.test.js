@@ -99,10 +99,12 @@ const createDocument = () => {
 test('recent-text dropdown retains names and titles for full text in custom options', () => {
 	const selected = [];
 	const documentRef = createDocument();
+	const leadingContent = documentRef.createElement('div');
 	const dropdown = createRecentTextDropdown({
 		documentRef,
 		label: 'Restore recent text',
 		labelId: 'text-history-label',
+		leadingContent,
 		onSelect: (entry) => selected.push(entry),
 	});
 	const control = dropdown.control;
@@ -115,8 +117,10 @@ test('recent-text dropdown retains names and titles for full text in custom opti
 
 	dropdown.setEntries([entry]);
 	assert.equal(root.tagName, 'div');
-	assert.equal(root.id, '', 'the wrapper keeps no id so static label[for] stays valid');
-	assert.equal(control.trigger.id, 'text-history-select', 'the labelable trigger carries the id');
+	assert.equal(root.id, 'text-history-select', 'the composite wrapper owns the history id');
+	assert.equal(root.children[0], leadingContent, 'management controls lead the dropdown contents');
+	assert.equal(control.trigger.id, 'text-history-select-trigger', 'the trigger has a unique id');
+	assert.equal(control.listbox.id, 'text-history-select-options');
 	assert.equal(root.getAttribute('name'), 'textHistorySelect');
 	assert.equal(control.trigger.getAttribute('aria-labelledby'), 'text-history-label');
 	assert.equal(control.title, 'Restore recent text');

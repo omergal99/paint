@@ -6,8 +6,9 @@ export const STORAGE_KEYS = Object.freeze({
 	settingsTab: 'omerpaint:settings-tab',
 	statusHistory: 'paint:status-history',
 	colors: 'paint:colors',
-	zoom: 'paint:zoom',
-	initialZoom: 'paint:initial-zoom',
+	viewport: 'paint:viewport',
+	legacyZoom: 'paint:zoom',
+	legacyInitialZoom: 'paint:initial-zoom',
 	selectedTool: 'paint:selected-tool',
 	fontSize: 'paint:font-size',
 	textStyles: 'paint:text-styles',
@@ -40,6 +41,7 @@ export const OPEN_HAND_ICON_PATH = 'M6.5 9V4.5a1 1 0 0 1 2 0V9V3.5a1 1 0 0 1 2 0
 
 export const EVENTS = Object.freeze({
 	settingsChanged: 'paint:settings-changed',
+	headerReady: 'paint:header-ready',
 	documentChanged: 'paint:document-changed',
 	selectionChanged: 'paint:selection-changed',
 	historyChanged: 'paint:history-changed',
@@ -311,6 +313,7 @@ export const SCHEMA_VERSIONS = Object.freeze({
 	document: 1,
 	globalHistory: 2,
 	workingCanvas: 1,
+	viewport: 1,
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({

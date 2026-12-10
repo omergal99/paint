@@ -26,7 +26,12 @@ const makeEventTarget = () => {
 
 const withViewport = (
 	run,
-	{ canvasSize = { width: 800, height: 600 }, viewportSize = { width: 400, height: 300 } } = {},
+	{
+		canvasSize = { width: 800, height: 600 },
+		viewportSize = { width: 400, height: 300 },
+		storageValues = [['paint:zoom', '250']],
+		storageSetFails = false,
+	} = {},
 ) => {
 	const savedGlobals = {
 		document: globalThis.document,
@@ -35,11 +40,15 @@ const withViewport = (
 		ResizeObserver: globalThis.ResizeObserver,
 	};
 	const listeners = makeEventTarget();
-	const storage = new Map([['paint:zoom', '250']]);
+	const storage = new Map(storageValues);
 	globalThis.document = { body: { dataset: {} } };
 	globalThis.localStorage = {
 		getItem: (key) => storage.get(key) ?? null,
-		setItem: (key, value) => storage.set(key, String(value)),
+		setItem: (key, value) => {
+			if (storageSetFails) throw new Error('Storage unavailable');
+			storage.set(key, String(value));
+		},
+		removeItem: (key) => storage.delete(key),
 	};
 	globalThis.window = listeners;
 	let observerDisconnected = false;
@@ -157,8 +166,57 @@ test('zoom reset returns to actual-size 100% and updates every zoom surface', ()
 		assert.equal(styleProperties.get('--zoom-inverse'), '1');
 		assert.equal(stage.style.width, '800px');
 		assert.equal(stage.style.height, '600px');
-		assert.equal(storage.get('paint:zoom'), '100');
+		assert.deepEqual(JSON.parse(storage.get('paint:viewport')), {
+			schemaVersion: 1,
+			zoom: 100,
+			initialZoom: 100,
+		});
+		assert.equal(storage.has('paint:zoom'), false);
 	});
+});
+
+test('legacy zoom preferences migrate together without losing either value', () => {
+	withViewport(({ manager, storage }) => {
+		assert.equal(manager.zoom, 250);
+		assert.equal(manager.hasSavedZoom(), true);
+		assert.deepEqual(JSON.parse(storage.get('paint:viewport')), {
+			schemaVersion: 1,
+			zoom: 250,
+			initialZoom: 125,
+		});
+		assert.equal(storage.has('paint:zoom'), false);
+		assert.equal(storage.has('paint:initial-zoom'), false);
+	}, {
+		storageValues: [['paint:zoom', '250'], ['paint:initial-zoom', '125']],
+	});
+});
+
+test('viewport persistence keeps an unset current zoom distinct from its initial zoom', () => {
+	withViewport(({ manager, storage }) => {
+		assert.equal(manager.hasSavedZoom(), false);
+		manager.setInitialZoom(150);
+		assert.deepEqual(JSON.parse(storage.get('paint:viewport')), {
+			schemaVersion: 1,
+			zoom: null,
+			initialZoom: 150,
+		});
+		assert.equal(manager.hasSavedZoom(), false);
+		manager.setZoom(175);
+		assert.equal(manager.hasSavedZoom(), true);
+		assert.deepEqual(JSON.parse(storage.get('paint:viewport')), {
+			schemaVersion: 1,
+			zoom: 175,
+			initialZoom: 150,
+		});
+	}, { storageValues: [] });
+});
+
+test('failed viewport migration leaves legacy preferences intact', () => {
+	withViewport(({ manager, storage }) => {
+		assert.equal(manager.zoom, 250);
+		assert.equal(storage.has('paint:zoom'), true);
+		assert.equal(storage.has('paint:viewport'), false);
+	}, { storageSetFails: true });
 });
 
 test('zoom slider centers 100% and maps its endpoints to the supported range', () => {

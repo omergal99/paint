@@ -672,7 +672,7 @@
 									<div class="text-style-picker" aria-label="Text styles">
 										<div class="text-style-picker-heading">
 											<span>Text style</span>
-											<span class="text-style-preview" id="text-style-preview">Aa</span>
+											<span class="text-style-preview" id="text-style-preview">AaBb1234</span>
 										</div>
 										<div id="text-font-family-picker"></div>
 										<div class="text-style-options" id="text-style-options" role="group"
@@ -684,7 +684,7 @@
 											<div class="text-outline-width">
 												<label for="text-outline-stroke-width" data-i18n="ui.blackOutlineStrokeWidth">Black outline
 													width</label>
-												<input type="range" id="text-outline-stroke-width" min="1" max="20" step="1" value="1"
+												<input type="range" id="text-outline-stroke-width" min="0" max="20" step="1" value="1"
 													aria-label="Black outline width" data-i18n-attr="aria-label:ui.blackOutlineStrokeWidth">
 												<output id="text-outline-stroke-width-value" for="text-outline-stroke-width">1px</output>
 											</div>
@@ -1235,8 +1235,8 @@
 				<main class="canvas-viewport" id="canvas-viewport" data-tag="canvas-viewport">
 					<!-- Canvas loading overlay: covers the workspace while the restored
 					     raster is composed and the zoom geometry is applied, so the
-					     overlay-canvas resize is never visible as a jump. Released by
-					     ViewportManager.releaseCanvasLoading() after applyZoom(). -->
+					     overlay-canvas resize is never visible as a jump. Optional restore
+					     details appear below the standard loading label. -->
 					<div class="canvas-loading-mask" data-tag="canvas-loading-mask" role="status" aria-live="polite">
 						<div class="canvas-loading-content">
 							<span class="canvas-loading-spinner" aria-hidden="true"></span>
@@ -1380,7 +1380,7 @@
 						</div>
 					</div>
 					<div class="sidebar-content" id="sidebar-group-settings"
-						style="display: none; padding: 10px; overflow-y: auto;">
+						style="display: none; padding: var(--space-125); overflow-y: auto;">
 						<div id="group-settings-container"></div>
 					</div>
 				</aside>
@@ -1518,16 +1518,24 @@
 		<div class="settings-shell">
 			<header class="settings-header">
 				<span data-i18n="settings.title">Settings</span>
-				<label class="settings-search" for="settings-search-input">
+				<div class="settings-search">
 					<input id="settings-search-input" type="search"
 						data-i18n-attr="placeholder:settings.search,aria-label:settings.search" placeholder="Search settings"
 						aria-label="Search settings" autocomplete="off" />
+					<button type="button" class="settings-search-clear" id="settings-search-clear"
+						data-tag="settings-search-clear" aria-label="Clear" title="Clear"
+						data-i18n-attr="aria-label:common.actions.clear,title:common.actions.clear" hidden>
+						<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+							<path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor"
+								stroke-width="1.8" stroke-linecap="round" />
+						</svg>
+					</button>
 					<output id="settings-search-status" aria-live="polite"></output>
 					<button type="button" class="settings-search-nav" id="settings-search-prev" aria-label="Previous result"
 						title="Previous result" hidden>↑</button>
 					<button type="button" class="settings-search-nav" id="settings-search-next" aria-label="Next result"
 						title="Next result" hidden>↓</button>
-				</label>
+				</div>
 				<button type="button" class="settings-close" id="settings-close"
 					data-i18n-attr="aria-label:common.actions.close,title:common.actions.close" aria-label="Close"
 					title="Close"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
@@ -1578,16 +1586,25 @@
 						<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
 						<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>
 					</select>
+					<div class="choice-summary" id="setting-direction-choice" data-select-id="setting-direction"
+						data-tag="dom-div-setting-interface-direction-choice">
+						<span data-selected-label></span>
+					</div>
 				</div>
-				<div class="settings-field choice-field inline-choice-field">
+				<div class="settings-field choice-field">
 					<label for="setting-interface-density" data-i18n="ui.interfaceDensity">Interface density</label>
 					<select id="setting-interface-density">
 						<option value="compact" data-i18n="ui.interfaceDensityCompact">Compact</option>
 						<option value="regular" data-i18n="ui.interfaceDensityRegular">Regular</option>
 						<option value="wide" data-i18n="ui.interfaceDensityWide">Wide</option>
 					</select>
+					<div class="choice-summary" id="setting-interface-density-choice" data-select-id="setting-interface-density"
+						data-tag="dom-div-setting-interface-density-choice">
+						<span data-selected-label></span>
+					</div>
+					<small class="settings-help" data-i18n="ui.interfaceDensityHelp">Adjusts ribbon height and spacing. Canvas content is unchanged.</small>
 				</div>
-				<div class="settings-field choice-field inline-choice-field">
+				<div class="settings-field choice-field">
 					<label for="setting-interface-spacing-scale" data-i18n="ui.interfaceSpacingScale">Spacing scale</label>
 					<select id="setting-interface-spacing-scale">
 						<option value="0.25" data-i18n="ui.interfaceSpacingQuarter">25%</option>
@@ -1596,6 +1613,10 @@
 						<option value="1.5" data-i18n="ui.interfaceSpacingWide">150%</option>
 						<option value="2" data-i18n="ui.interfaceSpacingDouble">200%</option>
 					</select>
+					<div class="choice-summary" id="setting-interface-spacing-scale-choice"
+						data-select-id="setting-interface-spacing-scale" data-tag="dom-div-setting-interface-spacing-choice">
+						<span data-selected-label></span>
+					</div>
 				</div>
 				<div class="settings-field choice-field inline-choice-field">
 					<label for="setting-text-direction-mode" data-i18n="ui.textDirection">Text direction</label>
@@ -1604,6 +1625,10 @@
 						<option value="ltr" data-i18n="ui.directionLtr">Left to right</option>
 						<option value="rtl" data-i18n="ui.directionRtl">Right to left</option>
 					</select>
+					<div class="choice-summary" id="setting-text-direction-mode-choice"
+						data-select-id="setting-text-direction-mode" data-tag="dom-div-setting-text-direction-choice">
+						<span data-selected-label></span>
+					</div>
 				</div>
 			</form>
 			<section class="settings-panel settings-body" data-settings-panel="canvas" hidden>
@@ -1754,8 +1779,7 @@
 						<label for="setting-restore-last-image" data-tag="setting-restore-last-image-label"
 							data-i18n="ui.restoreLastImage">Load last image on startup</label>
 					</div>
-					<p class="settings-help" data-i18n="ui.restoreHelp">Off starts with a blank canvas. Turn it on when you want
-						Paint to restore the last working image automatically.</p>
+					<p class="settings-help" data-i18n="ui.restoreHelp">Off starts with a blank canvas. When enabled, Paint restores the last image saved in this browser. The header is ready first; the paint area can take longer while the image loads.</p>
 				</div>
 				<div class="history-auto-save-options" role="group" aria-labelledby="setting-history-auto-save-label">
 					<div class="checkbox-row history-checkbox-row" data-tag="setting-history-auto-save-row">
@@ -1825,6 +1849,11 @@
 						<option value="10">10</option>
 						<option value="20">20</option>
 					</select>
+					<div class="choice-summary" id="setting-text-history-limit-choice"
+						data-select-id="setting-text-history-limit" data-tag="dom-div-setting-text-history-limit-choice">
+						<span class="choice-summary-label"><span data-i18n="ui.selected">Selected:</span> <strong
+								data-selected-label></strong></span>
+					</div>
 				</div>
 				<h4 data-i18n="history.session">Session</h4>
 				<div class="session-auto-save-options" role="group" aria-labelledby="setting-session-auto-save-label">
@@ -1881,6 +1910,10 @@
 							<option value="50">50 steps</option>
 							<option value="100">100 steps</option>
 						</select>
+						<div class="choice-summary" id="setting-session-save-limit-choice"
+							data-select-id="setting-session-save-limit" data-tag="dom-div-setting-session-save-limit-choice">
+							<span data-selected-label></span>
+						</div>
 					</div>
 				</div>
 				<div class="dialog-actions">
@@ -2352,16 +2385,40 @@
 	<dialog class="feature-guide-dialog" id="feature-guide-dialog" aria-labelledby="feature-guide-title">
 		<form method="dialog" id="feature-guide-form">
 			<header class="feature-guide-header">
+				<p class="feature-guide-kicker" data-i18n="ui.featureGuideKicker">Quick tour</p>
 				<h2 id="feature-guide-title" data-i18n="ui.firstUseHelpTitle">Welcome to Paint</h2>
+				<p class="feature-guide-intro" data-i18n="ui.firstUseHelpBody">Choose a tool, draw or type on the canvas, then use Undo and History to adjust your work. More details are available in Settings and About.</p>
 			</header>
-			<div class="feature-guide-card" data-tag="feature-guide-card-brush">
-				<p data-i18n="ui.featureBrushBody">Draw, choose a tip, adjust spacing and save presets.</p>
-			</div>
-			<div class="feature-guide-card" data-tag="feature-guide-card-history">
-				<p data-i18n="ui.featureHistoryBody">Undo, redo and restore saved work locally.</p>
-			</div>
-			<div class="feature-guide-card" data-tag="feature-guide-card-text">
-				<p data-i18n="ui.featureTextBody">Write in LTR or RTL and place emojis on the canvas.</p>
+			<div class="dialog-body feature-guide-body" data-tag="dom-div-feature-guide-body">
+				<article class="feature-guide-card" data-tag="feature-guide-card-brush">
+					<div class="feature-guide-visual" aria-hidden="true">
+						<svg viewBox="0 0 96 72" focusable="false">
+							<path d="M22 48 59 11a7 7 0 0 1 10 10L32 58l-13 4z" />
+							<path d="m22 48 10 10M17 62c-4 3-8 2-10 0 4 0 6-2 7-6" />
+							<path d="M49 21 59 31" />
+						</svg>
+					</div>
+					<h3 data-i18n="ui.featureBrushTitle">Brush</h3>
+					<p data-i18n="ui.featureBrushBody">Draw, choose a tip, adjust spacing and save presets.</p>
+				</article>
+				<article class="feature-guide-card" data-tag="feature-guide-card-history">
+					<div class="feature-guide-visual" aria-hidden="true">
+						<svg viewBox="0 0 96 72" focusable="false">
+							<path d="M19 27a28 28 0 1 1-2 19M19 27V12m0 15h15" />
+							<path d="M47 25v15l11 7" />
+							<circle cx="48" cy="38" r="20" />
+						</svg>
+					</div>
+					<h3 data-i18n="history.title">History</h3>
+					<p data-i18n="ui.featureHistoryBody">Undo, redo and restore saved work locally.</p>
+				</article>
+				<article class="feature-guide-card" data-tag="feature-guide-card-text">
+					<div class="feature-guide-visual feature-guide-visual-text" aria-hidden="true">
+						<span>Aa</span><span>123</span>
+					</div>
+					<h3 data-i18n="ui.featureTextTitle">Text and emoji</h3>
+					<p data-i18n="ui.featureTextBody">Write in LTR or RTL and place emojis on the canvas.</p>
+				</article>
 			</div>
 			<div class="dialog-actions">
 				<button type="button" id="feature-guide-settings" class="dialog-button-secondary" data-i18n="ui.featureGuideSettings">Open settings</button>
@@ -2585,6 +2642,14 @@
 						stroke-width="1.5" stroke-linecap="round" />
 				</svg>
 				<span id="custom-actions-context-label"></span>
+			</button>
+			<button type="button" id="custom-actions-context-brush-options" data-tag="custom-actions-context-brush-options"
+				role="menuitem" hidden>
+				<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+					<path d="M3 14.5c4.5-1 5.5-5.2 7-7.5l2.5-2.5 3 3L13 10c-2.3 1.5-6.5 2.5-7.5 7H3v-2.5Z"
+						fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+				<span data-i18n="ui.brushMoreOptions">More brush options</span>
 			</button>
 			<button type="button" id="custom-actions-context-manage" data-dialog-opener role="menuitem"
 				aria-label="Manage custom actions" data-i18n-attr="aria-label:ui.customActionsManageAria">

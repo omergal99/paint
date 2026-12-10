@@ -173,8 +173,44 @@ export const createBrushStudioPanel = ({
 		previewFrame.append(preview);
 		host.append(previewFrame);
 
+		const createCheckRow = ({
+			rowTag,
+			inputId,
+			inputTag,
+			inputData = {},
+			labelKey,
+			labelTag,
+		}) => {
+			const row = document.createElement('div');
+			row.className = 'brush-studio-check';
+			if (rowTag) row.dataset.tag = rowTag;
+			const input = document.createElement('input');
+			input.id = inputId;
+			input.type = 'checkbox';
+			if (inputTag) input.dataset.tag = inputTag;
+			Object.entries(inputData).forEach(([key, value]) => {
+				input.dataset[key] = value;
+			});
+			const label = document.createElement('label');
+			label.htmlFor = input.id;
+			label.dataset.brushI18n = labelKey;
+			if (labelTag) label.dataset.tag = labelTag;
+			label.textContent = t(labelKey);
+			row.append(input, label);
+			return { row, input };
+		};
+
+		const controlsSection = document.createElement('details');
+		controlsSection.className = 'brush-studio-controls-section';
+		controlsSection.dataset.tag = 'brush-studio-controls-section';
+		controlsSection.open = true;
+		const controlsSummary = document.createElement('summary');
+		controlsSummary.className = 'brush-studio-section-summary';
+		controlsSummary.dataset.brushI18n = 'ui.brushOptions';
+		controlsSummary.textContent = t('ui.brushOptions');
 		const controls = document.createElement('div');
 		controls.className = 'brush-studio-controls';
+		controls.dataset.tag = 'brush-studio-controls';
 		RANGE_FIELDS.forEach(({ field, min, max, scale, unit, label: labelKey }) => {
 			const row = document.createElement('div');
 			row.className = 'brush-studio-control';
@@ -195,81 +231,79 @@ export const createBrushStudioPanel = ({
 			row.append(label, output, input);
 			controls.append(row);
 		});
-		host.append(controls);
+		controlsSection.append(controlsSummary, controls);
+		host.append(controlsSection);
 
-		const tipSection = document.createElement('fieldset');
+		const tipSection = document.createElement('details');
 		tipSection.className = 'brush-studio-choice-group';
-		const tipLegend = document.createElement('legend');
-		tipLegend.dataset.brushI18n = 'ui.brushTipShape';
-		tipLegend.textContent = t('ui.brushTipShape');
+		tipSection.dataset.tag = 'brush-studio-choice-group';
+		tipSection.open = true;
+		const tipSummary = document.createElement('summary');
+		tipSummary.className = 'brush-studio-section-summary';
+		tipSummary.dataset.brushI18n = 'ui.brushTipShape';
+		tipSummary.dataset.tag = 'brush-studio-tip-shape-summary';
+		tipSummary.textContent = t('ui.brushTipShape');
 		const tipChoices = document.createElement('div');
 		tipChoices.className = 'brush-studio-tip-choices';
-		BRUSH_TIP_OPTIONS.forEach((shape) => {
+		tipChoices.dataset.tag = 'brush-studio-tip-choices';
+		const initialTipOrder = brushState.get().tipOrder || BRUSH_TIP_OPTIONS;
+		initialTipOrder.forEach((shape) => {
 			const button = document.createElement('button');
 			button.type = 'button';
 			button.className = 'brush-studio-tip';
 			button.dataset.brushTip = shape;
+			button.dataset.tag = `brush-studio-tip-${shape}`;
+			button.draggable = true;
 			button.title = t(`ui.brushTip${shape[0].toUpperCase()}${shape.slice(1)}`);
 			button.dataset.brushI18nTitle = `ui.brushTip${shape[0].toUpperCase()}${shape.slice(1)}`;
 			button.setAttribute('aria-label', button.title);
 			button.append(makeBrushIcon(shape));
 			tipChoices.append(button);
 		});
-		tipSection.append(tipLegend, tipChoices);
+		tipSection.append(tipSummary, tipChoices);
 		// Per-stamp tip picking previews like any other advanced option: the
 		// renderer walks BRUSH_TIP_OPTIONS when this is on.
-		const multipleShapesRow = document.createElement('label');
-		multipleShapesRow.className = 'brush-studio-check';
-		const multipleShapesInput = document.createElement('input');
-		multipleShapesInput.type = 'checkbox';
-		multipleShapesInput.dataset.brushMultipleShapes = '';
-		multipleShapesInput.dataset.tag = 'brush-studio-multiple-shapes';
-		const multipleShapesText = document.createElement('span');
-		multipleShapesText.dataset.brushI18n = 'ui.brushMultipleShapes';
-		multipleShapesText.textContent = t('ui.brushMultipleShapes');
-		multipleShapesRow.append(multipleShapesInput, multipleShapesText);
-
-		const randomShapeRow = document.createElement('label');
-		randomShapeRow.className = 'brush-studio-check';
-		const randomShapeInput = document.createElement('input');
-		randomShapeInput.type = 'checkbox';
-		randomShapeInput.dataset.brushRandomShape = '';
-		randomShapeInput.dataset.tag = 'brush-studio-random-shape';
-		const randomShapeText = document.createElement('span');
-		randomShapeText.dataset.brushI18n = 'ui.brushRandomShape';
-		randomShapeText.textContent = t('ui.brushRandomShape');
-		randomShapeRow.append(randomShapeInput, randomShapeText);
+		const { row: multipleShapesRow } = createCheckRow({
+			rowTag: 'brush-studio-multiple-shapes-row',
+			inputId: 'brush-studio-multiple-shapes-checkbox',
+			inputTag: 'brush-studio-multiple-shapes',
+			inputData: { brushMultipleShapes: '' },
+			labelKey: 'ui.brushMultipleShapes',
+			labelTag: 'brush-studio-multiple-shapes-label',
+		});
+		const { row: randomShapeRow } = createCheckRow({
+			rowTag: 'brush-studio-random-shape-row',
+			inputId: 'brush-studio-random-shape-checkbox',
+			inputTag: 'brush-studio-random-shape',
+			inputData: { brushRandomShape: '' },
+			labelKey: 'ui.brushRandomShape',
+			labelTag: 'brush-studio-random-shape-label',
+		});
 		tipSection.append(multipleShapesRow, randomShapeRow);
 		host.append(tipSection);
 
 		const dynamics = document.createElement('div');
 		dynamics.className = 'brush-studio-dynamics';
-		const randomSizeRow = document.createElement('label');
-		randomSizeRow.className = 'brush-studio-check';
-		const randomSizeInput = document.createElement('input');
-		randomSizeInput.type = 'checkbox';
-		randomSizeInput.dataset.brushRandomSize = '';
-		randomSizeInput.dataset.tag = 'brush-studio-random-size';
-		const randomSizeText = document.createElement('span');
-		randomSizeText.dataset.brushI18n = 'ui.brushRandomSize';
-		randomSizeText.textContent = t('ui.brushRandomSize');
-		randomSizeRow.append(randomSizeInput, randomSizeText);
+		const { row: randomSizeRow } = createCheckRow({
+			rowTag: 'brush-studio-random-size-row',
+			inputId: 'brush-studio-random-size-checkbox',
+			inputTag: 'brush-studio-random-size',
+			inputData: { brushRandomSize: '' },
+			labelKey: 'ui.brushRandomSize',
+		});
 		dynamics.append(randomSizeRow);
 		[
 			['pressureSize', 'ui.brushPressureSize'],
 			['pressureFlow', 'ui.brushPressureFlow'],
 		].forEach(([field, labelKey]) => {
-			const label = document.createElement('label');
-			label.className = 'brush-studio-check';
-			const input = document.createElement('input');
-			input.type = 'checkbox';
-			input.dataset.brushDynamic = field;
-			input.dataset.tag = `brush-studio-dynamics-${field}`;
-			const text = document.createElement('span');
-			text.dataset.brushI18n = labelKey;
-			text.textContent = t(labelKey);
-			label.append(input, text);
-			dynamics.append(label);
+			const { row, input } = createCheckRow({
+				rowTag: `brush-studio-dynamics-${field}-row`,
+				inputId: `brush-studio-dynamics-${field}-checkbox`,
+				inputTag: `brush-studio-dynamics-${field}`,
+				inputData: { brushDynamic: field },
+				labelKey,
+			});
+			dynamics.append(row);
 		});
 		[
 			['speedSize', 'ui.brushSpeedSize'],
@@ -318,6 +352,11 @@ export const createBrushStudioPanel = ({
 		advancedToggle.textContent = t('ui.mirrorAdvanced');
 		advancedToggle.setAttribute('aria-expanded', 'false');
 		advancedToggle.setAttribute('aria-controls', advancedRows.id);
+		const advancedArrow = document.createElement('span');
+		advancedArrow.className = 'menu-arrow';
+		advancedArrow.setAttribute('aria-hidden', 'true');
+		advancedArrow.textContent = '▾';
+		advancedToggle.append(advancedArrow);
 		advancedToggle.addEventListener('click', () => {
 			const expanded = advancedRows.hidden;
 			advancedRows.hidden = !expanded;
@@ -598,7 +637,20 @@ export const createBrushStudioPanel = ({
 			const randomTips = new Set(state.randomTipShapes || [state.tipShape]);
 			host.querySelectorAll('[data-brush-random-shape]').forEach((input) => {
 				input.checked = Boolean(state.randomShape);
-				input.disabled = !state.multipleTipShapes || randomTips.size < 2;
+				const unavailable = !state.multipleTipShapes || randomTips.size < 2;
+				input.disabled = unavailable;
+				input.title = unavailable ? t('ui.brushRandomShapeNeedsTwo') : '';
+				input.setAttribute('aria-description', unavailable ? t('ui.brushRandomShapeNeedsTwo') : '');
+				if (input.parentElement) {
+					input.parentElement.title = unavailable ? t('ui.brushRandomShapeNeedsTwo') : '';
+				}
+			});
+			const tipButtons = new Map(
+				[...host.querySelectorAll('[data-brush-tip]')].map((button) => [button.dataset.brushTip, button]),
+			);
+			(state.tipOrder || BRUSH_TIP_OPTIONS).forEach((shape) => {
+				const button = tipButtons.get(shape);
+				if (button) tipChoices.append(button);
 			});
 			host.querySelectorAll('[data-brush-tip]').forEach((button) => {
 				const selected = state.multipleTipShapes
@@ -753,6 +805,42 @@ export const createBrushStudioPanel = ({
 			});
 		};
 
+		let draggedTip = null;
+		host.addEventListener('dragstart', (event) => {
+			const button = event.target.closest?.('[data-brush-tip]');
+			if (!button || !host.contains(button)) return;
+			draggedTip = button.dataset.brushTip;
+			button.classList.add('is-dragging');
+			event.dataTransfer?.setData('text/plain', draggedTip);
+			if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+		});
+		host.addEventListener('dragover', (event) => {
+			const button = event.target.closest?.('[data-brush-tip]');
+			if (!draggedTip || !button || button.dataset.brushTip === draggedTip) return;
+			event.preventDefault();
+			if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+			host.querySelectorAll('[data-brush-tip].is-drag-over').forEach((node) => {
+				node.classList.remove('is-drag-over');
+			});
+			button.classList.add('is-drag-over');
+		});
+		host.addEventListener('drop', (event) => {
+			const button = event.target.closest?.('[data-brush-tip]');
+			if (!draggedTip || !button || button.dataset.brushTip === draggedTip) return;
+			event.preventDefault();
+			const nextOrder = [...(brushState.get().tipOrder || BRUSH_TIP_OPTIONS)];
+			const from = nextOrder.indexOf(draggedTip);
+			const to = nextOrder.indexOf(button.dataset.brushTip);
+			if (from < 0 || to < 0) return;
+			nextOrder.splice(from, 1);
+			nextOrder.splice(to, 0, draggedTip);
+			brushState.set({ tipOrder: nextOrder });
+		});
+		host.addEventListener('dragend', () => {
+			draggedTip = null;
+			host.querySelectorAll('[data-brush-tip].is-dragging, [data-brush-tip].is-drag-over')
+				.forEach((button) => button.classList.remove('is-dragging', 'is-drag-over'));
+		});
 		host.addEventListener('input', (event) => {
 			const input = event.target;
 			if (input.matches?.(
@@ -779,14 +867,7 @@ export const createBrushStudioPanel = ({
 				return;
 			}
 			if (input.matches?.('[data-brush-multiple-shapes]')) {
-				const state = brushState.get();
-				brushState.set({
-					multipleTipShapes: input.checked,
-					...(!input.checked ? {
-						randomShape: false,
-						randomTipShapes: [state.tipShape],
-					} : {}),
-				});
+				brushState.set({ multipleTipShapes: input.checked });
 			}
 		});
 		// Number inputs commit on change so clearing the field mid-edit does not
@@ -882,18 +963,17 @@ export const createBrushStudioPanel = ({
 				const shape = button.dataset.brushTip;
 				const state = brushState.get();
 				if (!state.multipleTipShapes) {
-					brushState.set({ tipShape: shape, randomTipShapes: [shape] });
+					brushState.set({ tipShape: shape });
 					return;
 				}
 				const current = new Set(state.randomTipShapes || [state.tipShape]);
 				if (current.has(shape) && current.size === 1) return;
 				if (current.has(shape)) current.delete(shape);
 				else current.add(shape);
-				const nextShapes = BRUSH_TIP_OPTIONS.filter((tip) => current.has(tip));
+				const nextShapes = (state.tipOrder || BRUSH_TIP_OPTIONS).filter((tip) => current.has(tip));
 				brushState.set({
 					randomTipShapes: nextShapes,
 					tipShape: current.has(shape) ? shape : (nextShapes[0] || state.tipShape),
-					...(nextShapes.length < 2 ? { randomShape: false } : {}),
 				});
 				return;
 			}

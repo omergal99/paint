@@ -4,7 +4,7 @@
 // one shared state machine and no duplicated debug-delay logic.
 //
 // Production: masks are released by their readiness events (paint:image-loaded
-// for canvas, paint:ready for ribbon) with zero artificial delay.
+// for canvas, paint:header-ready for ribbon) with zero artificial delay.
 // Local debug: ?debugLoading=1, 2, 3, or all selects a startup stage;
 // loadingMs is milliseconds and delays only the selected stage (max: 120000).
 // Example: http://127.0.0.1:5512/index.html?debugLoading=all&loadingMs=60000
@@ -107,7 +107,7 @@ const hideCanvasLoading = () => {
   }
 };
 
-/** Hide the ribbon startup mask once paint:ready fires. Idempotent. */
+/** Hide the ribbon startup mask once the saved header state is ready. Idempotent. */
 export const releaseRibbonLoading = (/** @type {HTMLElement | null} */ ribbonEl) => {
   if (DEV_LOADING_HOLD) return; // Hold loading open for dev inspection
   if (ribbonReleased) return;

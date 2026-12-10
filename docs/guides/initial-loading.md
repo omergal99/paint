@@ -12,24 +12,26 @@ initial-load masking:
 | Mask | Element | Released by |
 |---|---|---|
 | Canvas overlay | `.canvas-loading-mask` (covers `.overlay-canvas`) | final zoom geometry after `paint:image-loaded` or `paint:ready`; safety fallback (10 s) |
-| Ribbon header | `.ribbon-loading-mask` (inside `.ribbon`) | `paint:ready` event |
+| Ribbon header | `.ribbon-loading-mask` (inside `.ribbon`) | `paint:header-ready` after the saved header settings are applied |
 
 Both `js/app.js` (ribbon) and `js/main.js` (canvas) import from this module,
 so there is one shared state machine and no duplicated delay logic.
 
 The static shell in `index.html` is shown first. `js/app.js` yields a browser
 paint before dynamically importing `js/main.js`; the editor then hydrates
-settings and, when enabled, resolves the working-canvas recovery record before
-dispatching `paint:ready`. This is a staged startup, not two sequential
-one-second waits.
+settings and releases the header independently. If “Load last image on
+startup” is enabled, the paint area remains covered while the working-canvas
+record is restored and its zoom geometry is applied. The paint-area mask keeps
+its regular “Loading paint area” label; restore progress is not given a second
+loading message.
 
 ### Critical and background work
 
 | Stage | Work | Gates editor interaction? | Evidence |
 |---|---|---:|---|
-| 1 — shell/header | Static HTML/CSS shell, then saved ribbon layout and visibility | The header mask remains until `paint:ready` | Navigation timing; `paint:ready` |
-| 2 — core editor | Deferred `main.js` module graph, synchronous settings hydration, canvas sizing/zoom, optional working-canvas recovery | Yes; `paint:ready` follows required recovery when enabled | `boot:editor-import-start`, `boot:start`, `boot:after-hydrate`, `boot:main-module-evaluated`, `boot:interactive` |
-| 3 — background | Sidebar finish-up and queued History snapshot flush; History IndexedDB opens only when needed | No; it does not hold `paint:ready` or the two startup masks | `boot:background-start`, `boot:background-work-start`, `boot:background-ready` |
+| 1 — shell/header | Static HTML/CSS shell, saved settings, ribbon layout, and visibility | The header mask ends at `paint:header-ready`; it does not wait for image restore | Navigation timing; `boot:header-ready` |
+| 2 — paint area | Deferred `main.js` module graph, canvas setup, and optional working-canvas recovery | The paint-area mask remains until the restored image and zoom geometry are ready; editing begins at `paint:ready` | `boot:editor-import-start`, `boot:start`, `boot:after-hydrate`, `boot:interactive` |
+| 3 — background | Sidebar finish-up and queued History snapshot flush; History IndexedDB opens only when needed | No; it does not gate the header, `paint:ready`, or the paint-area mask | `boot:background-start`, `boot:background-work-start`, `boot:background-ready` |
 
 Settings needed to render the user's initial controls are read synchronously
 from the small `omerpaint:settings` preference record. Large raster state is
@@ -42,7 +44,8 @@ page exit and flushed as background work; it is not the normal startup source.
 | Data | Storage | Startup behavior |
 |---|---|---|
 | Core UI preferences | `localStorage` key `omerpaint:settings`, versioned JSON | Read synchronously before settings hydration so the first editor frame matches saved preferences |
-| Small feature preferences (zoom, tool, palette, panel state) | Separate `paint:*` `localStorage` keys | Read by the owning feature; values are small and do not contain the working raster |
+| Viewport preferences (current and initial zoom) | Versioned JSON in `localStorage` key `paint:viewport` | Read synchronously; first read migrates the former `paint:zoom` and `paint:initial-zoom` keys |
+| Other small feature preferences (tool, palette, panel state) | Separate `paint:*` `localStorage` keys | Kept with their owning features; values are small and do not contain the working raster |
 | Working canvas | IndexedDB `paint-workspace` / `documents` | Opened only when “Load last image on startup” is enabled |
 | Legacy working canvas | `localStorage` key `omerpaint:last-canvas` | Read only when restore is enabled and no valid IndexedDB record exists |
 | Global History and previews | IndexedDB `omerpaint_global_history` | Opened when History is requested, or when a queued recovery snapshot must be flushed |

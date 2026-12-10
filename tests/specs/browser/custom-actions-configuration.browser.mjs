@@ -201,6 +201,7 @@ browserTest({
 					'boot:start',
 					'boot:after-hydrate',
 					'boot:main-module-evaluated',
+					'boot:header-ready',
 					'boot:interactive',
 					'boot:background-start',
 					'boot:background-work-start',
@@ -226,6 +227,7 @@ browserTest({
 			'boot:start',
 			'boot:after-hydrate',
 			'boot:main-module-evaluated',
+			'boot:header-ready',
 			'boot:interactive',
 		];
 		const backgroundMarks = [
@@ -238,7 +240,8 @@ browserTest({
 		const at = (name) => startupState.bootMarks.find((mark) => mark.name === name).startTime;
 		assert.ok(at('boot:after-hydrate') > at('boot:start'));
 		assert.ok(at('boot:main-module-evaluated') > at('boot:after-hydrate'));
-		assert.ok(at('boot:interactive') > at('boot:main-module-evaluated'));
+		assert.ok(at('boot:header-ready') >= at('boot:main-module-evaluated'));
+		assert.ok(at('boot:interactive') >= at('boot:header-ready'));
 		assert.ok(at('boot:background-start') > at('boot:after-hydrate'));
 		assert.ok(at('boot:background-work-start') >= at('boot:background-start'));
 		assert.ok(at('boot:background-ready') >= at('boot:background-work-start'));

@@ -77,7 +77,7 @@ export const createSettingsDialog = ({
       row.classList.add('settings-target-highlight');
       highlightedRow = row;
       control.focus?.({ preventScroll: true });
-      highlightTimer = globalThis.setTimeout(clearHighlight, 1000);
+      highlightTimer = globalThis.setTimeout(clearHighlight, 2000);
     };
     if (typeof globalThis.requestAnimationFrame === 'function') {
       globalThis.requestAnimationFrame(focusControl);

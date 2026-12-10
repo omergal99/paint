@@ -15,6 +15,7 @@ export const createRecentTextDropdown = ({
   documentRef = globalThis.document,
   label,
   labelId,
+  leadingContent = null,
   onSelect,
 } = {}) => {
   if (!documentRef?.createElement) throw new Error('Recent text dropdown requires a document');
@@ -31,6 +32,10 @@ export const createRecentTextDropdown = ({
     documentRef,
     labelledBy: labelId,
     emptyLabel: label,
+    leadingContent,
+    wrapperId: 'text-history-select',
+    triggerId: 'text-history-select-trigger',
+    listboxId: 'text-history-select-options',
   });
   persistentDropdown.listbox.classList.add('text-history-dropdown-options');
 

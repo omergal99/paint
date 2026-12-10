@@ -1,4 +1,5 @@
 import { CUSTOM_ACTION_DEFINITIONS } from '../app/customActionCatalog.js';
+import { SHORTCUT_ACTIONS } from '../core/constants.js';
 import { t } from '../i18n/messages.js';
 import { createActionTransferController } from './ActionTransferController.js';
 
@@ -9,15 +10,17 @@ export const createCustomActionsSourceController = ({
 	commandRegistry,
 	openMenuAt,
 	closeMenus,
+	openBrushOptions,
 	documentRef = globalThis.document,
 } = {}) => {
 	const menu = documentRef?.getElementById('custom-actions-context-menu');
 	const menuButton = documentRef?.getElementById('custom-actions-context-toggle');
 	const menuManageButton = documentRef?.getElementById('custom-actions-context-manage');
+	const menuBrushOptionsButton = documentRef?.getElementById('custom-actions-context-brush-options');
 	const menuLabel = documentRef?.getElementById('custom-actions-context-label');
 	const dropTarget = documentRef?.querySelector('.ribbon-group-custom-actions');
 
-	if (!menu || !menuButton || !menuManageButton || !menuLabel || !dropTarget
+	if (!menu || !menuButton || !menuManageButton || !menuBrushOptionsButton || !menuLabel || !dropTarget
 		|| !actionController?.add || !actionController?.remove || !actionController?.isSelected
 		|| !commandRegistry?.has || !openMenuAt || !closeMenus) {
 		throw new TypeError('Custom Actions sources require the context menu, toolbar, and action controller.');
@@ -65,6 +68,8 @@ export const createCustomActionsSourceController = ({
 		menuLabel.textContent = label;
 		menuButton.setAttribute('aria-label', label);
 		menuButton.dataset.actionState = selected ? 'remove' : 'add';
+		menuBrushOptionsButton.hidden = definition.id !== SHORTCUT_ACTIONS.brushTool
+			|| typeof openBrushOptions !== 'function';
 	};
 
 	const menusContaining = (element) => {
@@ -135,7 +140,8 @@ export const createCustomActionsSourceController = ({
 		const bounds = button.getBoundingClientRect();
 		const x = event.clientX || bounds.left;
 		const y = event.clientY || bounds.bottom;
-		if (openMenuAt(menu, { x, y, keepOpen: contextMenus })) menuButton.focus();
+		const keepOpen = definition.id === SHORTCUT_ACTIONS.brushTool ? [] : contextMenus;
+		if (openMenuAt(menu, { x, y, keepOpen })) menuButton.focus();
 		else clearContext();
 	};
 
@@ -155,6 +161,13 @@ export const createCustomActionsSourceController = ({
 		closeMenus();
 		clearContext();
 		actionController.open();
+	};
+
+	const handleBrushOptions = () => {
+		if (contextAction?.id !== SHORTCUT_ACTIONS.brushTool || typeof openBrushOptions !== 'function') return;
+		closeMenus();
+		clearContext();
+		openBrushOptions();
 	};
 
 	const handleContextKeyDown = (event) => {
@@ -203,6 +216,7 @@ export const createCustomActionsSourceController = ({
 	addDraggableSources();
 	menuButton.addEventListener('click', handleContextAction, { signal: eventController.signal });
 	menuManageButton.addEventListener('click', handleContextManage, { signal: eventController.signal });
+	menuBrushOptionsButton.addEventListener('click', handleBrushOptions, { signal: eventController.signal });
 	documentRef.addEventListener('keydown', handleContextKeyDown, {
 		capture: true,
 		signal: eventController.signal,

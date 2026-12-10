@@ -606,9 +606,6 @@ const applyTextHistoryLimit = (rawValue) => {
   settingsStore.set({ textHistoryLimit: limit });
   textHistoryStore.setLimit(limit);
   if (textHistoryLimitControl) textHistoryLimitControl.value = String(limit);
-  window.dispatchEvent(new CustomEvent("paint:text-history-limit-change", {
-    detail: { limit },
-  }));
   saveSettings();
   return true;
 };
@@ -1456,8 +1453,9 @@ const TEXT_STYLE_NAMES = [
 ];
 let currentTextStrokeWidth = (() => {
   try {
-    const value = Number(localStorage.getItem(TEXT_STROKE_WIDTH_KEY));
-    return Number.isFinite(value) && value >= 1 && value <= 20 ? value : 1;
+    const saved = localStorage.getItem(TEXT_STROKE_WIDTH_KEY);
+    const value = saved === null ? Number.NaN : Number(saved);
+    return Number.isFinite(value) && value >= 0 && value <= 20 ? value : 1;
   } catch {
     return 1;
   }
@@ -1501,6 +1499,11 @@ const renderTextStyleControls = () => {
   if (preview) {
     preview.dataset.style = selectedTextStyles.join(" ") || "plain";
     preview.style.color = color;
+    const blackOutlineOnly = selectedTextStyles.includes("black-outline")
+      && !selectedTextStyles.includes("outline");
+    preview.style.webkitTextStroke = blackOutlineOnly && currentTextStrokeWidth > 0
+      ? `${currentTextStrokeWidth}px ${currentTextStrokeColor}`
+      : blackOutlineOnly ? "none" : "";
   }
 };
 
@@ -1529,10 +1532,10 @@ if (textStrokeWidthInput) {
   if (textStrokeWidthOutput)
     textStrokeWidthOutput.value = `${currentTextStrokeWidth}px`;
   textStrokeWidthInput.addEventListener("input", () => {
-    currentTextStrokeWidth = Math.max(
-      1,
-      Math.min(20, Number(textStrokeWidthInput.value) || 1),
-    );
+    const value = Number(textStrokeWidthInput.value);
+    currentTextStrokeWidth = Number.isFinite(value)
+      ? Math.max(0, Math.min(20, value))
+      : 1;
     if (textStrokeWidthOutput)
       textStrokeWidthOutput.value = `${currentTextStrokeWidth}px`;
     try {
@@ -1541,6 +1544,7 @@ if (textStrokeWidthInput) {
         String(currentTextStrokeWidth),
       );
     } catch {}
+    renderTextStyleControls();
     window.dispatchEvent(new Event("paint:text-stroke-style-change"));
   });
 }
@@ -1554,6 +1558,7 @@ if (textStrokeColorInput) {
     try {
       localStorage.setItem(TEXT_STROKE_COLOR_KEY, currentTextStrokeColor);
     } catch {}
+    renderTextStyleControls();
     window.dispatchEvent(new Event("paint:text-stroke-style-change"));
   });
 }
@@ -1564,9 +1569,6 @@ const toolContext = {
   dialogService,
   textDocumentStore,
   textHistoryStore,
-  getTextHistoryLimit: () =>
-    readSettings().textHistoryLimit ?? DEFAULT_SETTINGS.textHistoryLimit,
-  setTextHistoryLimit: applyTextHistoryLimit,
   textLayerService,
   viewportManager,
   stage,
@@ -1627,6 +1629,11 @@ const toolContext = {
   getTextStrokeColor: () => currentTextStrokeColor,
   getTextHistoryToolbarVisible: () =>
     toolbar.getTextHistoryToolbarVisible?.() !== false,
+  openTextHistorySettings: (trigger) => settingsDialogController.openSetting({
+    tab: "history",
+    controlId: "setting-text-history-limit",
+    trigger,
+  }),
   setFontSize: (size) => {
     currentFontSize = Math.max(1, Math.min(300, parseInt(size, 10)));
     try {
@@ -1948,11 +1955,27 @@ globalShortcutController.bind();
 // ---------- Transformations ----------
 const actionMenuController = createActionMenuController({ root: document });
 actionMenuController.bind();
+const openBrushStudio = () => {
+  toolManager.setActive("brush");
+  sidebar.openGroupSettings(
+    document.querySelector('[data-ribbon-key="tools"]'),
+  );
+  requestAnimationFrame(() => {
+    const advancedTab = document.getElementById(
+      "sidebar-mirror-tab-advanced",
+    );
+    advancedTab?.click();
+    document
+      .querySelector('[data-tag="sidebar-mirror-brush-size"] input')
+      ?.focus();
+  });
+};
 const customActionsSourceController = createCustomActionsSourceController({
   actionController: customActionsController,
   commandRegistry,
   openMenuAt: actionMenuController.openAt,
   closeMenus: actionMenuController.closeAll,
+  openBrushOptions: openBrushStudio,
 });
 const transforms = initCanvasTransforms({
   canvasManager,
@@ -2052,6 +2075,7 @@ settingsDialogController.bind();
 const settingsSearch = createDialogSearch({
   dialog: settingsDialog,
   input: document.getElementById("settings-search-input"),
+  clearButton: document.getElementById("settings-search-clear"),
   status: document.getElementById("settings-search-status"),
   previousButton: document.getElementById("settings-search-prev"),
   nextButton: document.getElementById("settings-search-next"),
@@ -2629,21 +2653,7 @@ const toolbar = new Toolbar({
     crop,
     openResizeDialog,
     setPrimaryColor: (hex, alpha) => colorPalette.setPrimary(hex, alpha),
-    openBrushStudio: () => {
-      toolManager.setActive("brush");
-      sidebar.openGroupSettings(
-        document.querySelector('[data-ribbon-key="tools"]'),
-      );
-      requestAnimationFrame(() => {
-        const advancedTab = document.getElementById(
-          "sidebar-mirror-tab-advanced",
-        );
-        advancedTab?.click();
-        document
-          .querySelector('[data-tag="sidebar-mirror-brush-size"] input')
-          ?.focus();
-      });
-    },
+    openBrushStudio,
   },
 });
 brushState.subscribe((state) => {
