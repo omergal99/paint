@@ -686,7 +686,7 @@ export const createBrushStudioPanel = ({
 			const pixelRatio = window.devicePixelRatio || 1;
 			const previewWidth = Math.max(1, Math.round(logicalWidth * pixelRatio));
 			const stampExtentScale = tipExtentScale + scatter;
-			const maxStampSizeMultiplier = state.randomSize ? 1.5 : 1;
+			const maxStampSizeMultiplier = state.randomSize ? 2 : 1;
 			const maxPreviewSize = Math.max(
 				1,
 				PREVIEW_MAX_STAMP_EXTENT / (stampExtentScale * maxStampSizeMultiplier),
@@ -695,13 +695,12 @@ export const createBrushStudioPanel = ({
 			const stampExtent = displaySize * stampExtentScale * maxStampSizeMultiplier / 2;
 			const previewCanvasHeight = Math.max(
 				logicalHeight,
-				Math.ceil(displaySize * stampExtentScale + 16),
+				Math.ceil(displaySize * stampExtentScale * maxStampSizeMultiplier + 16),
 			);
 			const previewHeight = Math.max(1, Math.round(previewCanvasHeight * pixelRatio));
 			if (preview.width !== previewWidth) preview.width = previewWidth;
 			if (preview.height !== previewHeight) preview.height = previewHeight;
 			preview.style.height = `${previewCanvasHeight}px`;
-			previewFrame.style.marginBlock = `${Math.ceil((previewCanvasHeight - logicalHeight) / 2)}px`;
 
 			const context = preview.getContext('2d');
 			if (!context) return;

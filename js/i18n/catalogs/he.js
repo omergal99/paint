@@ -251,7 +251,7 @@ export const initializeHe = (english) => {
     "ui.brushTipSun": "קצה שמש",
     "ui.brushMultipleShapes": "כמה צורות",
     "ui.brushRandomShape": "צורה אקראית",
-    "ui.brushRandomSize": "גודל אקראי (±50%)",
+    "ui.brushRandomSize": "גודל אקראי (50%–200%)",
     "ui.brushStampColors": "צבעי חותמת",
     "ui.brushPresetPencil": "עיפרון",
     "ui.brushPresetHardRound": "עגול קשיח",

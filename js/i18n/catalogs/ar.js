@@ -204,7 +204,7 @@ export const initializeAr = (english) => {
     "ui.brushTipSun": "رأس شمس",
     "ui.brushMultipleShapes": "أشكال متعددة",
     "ui.brushRandomShape": "شكل عشوائي",
-    "ui.brushRandomSize": "حجم عشوائي (تفاوت 50٪)",
+    "ui.brushRandomSize": "حجم عشوائي (من 50٪ إلى 200٪)",
     "ui.brushStampColors": "ألوان الطباعة",
     "ui.brushPresetPencil": "قلم رصاص",
     "ui.brushPresetHardRound": "دائري صلب",

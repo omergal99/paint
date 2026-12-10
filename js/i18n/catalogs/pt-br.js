@@ -207,7 +207,7 @@ export const initializePtBr = (english) => {
     "ui.brushTipSun": "Ponta de sol",
     "ui.brushMultipleShapes": "Múltiplas formas",
     "ui.brushRandomShape": "Forma aleatória",
-    "ui.brushRandomSize": "Tamanho aleatório (±50%)",
+    "ui.brushRandomSize": "Tamanho aleatório (50%-200%)",
     "ui.brushStampColors": "Cores do carimbo",
     "ui.brushPresetPencil": "Lápis",
     "ui.brushPresetHardRound": "Redondo rígido",

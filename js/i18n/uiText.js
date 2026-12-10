@@ -39,7 +39,7 @@ export const UI_TEXT_KEYS = Object.freeze({
 	'Paw tip': 'ui.brushTipPaw',
 	'Sun tip': 'ui.brushTipSun',
 	'Multiple shapes': 'ui.brushMultipleShapes',
-	'Random size (±50%)': 'ui.brushRandomSize',
+	'Random size (50%-200%)': 'ui.brushRandomSize',
 	'One per line': 'ui.customActionsLayoutSingle',
 	'Two per line': 'ui.customActionsLayoutGrid',
 	'Action labels': 'ui.customActionsDisplay',

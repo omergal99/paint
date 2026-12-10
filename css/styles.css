@@ -4363,6 +4363,7 @@ dialog h3 {
 	width: 100%;
 	transform: translateY(-50%);
 	background: transparent;
+	overflow: hidden;
 	pointer-events: none;
 }
 .brush-studio-controls {

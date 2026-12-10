@@ -80,7 +80,7 @@ test('a plain round brush still draws the axis-aligned arc stamp (no new fields)
 	assert.deepEqual(context.arcs.map((arc) => arc.radius), [5]);
 });
 
-test('random size varies each stamp between half and one-and-a-half of the effective size', () => {
+test('random size varies each stamp between half and twice the effective size', () => {
 	const smaller = createContext();
 	createBrushStrokeRenderer(smaller, {
 		size: 20, spacing: 0.5, hardness: 1, flow: 1, tipShape: 'round', randomSize: true,
@@ -91,7 +91,7 @@ test('random size varies each stamp between half and one-and-a-half of the effec
 	createBrushStrokeRenderer(larger, {
 		size: 20, spacing: 0.5, hardness: 1, flow: 1, tipShape: 'round', randomSize: true,
 	}, { random: () => 1 }).drawTo({ x: 0, y: 0 });
-	assert.equal(larger.arcs[0].radius, 15);
+	assert.equal(larger.arcs[0].radius, 20);
 });
 
 test('roundness renders an elliptical tip and scatter offsets the stamp', () => {

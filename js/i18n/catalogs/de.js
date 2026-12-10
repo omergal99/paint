@@ -199,7 +199,7 @@ export const initializeDe = (english) => {
     "ui.brushTipSun": "Sonnenspitze",
     "ui.brushMultipleShapes": "Mehrere Formen",
     "ui.brushRandomShape": "Zufällige Form",
-    "ui.brushRandomSize": "Zufällige Größe (±50 %)",
+    "ui.brushRandomSize": "Zufällige Größe (50–200 %)",
     "ui.brushStampColors": "Stempelfarben",
     "ui.brushPresetPencil": "Bleistift",
     "ui.brushPresetHardRound": "Harter Kreis",

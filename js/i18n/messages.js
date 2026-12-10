@@ -221,7 +221,7 @@ export const EN_MESSAGES = deepFreeze({
 		brushStampColors: 'Stamp colors',
 		brushMultipleShapes: 'Multiple shapes',
 		brushRandomShape: 'Random shape',
-		brushRandomSize: 'Random size (±50%)',
+		brushRandomSize: 'Random size (50%-200%)',
 		brushBlendColorDodge: 'Color dodge',
 		brushBlendColorBurn: 'Color burn',
 		brushBlendDifference: 'Difference',

@@ -199,7 +199,7 @@ export const initializeFr = (english) => {
     "ui.brushTipSun": "Pointe soleil",
     "ui.brushMultipleShapes": "Formes multiples",
     "ui.brushRandomShape": "Forme aléatoire",
-    "ui.brushRandomSize": "Taille aléatoire (±50 %)",
+    "ui.brushRandomSize": "Taille aléatoire (50–200 %)",
     "ui.brushStampColors": "Couleurs de tampon",
     "ui.brushPresetPencil": "Crayon",
     "ui.brushPresetHardRound": "Rond dur",

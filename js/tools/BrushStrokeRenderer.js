@@ -97,7 +97,7 @@ export const createBrushStrokeRenderer = (context, brush, {
 	};
 
 	const stamp = (point, stampAlpha = alpha, sizeMultiplier = 1) => {
-		const randomSizeMultiplier = randomSize ? 0.5 + random() : 1;
+		const randomSizeMultiplier = randomSize ? 0.5 + random() * 1.5 : 1;
 		const stampSize = Math.max(1, size * sizeMultiplier * randomSizeMultiplier);
 		const radius = stampSize / 2;
 		const shape = resolveShape();

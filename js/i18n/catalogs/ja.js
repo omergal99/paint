@@ -199,7 +199,7 @@ export const initializeJa = (english) => {
     "ui.brushTipSun": "太陽型",
     "ui.brushMultipleShapes": "複数の形状",
     "ui.brushRandomShape": "ランダムな形状",
-    "ui.brushRandomSize": "ランダムサイズ（±50%）",
+    "ui.brushRandomSize": "ランダムサイズ（50～200%）",
     "ui.brushStampColors": "スタンプの色",
     "ui.brushPresetPencil": "鉛筆",
     "ui.brushPresetHardRound": "ハードラウンド",

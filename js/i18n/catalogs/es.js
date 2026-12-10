@@ -306,7 +306,7 @@ export const ES_MESSAGES = Object.freeze({
     brushStampColors: "Colores de estampa",
     brushMultipleShapes: "Varias formas",
     brushRandomShape: "Forma aleatoria",
-    brushRandomSize: "Tamaño aleatorio (±50%)",
+    brushRandomSize: "Tamaño aleatorio (50%-200%)",
     brushBlendColorDodge: "Sobreexposición de color",
     brushBlendColorBurn: "Subexposición de color",
     brushBlendDifference: "Diferencia",
