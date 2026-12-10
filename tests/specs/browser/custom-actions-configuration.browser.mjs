@@ -138,16 +138,41 @@ browserTest({
 	await step('Verify the compact empty state, icons, and default layout', async () => {
 		const historyProbe = await session.installScriptOnNewDocument(`(() => {
 			window.__historyDatabaseOpenCalls = 0;
+			window.__workingCanvasDatabaseOpenCalls = 0;
+			window.__legacyCanvasStorageReads = 0;
+			window.__paintReadyAt = null;
+			window.__paintBackgroundReadyAt = null;
+			window.addEventListener('paint:ready', () => {
+				window.__paintReadyAt = performance.now();
+			}, { once: true });
+			window.addEventListener('paint:background-ready', () => {
+				window.__paintBackgroundReadyAt = performance.now();
+			}, { once: true });
+			const originalGetItem = Storage.prototype.getItem;
+			Storage.prototype.getItem = function(key) {
+				if (this === localStorage && key === 'omerpaint:last-canvas') {
+					window.__legacyCanvasStorageReads += 1;
+				}
+				return originalGetItem.call(this, key);
+			};
 			const originalOpen = IDBFactory.prototype.open;
 			IDBFactory.prototype.open = function(name, ...args) {
 				if (name === 'omerpaint_global_history') window.__historyDatabaseOpenCalls += 1;
+				if (name === 'paint-workspace') window.__workingCanvasDatabaseOpenCalls += 1;
 				return originalOpen.call(this, name, ...args);
 			};
 		})()`);
 		await paint.open({ width: 1280, height: 800, deviceScaleFactor: 1 });
+		await session.waitForFunction(
+			'performance.getEntriesByName("boot:background-ready", "mark").length === 1',
+		);
 		const startupState = await session.evaluate(`(() => ({
 			customActionsHidden: document.querySelector('.ribbon-group-custom-actions').hidden,
 			historyDatabaseOpens: window.__historyDatabaseOpenCalls,
+			workingCanvasDatabaseOpens: window.__workingCanvasDatabaseOpenCalls,
+			legacyCanvasStorageReads: window.__legacyCanvasStorageReads,
+			paintReadyAt: window.__paintReadyAt,
+			backgroundReadyAt: window.__paintBackgroundReadyAt,
 			cornerIndicators: [
 				'#btn-new',
 				'#btn-resize-quick',
@@ -172,24 +197,52 @@ browserTest({
 			})(),
 			bootMarks: performance.getEntriesByType('mark')
 				.filter(({ name }) => [
+					'boot:editor-import-start',
 					'boot:start',
 					'boot:after-hydrate',
+					'boot:main-module-evaluated',
 					'boot:interactive',
+					'boot:background-start',
+					'boot:background-work-start',
+					'boot:background-ready',
 				].includes(name))
 				.map(({ name, startTime }) => ({ name, startTime })),
 		}))()`);
 		assert.equal(startupState.customActionsHidden, true, 'the empty Custom group is hidden on first use');
 		assert.equal(startupState.historyDatabaseOpens, 0, 'History storage is not opened during cold startup');
+		assert.equal(startupState.workingCanvasDatabaseOpens, 0,
+			'the working-canvas database is not opened unless image restoration is enabled');
+		assert.equal(startupState.legacyCanvasStorageReads, 0,
+			'the legacy localStorage raster is not read on a blank startup');
+		assert.ok(Number.isFinite(startupState.paintReadyAt));
+		assert.ok(Number.isFinite(startupState.backgroundReadyAt));
 		assert.ok(startupState.cornerIndicators.every(({ marked, present, position }) => (
 			marked && present && position === 'absolute'
 		)), 'header and Settings dialog cues are floating corner indicators');
 		assert.equal(startupState.menuResizeStaysInline, true);
-		assert.deepEqual(
-			startupState.bootMarks.map(({ name }) => name),
-			['boot:start', 'boot:after-hydrate', 'boot:interactive'],
-		);
-		assert.ok(startupState.bootMarks[1].startTime > startupState.bootMarks[0].startTime);
-		assert.ok(startupState.bootMarks[2].startTime > startupState.bootMarks[1].startTime);
+		const markNames = startupState.bootMarks.map(({ name }) => name);
+		const criticalMarks = [
+			'boot:editor-import-start',
+			'boot:start',
+			'boot:after-hydrate',
+			'boot:main-module-evaluated',
+			'boot:interactive',
+		];
+		const backgroundMarks = [
+			'boot:background-start',
+			'boot:background-work-start',
+			'boot:background-ready',
+		];
+		assert.deepEqual(markNames.filter((name) => criticalMarks.includes(name)), criticalMarks);
+		assert.deepEqual(markNames.filter((name) => backgroundMarks.includes(name)), backgroundMarks);
+		const at = (name) => startupState.bootMarks.find((mark) => mark.name === name).startTime;
+		assert.ok(at('boot:after-hydrate') > at('boot:start'));
+		assert.ok(at('boot:main-module-evaluated') > at('boot:after-hydrate'));
+		assert.ok(at('boot:interactive') > at('boot:main-module-evaluated'));
+		assert.ok(at('boot:background-start') > at('boot:after-hydrate'));
+		assert.ok(at('boot:background-work-start') >= at('boot:background-start'));
+		assert.ok(at('boot:background-ready') >= at('boot:background-work-start'));
+		assert.ok(startupState.backgroundReadyAt >= at('boot:background-ready'));
 		await session.removeScriptOnNewDocument(historyProbe.identifier);
 
 		await rightClickControl('#btn-new');

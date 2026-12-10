@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import {
   getDebugLoadingDelay,
+  getDebugLoadingStages,
   isDevLoadingHold,
   releaseCanvasLoading,
   releaseRibbonLoading,
@@ -27,11 +28,18 @@ const withLocation = (search, fn) => {
 
 const withDocument = (doc, fn) => {
   const saved = globalThis.document;
+  const restore = () => {
+    globalThis.document = saved;
+  };
   globalThis.document = doc;
   try {
-    return fn();
-  } finally {
-    globalThis.document = saved;
+    const result = fn();
+    if (result && typeof result.then === 'function') return result.finally(restore);
+    restore();
+    return result;
+  } catch (error) {
+    restore();
+    throw error;
   }
 };
 
@@ -41,7 +49,7 @@ test('DEV_LOADING_HOLD is disabled by default (CI guard)', () => {
 
 // Static guarantee behind the runtime behaviour: while the mask is up, the
 // (empty) #overlay-canvas sits behind it. Browser verification (playwright +
-// ?debugLoading=1) confirmed elementFromPoint over the canvas centre returns
+// ?debugLoading=2) confirmed elementFromPoint over the canvas centre returns
 // the mask until releaseCanvasLoading() fires; these assertions keep the
 // markup/CSS invariants from regressing.
 test('canvas loading mask covers #overlay-canvas until release', () => {
@@ -87,13 +95,37 @@ test('getDebugLoadingDelay() returns 0 when debugLoading is not 1', () => {
 
 test('getDebugLoadingDelay() returns the requested ms when debugLoading=1', () => {
   withLocation('?debugLoading=1&loadingMs=1500', () => {
-    assert.equal(getDebugLoadingDelay(), 1500);
+    assert.deepEqual(getDebugLoadingStages(), [1]);
+    assert.equal(getDebugLoadingDelay(1), 1500);
+    assert.equal(getDebugLoadingDelay(2), 0);
+  });
+  withLocation('?debugLoading=1&loadingMs=100000', () => {
+    assert.equal(getDebugLoadingDelay(1), 100000);
   });
 });
 
-test('getDebugLoadingDelay() caps at 10000 ms', () => {
-  withLocation('?debugLoading=1&loadingMs=99999', () => {
-    assert.equal(getDebugLoadingDelay(), 10000);
+test('debug loading stages select the header, canvas, background, or all', () => {
+  withLocation('?debugLoading=2&loadingMs=1500', () => {
+    assert.deepEqual(getDebugLoadingStages(), [2]);
+    assert.equal(getDebugLoadingDelay(1), 0);
+    assert.equal(getDebugLoadingDelay(2), 1500);
+    assert.equal(getDebugLoadingDelay(3), 0);
+  });
+  withLocation('?debugLoading=3&loadingMs=1500', () => {
+    assert.deepEqual(getDebugLoadingStages(), [3]);
+    assert.equal(getDebugLoadingDelay(3), 1500);
+  });
+  withLocation('?debugLoading=all&loadingMs=1500', () => {
+    assert.deepEqual(getDebugLoadingStages(), [1, 2, 3]);
+    assert.equal(getDebugLoadingDelay(1), 1500);
+    assert.equal(getDebugLoadingDelay(2), 1500);
+    assert.equal(getDebugLoadingDelay(3), 1500);
+  });
+});
+
+test('getDebugLoadingDelay() caps at 120000 ms', () => {
+  withLocation('?debugLoading=1&loadingMs=999999', () => {
+    assert.equal(getDebugLoadingDelay(1), 120000);
   });
 });
 
@@ -124,6 +156,29 @@ test('releaseCanvasLoading() does not throw when no mask exists', () => {
   });
 });
 
+test('releaseCanvasLoading() honors a requested debug delay', async () => {
+  const mask = { hidden: false, style: {} };
+  await withDocument({ querySelector: () => mask }, async () => {
+    releaseCanvasLoading({ delayMs: 15 });
+    assert.equal(mask.hidden, false);
+    assert.equal(isCanvasReleased(), false);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(mask.hidden, true);
+    assert.equal(isCanvasReleased(), true);
+  });
+});
+
+test('resetting loading state cancels a pending debug release', async () => {
+  const mask = { hidden: false, style: {} };
+  await withDocument({ querySelector: () => mask }, async () => {
+    releaseCanvasLoading({ delayMs: 15 });
+    __resetLoadingStateForTesting();
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(mask.hidden, false);
+    assert.equal(isCanvasReleased(), false);
+  });
+});
+
 test('releaseRibbonLoading() removes ribbon-loading class once', () => {
   let removedClass = null;
   const ribbon = { classList: { remove: (cls) => { removedClass = cls; } } };
@@ -147,7 +202,7 @@ test('applyRestoredZoom() applies zoom before releasing the canvas mask', () => 
   assert.ok(fnStart > 0, 'applyRestoredZoom exists in main.js');
   const body = source.slice(fnStart, source.indexOf('};', fnStart));
   const applyIdx = body.indexOf('viewportManager.applyZoom()');
-  const releaseIdx = body.indexOf('releaseCanvasLoading()');
+  const releaseIdx = body.indexOf('releaseCanvasLoading({ delayMs: getDebugLoadingDelay(2) })');
   assert.ok(applyIdx > 0, 'applyRestoredZoom applies the restored zoom');
   assert.ok(releaseIdx > 0, 'applyRestoredZoom releases the canvas mask');
   assert.ok(applyIdx < releaseIdx,

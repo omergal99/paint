@@ -11,7 +11,7 @@ initial-load masking:
 
 | Mask | Element | Released by |
 |---|---|---|
-| Canvas overlay | `.canvas-loading-mask` (covers `.overlay-canvas`) | `paint:image-loaded` event or fallback timer (10 s) |
+| Canvas overlay | `.canvas-loading-mask` (covers `.overlay-canvas`) | final zoom geometry after `paint:image-loaded` or `paint:ready`; safety fallback (10 s) |
 | Ribbon header | `.ribbon-loading-mask` (inside `.ribbon`) | `paint:ready` event |
 
 Both `js/app.js` (ribbon) and `js/main.js` (canvas) import from this module,
@@ -22,6 +22,39 @@ paint before dynamically importing `js/main.js`; the editor then hydrates
 settings and, when enabled, resolves the working-canvas recovery record before
 dispatching `paint:ready`. This is a staged startup, not two sequential
 one-second waits.
+
+### Critical and background work
+
+| Stage | Work | Gates editor interaction? | Evidence |
+|---|---|---:|---|
+| 1 — shell/header | Static HTML/CSS shell, then saved ribbon layout and visibility | The header mask remains until `paint:ready` | Navigation timing; `paint:ready` |
+| 2 — core editor | Deferred `main.js` module graph, synchronous settings hydration, canvas sizing/zoom, optional working-canvas recovery | Yes; `paint:ready` follows required recovery when enabled | `boot:editor-import-start`, `boot:start`, `boot:after-hydrate`, `boot:main-module-evaluated`, `boot:interactive` |
+| 3 — background | Sidebar finish-up and queued History snapshot flush; History IndexedDB opens only when needed | No; it does not hold `paint:ready` or the two startup masks | `boot:background-start`, `boot:background-work-start`, `boot:background-ready` |
+
+Settings needed to render the user's initial controls are read synchronously
+from the small `omerpaint:settings` preference record. Large raster state is
+kept in IndexedDB (`paint-workspace`); the old localStorage canvas key is only
+consulted when the user opted into restore and no usable IndexedDB record
+exists. Global History is also in IndexedDB and is opened on demand. A
+`paint:pending-history-save` data URL is a crash/reload fallback written during
+page exit and flushed as background work; it is not the normal startup source.
+
+| Data | Storage | Startup behavior |
+|---|---|---|
+| Core UI preferences | `localStorage` key `omerpaint:settings`, versioned JSON | Read synchronously before settings hydration so the first editor frame matches saved preferences |
+| Small feature preferences (zoom, tool, palette, panel state) | Separate `paint:*` `localStorage` keys | Read by the owning feature; values are small and do not contain the working raster |
+| Working canvas | IndexedDB `paint-workspace` / `documents` | Opened only when “Load last image on startup” is enabled |
+| Legacy working canvas | `localStorage` key `omerpaint:last-canvas` | Read only when restore is enabled and no valid IndexedDB record exists |
+| Global History and previews | IndexedDB `omerpaint_global_history` | Opened when History is requested, or when a queued recovery snapshot must be flushed |
+| Pending history recovery | `localStorage` key `paint:pending-history-save` | Checked in background after the core editor is ready; may contain a data URL, so keep this exceptional path bounded |
+
+The browser can inspect the complete timing marks in DevTools with:
+
+```js
+performance.getEntriesByType('mark')
+  .filter(({ name }) => name.startsWith('boot:'))
+  .map(({ name, startTime }) => ({ name, ms: Math.round(startTime) }));
+```
 
 ## Production behaviour
 
@@ -46,21 +79,25 @@ first-visit case.
 
 ## Developer options
 
-### 1. `?debugLoading=1&loadingMs=N` (URL parameter)
+### `?debugLoading=1|2|3|all&loadingMs=N` (URL parameter)
 
-Appends a bounded artificial delay to both masks so you can inspect the
-loading UI during local development.
+Selects which stage to inspect. Debug delays are local-only and never change
+normal startup without the query parameter.
 
 ```
-http://localhost:8000/?debugLoading=1&loadingMs=3000
+http://localhost:8000/?debugLoading=all&loadingMs=3000
 ```
 
-- `debugLoading=1` — enables the delay.
-- `loadingMs=N` — delay in milliseconds. Capped at **10 000 ms** (10 s).
+- `debugLoading=1` — hold only the ribbon/header mask.
+- `debugLoading=2` — hold only the canvas mask.
+- `debugLoading=3` — delay background startup work without blocking the editor.
+- `debugLoading=all` — inspect all three stages together.
+- `loadingMs=N` — delay in milliseconds. Capped at **120 000 ms** (2 min).
   Negative or non-numeric values are clamped to 0.
 
-Implemented by `getDebugLoadingDelay()` in `initAppLoadingService.js`.
-This is safe to use locally because the delay is bounded.
+The canvas safety fallback is cancelled when normal readiness is reached,
+before a stage-2 debug delay is scheduled. Thus it cannot unexpectedly hide
+the canvas mask before the requested debug interval ends.
 
 ### 2. `DEV_LOADING_HOLD` (source constant)
 

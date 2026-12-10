@@ -29,7 +29,7 @@ import { getDebugLoadingDelay, releaseRibbonLoading } from './core/initAppLoadin
 // ribbon never visibly jumps between defaults and the user's saved layout.
 // Flip this single constant to false if the product prefers the instant shell.
 const RIBBON_STARTUP_MASK_ENABLED = true;
-const RIBBON_STARTUP_MASK_DELAY_MS = getDebugLoadingDelay();
+const RIBBON_STARTUP_MASK_DELAY_MS = getDebugLoadingDelay(1);
 const ribbon = document.getElementById('ribbon');
 if (ribbon) {
   if (RIBBON_STARTUP_MASK_ENABLED) {
@@ -155,6 +155,7 @@ const restoreWorkingCanvas = async () => {
 };
 
 const startEditorRuntime = async () => {
+  markBoot('boot:editor-import-start');
   ({ canvasManager, eventBus, statusBar, dialogService, destroyEditor, setPwaUpdateSafetyGuard, setWorkingCanvasAutosave, shouldRestoreLastImage } = await import('./main.js'));
   markBoot('boot:main-module-evaluated');
   const disposeAutosave = installCanvasAutosave({

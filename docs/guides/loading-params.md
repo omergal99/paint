@@ -8,17 +8,23 @@ parameters appended to the page URL.
 
 | Parameter | Value | Effect |
 |-----------|-------|--------|
-| `debugLoading` | `1` | Enables the artificial startup loading delay. Any other value (or omitting the parameter) results in normal fast startup with no artificial delay. |
-| `loadingMs` | Integer (ms) | Holds both the ribbon and canvas loading masks open for N milliseconds after they would normally be released. Capped at 10000 ms. Ignored unless `debugLoading=1`. |
+| `debugLoading` | `1`, `2`, `3`, or `all` | Selects the ribbon mask, canvas mask, background startup work, or all stages. Omit it for normal startup. |
+| `loadingMs` | Integer (ms) | Delay for the selected stage after its normal readiness point. Capped at 120000 ms. Ignored unless `debugLoading` selects a stage. |
 
 ## Examples
 
 ```
-# Hold both loading masks open for 15 seconds to inspect the canvas jump:
-http://127.0.0.1:5512/index.html?debugLoading=1&loadingMs=15000
-
-# Hold both loading masks open for 2 seconds:
+# Hold only the header mask for 2 seconds:
 http://127.0.0.1:5512/index.html?debugLoading=1&loadingMs=2000
+
+# Hold only the canvas mask for 2 seconds:
+http://127.0.0.1:5512/index.html?debugLoading=2&loadingMs=2000
+
+# Delay post-ready background tasks without blocking the editor:
+http://127.0.0.1:5512/index.html?debugLoading=3&loadingMs=2000
+
+# Inspect all stages, including both masks:
+http://127.0.0.1:5512/index.html?debugLoading=all&loadingMs=2000
 
 # Normal fast startup (production behaviour, no artificial delay):
 http://127.0.0.1:5512/index.html
@@ -26,7 +32,11 @@ http://127.0.0.1:5512/index.html
 
 ## Implementation
 
-The parameters are read by `js/core/initAppLoadingService.js` via
-`getDebugLoadingDelay()`. Both `js/app.js` (ribbon mask) and `js/main.js`
-(canvas mask) import from this single module, so the delay is applied
-uniformly across all startup masks.
+Stage 1 is released by `paint:ready` in `js/app.js`; stage 2 is released after
+the canvas zoom geometry is finalized in `js/main.js`. Stage 3 delays only
+sidebar completion and queued History recovery work and does not delay
+`paint:ready`. Use `performance.getEntriesByType('mark')` in DevTools to inspect
+the `boot:*` phase timeline, including `boot:background-ready`.
+
+The canvas fallback timer is cancelled as soon as the real readiness path
+requests release, before any stage-2 debug delay begins.

@@ -813,14 +813,9 @@ viewportManagerRef.current = viewportManager;
 const applyRestoredZoom = () => {
   window.removeEventListener("paint:image-loaded", applyRestoredZoom);
   viewportManager.applyZoom();
-  // Release the canvas loading overlay once the zoom geometry is final. The
-  // service handles the debug delay uniformly with the ribbon mask.
-  const delayMs = getDebugLoadingDelay();
-  if (delayMs > 0) {
-    window.setTimeout(() => releaseCanvasLoading(), delayMs);
-  } else {
-    releaseCanvasLoading();
-  }
+  // Release after the zoom geometry is final. Debug stage 2 delays only the
+  // canvas mask, without holding the ribbon or blocking background work.
+  releaseCanvasLoading({ delayMs: getDebugLoadingDelay(2) });
 };
 window.addEventListener("paint:image-loaded", applyRestoredZoom);
 // Fallback: if no image restores, paint:image-loaded never fires. Apply the
@@ -2791,12 +2786,26 @@ const savedTool = restoreToolSelection();
 toolManager.setActive(savedTool);
 saveToolSelection(savedTool);
 
-// Finish sidebar wiring; saved History opens its database only when requested.
-(async () => {
+// Finish sidebar wiring and flush any queued history snapshot in the
+// background; this does not gate paint:ready or editor interaction.
+const startBackgroundStartup = async () => {
+  markBoot("boot:background-start");
+  const delayMs = getDebugLoadingDelay(3);
+  if (delayMs > 0) {
+    markBoot("boot:background-delay-start");
+    await new Promise((resolve) => window.setTimeout(resolve, delayMs));
+    markBoot("boot:background-delay-end");
+  }
+  markBoot("boot:background-work-start");
   await sidebar.finishInit();
   await sidebar.flushPendingAutoSave();
   renderSegmentedChoices();
-})();
+  markBoot("boot:background-ready");
+  window.dispatchEvent(new CustomEvent("paint:background-ready"));
+};
+void startBackgroundStartup().catch((error) => {
+  console.error("Paint background startup failed:", error);
+});
 
 // Click outside the paint area to commit and clear selection
 const viewportEl = document.getElementById("canvas-viewport");

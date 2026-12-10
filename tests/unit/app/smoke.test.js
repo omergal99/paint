@@ -72,7 +72,10 @@ test('About stats use one shared loading status and resolve their values', () =>
 	assert.match(app, /getDebugLoadingDelay/);
 	assert.match(app, /RIBBON_STARTUP_MASK_DELAY_MS/);
 	assert.match(read('js/core/initAppLoadingService.js'), /params\.get\('debugLoading'\)/);
-	assert.match(read('js/core/initAppLoadingService.js'), /Math\.min\(10000, Math\.max\(0/);
+	const loadingService = read('js/core/initAppLoadingService.js');
+	assert.match(loadingService, /const DEBUG_LOADING_STAGES = Object\.freeze\(\[1, 2, 3\]\)/);
+	assert.match(loadingService, /const DEBUG_LOADING_MAX_MS = 120000/);
+	assert.match(loadingService, /Math\.min\(DEBUG_LOADING_MAX_MS, Math\.max\(0/);
 });
 test('More tools are rendered from one localized menu definition and retain source icons', () => {
 	const toolbar = read('js/ui/Toolbar.js');
@@ -1555,14 +1558,19 @@ test('boot phases are measurable instead of guessed', () => {
   const bootTiming = read('js/app/bootTiming.js');
   assert.match(bootTiming, /export const markBoot = \(name, detail\) => \{/);
   assert.match(bootTiming, /export const bootTiming = \(\) => marks\.slice\(\);/);
+  const app = read('js/app.js');
+  // Bracket the deferred import itself; main.js's boot:start runs only after
+  // its static dependency graph has already loaded and evaluated.
+  assert.match(app, /markBoot\('boot:editor-import-start'\);[\s\S]*?await import\('\.\/main\.js'\)/);
   // The timeline must bracket the parts that decide when the app feels ready.
   assert.match(main, /markBoot\("boot:start"\);/);
   const beforeHydrate = main.indexOf('markBoot("boot:before-hydrate");');
   const hydrate = main.indexOf('applySavedSettings();', beforeHydrate);
   const afterHydrate = main.indexOf('markBoot("boot:after-hydrate");', hydrate);
   assert.ok(beforeHydrate >= 0 && hydrate > beforeHydrate && afterHydrate > hydrate);
-  assert.match(read('js/app.js'), /markBoot\('boot:main-module-evaluated'\);/);
-  assert.match(read('js/app.js'), /markBoot\('boot:interactive'\);/);
+  assert.match(app, /markBoot\('boot:main-module-evaluated'\);/);
+  assert.match(app, /markBoot\('boot:interactive'\);/);
+  assert.match(main, /markBoot\("boot:background-start"\);[\s\S]*?markBoot\("boot:background-work-start"\);[\s\S]*?markBoot\("boot:background-ready"\);/);
 });
 
 test('the offline shell is generated from the import graph and version-synced', () => {

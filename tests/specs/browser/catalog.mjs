@@ -228,6 +228,14 @@ export const BROWSER_SPECS = Object.freeze([
     file: path.join(root, 'tests/specs/browser/custom-actions-configuration.browser.mjs'),
   }),
   Object.freeze({
+    id: 'startup-loading-stages',
+    name: 'Debug loading stages isolate the header, canvas, and background work',
+    spec: 'desktop',
+    device: 'Desktop',
+    viewport: Object.freeze({ width: 1280, height: 800 }),
+    file: path.join(root, 'tests/specs/browser/loading-stages.browser.mjs'),
+  }),
+  Object.freeze({
     id: 'dialog-text-selection',
     name: 'Settings dialog remains responsive while selecting text',
     spec: 'desktop',
