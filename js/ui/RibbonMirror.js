@@ -103,6 +103,9 @@ const writeSectionState = (id, open) => {
 export const applySectionState = (details, id, { defaultOpen = true } = {}) => {
   const remembered = readSectionState()[id];
   details.open = typeof remembered === 'boolean' ? remembered : defaultOpen;
+  details.addEventListener('click', (event) => {
+    if (event.target === details) details.open = !details.open;
+  });
   details.addEventListener('toggle', () => writeSectionState(id, details.open));
   return details;
 };

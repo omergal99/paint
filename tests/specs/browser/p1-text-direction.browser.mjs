@@ -34,12 +34,11 @@ const clickCurrentCenter = async (session, selector) => {
 
 browserTest({
   id: 'p1-text-direction',
-  name: 'Text direction preferences persist and anchor RTL text at the pointer',
+  name: 'Text direction persists without moving the editor or misaligning committed RTL text',
   category: 'e2e-feature',
   device: 'Desktop',
   viewport: { width: 1280, height: 800, deviceScaleFactor: 1 },
 }, async ({ browser: session, step }) => {
-  let anchorX = 0;
   await step('Open Text editor and enter digits followed by Hebrew', async () => {
     await paint.open({ width: 1280, height: 800, deviceScaleFactor: 1 });
     await paint.selectTool('text');
@@ -48,9 +47,12 @@ browserTest({
       x: canvas.left + canvas.width * 0.25,
       y: canvas.top + canvas.height * 0.25,
     };
-    anchorX = (point.x - canvas.left) * canvas.pixelWidth / canvas.width;
     await session.mouseClick(point);
     await session.waitForFunction('document.querySelector("#text-editor-input")');
+    const emptyInputBounds = await session.evaluate(`(() => {
+      const rect = document.querySelector('#text-editor-input').getBoundingClientRect();
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    })()`);
     const toolbarDragHandle = await session.evaluate(`(() => {
       const toolbar = document.querySelector('.text-editor-toolbar');
       const indicator = toolbar?.firstElementChild;
@@ -80,6 +82,16 @@ browserTest({
       };
     })()`);
     await session.send('Input.insertText', { text: '123 שלום' });
+    const rtlInputBounds = await session.evaluate(`(() => {
+      const rect = document.querySelector('#text-editor-input').getBoundingClientRect();
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    })()`);
+    for (const key of ['left', 'top', 'width', 'height']) {
+      assert.ok(
+        Math.abs(rtlInputBounds[key] - emptyInputBounds[key]) <= 1,
+        `automatic RTL direction keeps the editor ${key} stable`,
+      );
+    }
     assert.equal(await session.evaluate(
       'getComputedStyle(document.querySelector("#text-editor-input")).direction',
     ), 'rtl');
@@ -129,6 +141,37 @@ browserTest({
     })()`);
   });
   await step('Change direction in Tools settings without losing the live edit', async () => {
+    const selected = await session.evaluate(`(() => {
+      window.__selectionFreezeErrors = [];
+      window.addEventListener('error', (event) => window.__selectionFreezeErrors.push(event.message));
+      window.addEventListener('unhandledrejection', (event) => window.__selectionFreezeErrors.push(String(event.reason)));
+      const trigger = document.querySelector('#text-history-select-trigger');
+      trigger.style.userSelect = 'all';
+      const range = document.createRange();
+      range.selectNodeContents(trigger);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return selection.toString();
+    })()`);
+    assert.equal(selected, 'Recent text');
+    for (let cycle = 0; cycle < 2; cycle += 1) {
+      await clickVisible('#btn-settings');
+      await session.waitForFunction('document.querySelector("#settings-dialog")?.open === true');
+      await clickVisible('#settings-dialog .settings-close');
+      await session.waitForFunction('document.querySelector("#settings-dialog")?.open === false');
+    }
+    assert.deepEqual(await session.evaluate(`({
+      readyState: document.readyState,
+      canvasPresent: Boolean(document.querySelector('#paint-canvas')),
+      editorPresent: Boolean(document.querySelector('#text-editor-input')),
+      errors: window.__selectionFreezeErrors,
+    })`), {
+      readyState: 'complete',
+      canvasPresent: true,
+      editorPresent: true,
+      errors: [],
+    });
     await clickVisible('#btn-text-menu');
     assert.equal(await session.evaluate(
       'document.querySelector("#text-tool-settings-link") !== null'
@@ -173,13 +216,21 @@ browserTest({
     });
     await clickVisible('#settings-dialog .settings-close');
     await session.waitForFunction('document.querySelector("#settings-dialog")?.open === false');
+    const expectedRtlAnchor = await session.evaluate(`(() => {
+      const input = document.querySelector('#text-editor-input');
+      return Number.parseFloat(input.parentElement.style.left) + input.offsetWidth;
+    })()`);
     await clickVisible('.text-editor-ok');
     await session.waitForFunction('document.querySelector("#text-editor-input") === null');
     const draws = await session.evaluate('window.__textDirectionDraws');
     assert.ok(draws.length > 0, 'the committed RTL text is painted');
     assert.equal(draws[0].direction, 'rtl');
     assert.equal(draws[0].textAlign, 'right');
-    assert.equal(draws[0].x, anchorX, 'the text renderer places its right edge at the pointer anchor');
+    assert.equal(
+      draws[0].x,
+      expectedRtlAnchor,
+      'the text renderer places its right edge at the stable editor field edge',
+    );
     const rightmostPixel = await session.evaluate(`(() => {
       const canvas = document.querySelector('#text-layer-canvas');
       const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
@@ -195,8 +246,8 @@ browserTest({
       return rightmost;
     })()`);
     assert.ok(
-      rightmostPixel <= anchorX && anchorX - rightmostPixel < 12,
-      `rendered RTL glyphs end near the placement anchor (rightmost=${rightmostPixel}, anchor=${anchorX})`,
+      rightmostPixel <= expectedRtlAnchor && expectedRtlAnchor - rightmostPixel < 12,
+      `rendered RTL glyphs end near the editor edge (rightmost=${rightmostPixel}, anchor=${expectedRtlAnchor})`,
     );
   });
 
@@ -228,11 +279,18 @@ browserTest({
     })()`);
     const before = await session.evaluate(`(() => {
       const input = document.querySelector('#text-editor-input');
+      const editor = input.getBoundingClientRect();
       const toolbar = document.querySelector('.text-editor-toolbar').getBoundingClientRect();
       return {
         value: input.value,
         start: input.selectionStart,
         end: input.selectionEnd,
+        editorBounds: {
+          left: editor.left,
+          top: editor.top,
+          width: editor.width,
+          height: editor.height,
+        },
         toolbarLeft: toolbar.left,
         toolbarRight: toolbar.right,
       };
@@ -272,11 +330,18 @@ browserTest({
     await clickCurrentCenter(session, '.text-editor-direction');
     const after = await session.evaluate(`(() => {
       const input = document.querySelector('#text-editor-input');
+      const editor = input?.getBoundingClientRect();
       return {
         value: input?.value,
         start: input?.selectionStart,
         end: input?.selectionEnd,
         direction: input ? getComputedStyle(input).direction : null,
+        editorBounds: editor && {
+          left: editor.left,
+          top: editor.top,
+          width: editor.width,
+          height: editor.height,
+        },
         focused: document.activeElement === input,
         preferredDirection: document.querySelector('#setting-text-direction-mode')?.value,
         events: window.__directionControlEvents,
@@ -297,6 +362,12 @@ browserTest({
     assert.equal(after.direction, 'ltr');
     assert.equal(after.focused, true);
     assert.equal(after.preferredDirection, 'ltr');
+    for (const key of ['left', 'top', 'width', 'height']) {
+      assert.ok(
+        Math.abs(after.editorBounds[key] - before.editorBounds[key]) <= 1,
+        `manual direction changes keep the editor ${key} stable`,
+      );
+    }
     assert.ok(Math.abs(after.toolbar.left - before.toolbarLeft) <= 1);
     assert.ok(Math.abs(after.toolbar.right - before.toolbarRight) <= 1);
     await session.send('Input.dispatchKeyEvent', {

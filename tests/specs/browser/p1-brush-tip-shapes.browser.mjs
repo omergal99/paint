@@ -25,6 +25,35 @@ const clickSummaryEnd = async (selector) => {
   });
 };
 
+const clickDisclosurePadding = async (selector) => {
+  await browser.evaluate(
+    `document.querySelector(${JSON.stringify(selector)})?.scrollIntoView({ block: "center" })`,
+  );
+  const point = await browser.evaluate(`(() => {
+    const section = document.querySelector(${JSON.stringify(selector)});
+    const summary = section?.querySelector(':scope > summary');
+    if (!section || !summary) return null;
+    const rect = section.getBoundingClientRect();
+    const style = getComputedStyle(section);
+    const x = rect.left + parseFloat(style.borderLeftWidth) + 1;
+    const y = rect.top + rect.height / 2;
+    return {
+      x,
+      y,
+      isPadding: x < summary.getBoundingClientRect().left,
+      receivesClick: document.elementFromPoint(x, y) === section,
+    };
+  })()`);
+  assert.ok(point?.isPadding && point.receivesClick, `${selector} has clickable disclosure padding`);
+  await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y });
+  await browser.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed', x: point.x, y: point.y, button: 'left', buttons: 1, clickCount: 1,
+  });
+  await browser.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased', x: point.x, y: point.y, button: 'left', buttons: 0, clickCount: 1,
+  });
+};
+
 browserTest({
   id: 'p1-brush-tip-shapes',
   name: 'Brush Studio exposes the expanded, labelled tip-shape gallery',
@@ -119,6 +148,13 @@ browserTest({
     await browser.evaluate(
       'document.querySelector("[data-tag=\\"brush-studio-tip-shape-summary\\"]").parentElement.open = false',
     );
+    await clickDisclosurePadding('[data-tag="brush-studio-choice-group"]');
+    await browser.waitForFunction(
+      'document.querySelector("[data-tag=\\"brush-studio-choice-group\\"]")?.open === true',
+    );
+    await browser.evaluate(
+      'document.querySelector("[data-tag=\\"brush-studio-tip-shape-summary\\"]").parentElement.open = false',
+    );
     await clickSummaryEnd('[data-tag="brush-studio-tip-shape-summary"]');
     await browser.waitForFunction(
       'document.querySelector("[data-tag=\\"brush-studio-choice-group\\"]")?.open === true',
@@ -138,6 +174,26 @@ browserTest({
     assert.equal(advancedState.expanded, false);
     assert.equal(advancedState.display, 'flex');
     assert.ok(Math.abs(advancedState.width - advancedState.sectionWidth) <= 2);
+    await browser.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+    const disclosureSummaryStyles = await browser.evaluate(`Array.from(
+      document.querySelectorAll('.brush-studio-disclosure > summary'),
+      (summary) => {
+        const style = getComputedStyle(summary);
+        return [
+          style.display,
+          style.color,
+          style.fontSize,
+          style.fontWeight,
+          style.gap,
+          style.minHeight,
+          style.padding,
+        ].join('|');
+      },
+    )`);
+    assert.ok(
+      disclosureSummaryStyles.every((style) => style === disclosureSummaryStyles[0]),
+      'Brush Studio collapse summaries share the same visual treatment',
+    );
     await browser.evaluate(
       'document.querySelector("[data-tag=\\"brush-studio-advanced-toggle\\"]")?.scrollIntoView({ block: "center" })',
     );

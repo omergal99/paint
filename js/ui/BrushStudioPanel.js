@@ -11,6 +11,21 @@ const ADDITIONAL_STAMP_COLOR_COUNT = 12;
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const MAX_BRUSH_SIZE = 300;
 
+const createBrushStudioDisclosureSummary = ({ labelKey, tag, className = '' }) => {
+	const summary = document.createElement('summary');
+	summary.className = `disclosure-title brush-studio-section-summary ${className}`.trim();
+	if (tag) summary.dataset.tag = tag;
+	const arrow = document.createElement('span');
+	arrow.className = 'menu-arrow';
+	arrow.setAttribute('aria-hidden', 'true');
+	arrow.textContent = '▾';
+	const label = document.createElement('span');
+	label.dataset.brushI18n = labelKey;
+	label.textContent = t(labelKey);
+	summary.append(arrow, label);
+	return summary;
+};
+
 const getBrushTipExtentScale = ({
 	tipShape,
 	roundness = 1,
@@ -202,12 +217,11 @@ export const createBrushStudioPanel = ({
 		};
 
 		const controlsSection = applySectionState(document.createElement('details'), 'brush-studio-controls');
-		controlsSection.className = 'brush-studio-controls-section';
+		controlsSection.className = 'disclosure-section brush-studio-disclosure brush-studio-controls-section';
 		controlsSection.dataset.tag = 'brush-studio-controls-section';
-		const controlsSummary = document.createElement('summary');
-		controlsSummary.className = 'brush-studio-section-summary';
-		controlsSummary.dataset.brushI18n = 'ui.brushOptions';
-		controlsSummary.textContent = t('ui.brushOptions');
+		const controlsSummary = createBrushStudioDisclosureSummary({
+			labelKey: 'ui.brushOptions',
+		});
 		const controls = document.createElement('div');
 		controls.className = 'brush-studio-controls';
 		controls.dataset.tag = 'brush-studio-controls';
@@ -235,13 +249,12 @@ export const createBrushStudioPanel = ({
 		host.append(controlsSection);
 
 		const tipSection = applySectionState(document.createElement('details'), 'brush-studio-tip-shape');
-		tipSection.className = 'brush-studio-choice-group';
+		tipSection.className = 'disclosure-section brush-studio-disclosure brush-studio-choice-group';
 		tipSection.dataset.tag = 'brush-studio-choice-group';
-		const tipSummary = document.createElement('summary');
-		tipSummary.className = 'brush-studio-section-summary';
-		tipSummary.dataset.brushI18n = 'ui.brushTipShape';
-		tipSummary.dataset.tag = 'brush-studio-tip-shape-summary';
-		tipSummary.textContent = t('ui.brushTipShape');
+		const tipSummary = createBrushStudioDisclosureSummary({
+			labelKey: 'ui.brushTipShape',
+			tag: 'brush-studio-tip-shape-summary',
+		});
 		const tipChoices = document.createElement('div');
 		tipChoices.className = 'brush-studio-tip-choices';
 		tipChoices.dataset.tag = 'brush-studio-tip-choices';
@@ -343,24 +356,18 @@ export const createBrushStudioPanel = ({
 			'brush-studio-advanced',
 			{ defaultOpen: false },
 		);
-		advancedSection.className = 'brush-studio-advanced-section';
+		advancedSection.className = 'disclosure-section brush-studio-disclosure brush-studio-advanced-section';
 		advancedSection.dataset.tag = 'brush-studio-advanced-section';
 		const advancedRows = document.createElement('div');
 		advancedRows.className = 'brush-studio-advanced-rows';
 		advancedRows.dataset.tag = 'brush-studio-advanced-rows';
 		advancedRows.id = 'brush-studio-advanced-rows';
-		const advancedToggle = document.createElement('summary');
-		advancedToggle.className = 'brush-studio-section-summary brush-studio-advanced-toggle';
-		advancedToggle.dataset.tag = 'brush-studio-advanced-toggle';
+		const advancedToggle = createBrushStudioDisclosureSummary({
+			labelKey: 'ui.mirrorAdvanced',
+			tag: 'brush-studio-advanced-toggle',
+			className: 'brush-studio-advanced-toggle',
+		});
 		advancedToggle.setAttribute('aria-controls', advancedRows.id);
-		const advancedArrow = document.createElement('span');
-		advancedArrow.className = 'menu-arrow';
-		advancedArrow.setAttribute('aria-hidden', 'true');
-		advancedArrow.textContent = '▾';
-		const advancedLabel = document.createElement('span');
-		advancedLabel.dataset.brushI18n = 'ui.mirrorAdvanced';
-		advancedLabel.textContent = t('ui.mirrorAdvanced');
-		advancedToggle.append(advancedArrow, advancedLabel);
 		advancedSection.append(advancedToggle, advancedRows);
 		examplesSection.append(advancedSection);
 		const exampleRows = new Map();
@@ -422,13 +429,12 @@ export const createBrushStudioPanel = ({
 			document.createElement('details'),
 			'brush-studio-color-mode',
 		);
-		colorOptions.className = 'brush-studio-color-options';
+		colorOptions.className = 'disclosure-section brush-studio-disclosure brush-studio-color-options';
 		colorOptions.dataset.tag = 'brush-studio-color-options';
-		const colorOptionsSummary = document.createElement('summary');
-		colorOptionsSummary.className = 'brush-studio-section-summary';
-		colorOptionsSummary.dataset.brushI18n = 'ui.brushColorMode';
-		colorOptionsSummary.dataset.tag = 'brush-studio-color-mode-summary';
-		colorOptionsSummary.textContent = t('ui.brushColorMode');
+		const colorOptionsSummary = createBrushStudioDisclosureSummary({
+			labelKey: 'ui.brushColorMode',
+			tag: 'brush-studio-color-mode-summary',
+		});
 		const colorOptionsContent = document.createElement('div');
 		colorOptionsContent.className = 'brush-studio-color-options-content';
 		const colorModeRow = examplesSection.querySelector('[data-tag="brush-example-colorMode"]');
@@ -510,13 +516,12 @@ export const createBrushStudioPanel = ({
 			'brush-studio-presets',
 			{ defaultOpen: false },
 		);
-		presetSection.className = 'brush-studio-presets';
+		presetSection.className = 'disclosure-section brush-studio-disclosure brush-studio-presets';
 		presetSection.dataset.tag = 'brush-studio-presets';
-		const presetHeading = document.createElement('summary');
-		presetHeading.className = 'brush-studio-section-summary';
-		presetHeading.dataset.tag = 'brush-studio-presets-summary';
-		presetHeading.dataset.brushI18n = 'ui.brushPresets';
-		presetHeading.textContent = t('ui.brushPresets');
+		const presetHeading = createBrushStudioDisclosureSummary({
+			labelKey: 'ui.brushPresets',
+			tag: 'brush-studio-presets-summary',
+		});
 		const presetContent = document.createElement('div');
 		presetContent.className = 'brush-studio-presets-content';
 		const presetButtons = document.createElement('div');

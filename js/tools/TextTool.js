@@ -47,12 +47,15 @@ const getLineHeight = (fontSize) => fontSize * TEXT_EDITOR_LAYOUT.lineHeightPerc
 const getCanvasTextOffset = (fontSize) => (
   fontSize * TEXT_EDITOR_LAYOUT.canvasTextOffsetPercent / 100
 );
-const getEditorLeft = (activeEditor, anchorX) => {
+const getInitialEditorLeft = (activeEditor, anchorX) => {
   const direction = activeEditor.dir === TEXT_DIRECTION_MODES.auto
     ? resolveTextDirection(activeEditor.value)
     : activeEditor.dir;
   return anchorX - (direction === TEXT_DIRECTION_MODES.rtl ? activeEditor.offsetWidth : 0);
 };
+const getEditorTextAnchorX = (editorLeft, editorWidth, direction) => (
+  editorLeft + (direction === TEXT_DIRECTION_MODES.rtl ? editorWidth : 0)
+);
 
 const createTextToolbarIcon = ({ pathData, circles = [] }) => {
   const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -87,6 +90,7 @@ export const createTextTool = () => {
   let historyDropdown = null;
   let context = null;
   let origin = null;
+  let editorBoxLeft = null;
   let toolbarAnchorX = null;
   let activeEditorStyles = null;
   let liveStyleRanges = [];
@@ -108,10 +112,9 @@ export const createTextTool = () => {
     if (!toolbar) return;
     const zoom = Math.max(0.01, Number(ctx.viewportManager.zoom || 100) / 100);
     toolbar.style.width = `${editor.offsetWidth * zoom}px`;
-    if (origin) {
-      const shellLeft = getEditorLeft(editor, origin.x);
-      editorShell.style.left = `${shellLeft}px`;
-      toolbar.style.left = `${(toolbarAnchorX ?? shellLeft) - shellLeft}px`;
+    if (origin && editorBoxLeft !== null) {
+      editorShell.style.left = `${editorBoxLeft}px`;
+      toolbar.style.left = `${(toolbarAnchorX ?? editorBoxLeft) - editorBoxLeft}px`;
     }
   };
 
@@ -183,6 +186,7 @@ export const createTextTool = () => {
     historyDropdown = null;
     context = null;
     origin = null;
+    editorBoxLeft = null;
     toolbarAnchorX = null;
   };
 
@@ -199,13 +203,16 @@ export const createTextTool = () => {
     const activeEditor = editor;
     const activeShell = editorShell;
     const ctx = context;
-    const anchor = origin;
     const text = activeEditor.value;
     const fontSize = getRenderSize(ctx);
     const styles = activeEditorStyles || getStyleSet(ctx);
     const direction = activeEditor.dir === TEXT_DIRECTION_MODES.auto
       ? resolveTextDirection(text)
       : activeEditor.dir;
+    const anchor = {
+      x: getEditorTextAnchorX(editorBoxLeft ?? origin.x, activeEditor.offsetWidth, direction),
+      y: origin.y,
+    };
     const styleRanges = normalizeTextStyleRanges(activeEditor._styleRanges || [], text.length);
     // Clear references before remove(): remove() can synchronously emit blur.
     clearEditorReferences();
@@ -385,6 +392,7 @@ export const createTextTool = () => {
     editorShell = shell;
     context = ctx;
     origin = point;
+    editorBoxLeft = null;
     activeEditorStyles = getStyleSet(ctx);
     liveStyleRanges = [];
     lastKnownText = nextEditor.value;
@@ -569,6 +577,7 @@ export const createTextTool = () => {
         x: dragState.origin.x + (clientX - dragState.clientX) / zoom,
         y: dragState.origin.y + (clientY - dragState.clientY) / zoom,
       };
+      editorBoxLeft = dragState.editorBoxLeft + (clientX - dragState.clientX) / zoom;
       toolbarAnchorX = dragState.toolbarAnchorX + (clientX - dragState.clientX) / zoom;
       applyEditorStyle(ctx);
     };
@@ -583,6 +592,7 @@ export const createTextTool = () => {
         clientX: event.clientX,
         clientY: event.clientY,
         origin: { ...origin },
+        editorBoxLeft,
         toolbarAnchorX,
       };
       toolbar.setAttribute('aria-grabbed', 'true');
@@ -603,13 +613,16 @@ export const createTextTool = () => {
       if (!delta || !origin) return;
       event.preventDefault();
       origin = { x: origin.x + delta[0], y: origin.y + delta[1] };
+      editorBoxLeft += delta[0];
       toolbarAnchorX += delta[0];
       applyEditorStyle(ctx);
     });
 
     getEditorParent(ctx).appendChild(shell);
-    toolbarAnchorX = getEditorLeft(nextEditor, origin.x);
     applyEditorStyle(ctx);
+    editorBoxLeft = getInitialEditorLeft(nextEditor, origin.x);
+    toolbarAnchorX = editorBoxLeft;
+    syncToolbarWidth(ctx);
     if (typeof ResizeObserver === 'function') {
       editorResizeObserver = new ResizeObserver(() => syncToolbarWidth(ctx));
       editorResizeObserver.observe(nextEditor);
