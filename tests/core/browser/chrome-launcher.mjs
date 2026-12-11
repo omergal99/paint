@@ -66,6 +66,7 @@ const waitForPageTarget = async ({
 };
 
 export const launchHeadlessChrome = async ({
+  headless = true,
   discoveryTimeoutMs = DEFAULT_TEST_CONFIG.chromeDiscoveryTimeoutMs,
   timeoutMs = DEFAULT_TEST_CONFIG.chromeStartupTimeoutMs,
   pollIntervalMs = DEFAULT_TEST_CONFIG.pollIntervalMs,
@@ -76,8 +77,7 @@ export const launchHeadlessChrome = async ({
   throwIfAborted(signal);
   const profileDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'local-browser-test-'));
   const args = [
-    '--headless=new',
-    '--disable-gpu',
+    ...(headless ? ['--headless=new', '--disable-gpu'] : []),
     '--disable-extensions',
     '--disable-background-networking',
     '--disable-component-update',

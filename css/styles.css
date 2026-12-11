@@ -4534,8 +4534,8 @@ html[dir="rtl"] .resize-ghost {
 
 /* ===================== DIALOG ===================== */
 
-/* Dialog selection stays disabled after a reported Chrome 151 freeze; do not
-   restore it without a verified fix and a regression browser journey. */
+/* Dialog text remains selectable; performance hot paths are handled by the
+	locale observer and export pipeline rather than suppressing native selection. */
 dialog {
 	border: 1px solid var(--w10-border-strong);
 	border-radius: 4px;
@@ -4544,8 +4544,8 @@ dialog {
 	background: var(--w10-bg);
 	color: var(--w10-text);
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-	-webkit-user-select: none;
-	user-select: none;
+	-webkit-user-select: text;
+	user-select: text;
 }
 
 .dialog-frame {

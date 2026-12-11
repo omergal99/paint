@@ -1,6 +1,8 @@
 // Functional settings-dialog seam. It standardizes tab roles, panel
 // visibility, focus restoration, and URL-facing change notifications while
 // the composition root keeps feature-specific settings persistence.
+import { KEYBOARD_KEYS } from '../core/constants.js';
+import { getDiagnosticsService } from '../services/DiagnosticsService.js';
 
 export const createSettingsDialog = ({
   dialog,
@@ -52,6 +54,7 @@ export const createSettingsDialog = ({
   };
 
   const open = (name = 'general', trigger = document.activeElement) => {
+    getDiagnosticsService().record('settings', 'dialog-open', { tab: name });
     returnFocus = trigger instanceof HTMLElement ? trigger : null;
     if (!dialog?.open) dialog?.showModal();
     setTab(name);
@@ -122,4 +125,3 @@ export const createSettingsDialog = ({
 
   return Object.freeze({ bind, open, openSetting, close, setTab, sync, getTab: () => activeTab });
 };
-import { KEYBOARD_KEYS } from '../core/constants.js';

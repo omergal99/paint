@@ -8,6 +8,7 @@ import { assessImageAdmission } from '../storage/ImageAdmission.js';
 import { createBackgroundRemovalController } from '../background/BackgroundRemovalController.js';
 import { createBackgroundMaskEditor } from '../background/BackgroundMaskEditor.js';
 import { router } from './router.js';
+import { getDiagnosticsService } from '../services/DiagnosticsService.js';
 
 /**
  * @param {object} deps collaborators owned by main.js
@@ -355,8 +356,11 @@ fileInput.addEventListener('change', async (e) => {
 });
 
 const save = async () => {
+	const diagnostics = getDiagnosticsService();
+	const operationId = `save-png-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+	diagnostics.mark(`${operationId}:start`, { format: 'png' });
+	diagnostics.record('export', 'save-png-start', { operationId });
 	commitFloatingSelection();
-	if (shouldAutoSaveHistory()) sidebar.saveCurrentToHistory();
 	if (window.showSaveFilePicker) {
 		try {
 			if (!fileHandle) {
@@ -366,41 +370,63 @@ const save = async () => {
 				});
 			}
 			const writable = await fileHandle.createWritable();
+			diagnostics.mark(`${operationId}:encoding-start`);
 			const blob = await canvasManager.toBlob('image/png');
+			if (!(blob instanceof Blob)) throw new Error('PNG encoding failed');
+			diagnostics.mark(`${operationId}:encoding-end`, { blobSize: blob?.size || 0 });
+			diagnostics.measure(`${operationId}:encoding`, `${operationId}:encoding-start`, `${operationId}:encoding-end`);
 			await writable.write(blob);
 			await writable.close();
-			persistSession();
+			diagnostics.mark(`${operationId}:download-end`);
+			diagnostics.measure(`${operationId}:total`, `${operationId}:start`, `${operationId}:download-end`, { format: 'png' });
 			statusBar.flash('Saved');
 			document.title = 'paint - ' + fileHandle.name;
 			showToast('Successfully saved to ' + fileHandle.name, true);
 			return;
 		} catch (err) {
-			if (err.name === 'AbortError') return;
-			console.warn('File System Access save failed, falling back to download:', err);
+			if (err.name !== 'AbortError') console.error('Save failed:', err);
+			statusBar.flash('Save cancelled');
+		}
+	} else {
+		// Fallback: download the PNG blob.
+		try {
+			const blob = await canvasManager.toBlob('image/png');
+				if (!(blob instanceof Blob)) throw new Error('PNG encoding failed');
+			const url = URL.createObjectURL(blob);
+			const a = Object.assign(document.createElement('a'), {
+				href: url,
+				download: 'untitled.png',
+			});
+			document.body.appendChild(a);
+			a.click();
+			a.remove();
+			window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+			statusBar.flash('Saved');
+		} catch (err) {
+			console.error('Download PNG fallback failed:', err);
+			statusBar.flash('Image could not be saved');
 		}
 	}
-	await downloadPNG();
 }
 
-const downloadPNG = async () => {
+const downloadPNG = async (operationId = `download-png-${Date.now()}`) => {
+	const diagnostics = getDiagnosticsService();
+	diagnostics.mark(`${operationId}:encoding-start`);
 	const blob = await canvasManager.toBlob('image/png');
-	if (!(blob instanceof Blob) || !globalThis.URL?.createObjectURL) {
-		statusBar.flash('PNG download could not be prepared');
-		return false;
-	}
+	if (!(blob instanceof Blob)) throw new Error('PNG encoding failed');
+	diagnostics.mark(`${operationId}:encoding-end`, { blobSize: blob?.size || 0 });
+	diagnostics.measure(`${operationId}:encoding`, `${operationId}:encoding-start`, `${operationId}:encoding-end`, { format: 'png' });
 	const url = URL.createObjectURL(blob);
-	try {
-		const a = document.createElement('a');
-		a.href = url;
-		a.download = 'untitled.png';
-		a.click();
-		statusBar.flash('Downloaded as PNG');
-		document.title = 'paint - untitled.png';
-		showToast('Successfully downloaded untitled.png', true);
-		return true;
-	} finally {
-		window.setTimeout(() => URL.revokeObjectURL(url), 0);
-	}
+	const a = Object.assign(document.createElement('a'), {
+		href: url,
+		download: 'untitled.png',
+	});
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+	diagnostics.mark(`${operationId}:download-end`);
+	diagnostics.measure(`${operationId}:total`, `${operationId}:start`, `${operationId}:download-end`, { format: 'png' });
 }
 
 const SAVE_FORMATS = Object.freeze({
@@ -410,31 +436,30 @@ const SAVE_FORMATS = Object.freeze({
 });
 
 const saveImageAs = async (format, { region = null } = {}) => {
-	// Whole-image PNG keeps using the regular Save flow; a selection-scoped
-	// export (canvas context menu) always goes through the explicit export
-	// path below so it never swaps the document image for the region.
+	const diagnostics = getDiagnosticsService();
+	const operationId = `save-as-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+	diagnostics.mark(`${operationId}:start`, { format, region: Boolean(region) });
+	diagnostics.record('export', 'save-as-start', { operationId, format, region: Boolean(region) });
 	if (format === 'png' && !region) return save();
 	const selectedFormat = SAVE_FORMATS[format];
 	if (!selectedFormat) return false;
+
+	const hadFloatingSelection = Boolean(canvasManager.floatingCanvas && canvasManager.selection);
 	commitFloatingSelection();
-	if (shouldAutoSaveHistory()) sidebar.saveCurrentToHistory();
+	diagnostics.record('export', 'floating-selection-commit', { operationId, hadFloatingSelection });
 
 	try {
-		// `region` re-uses the same extraction the clipboard uses, so lasso
-		// bounds and floating pixels behave identically everywhere.
-		let source = region ? canvasManager.extractRegion(region) : canvasManager.canvas;
-		if (format === 'jpeg') {
-			const flattened = document.createElement('canvas');
-			flattened.width = source.width;
-			flattened.height = source.height;
-			const context = flattened.getContext('2d');
-			if (!context) throw new Error('Export canvas is unavailable');
-			context.fillStyle = '#fff';
-			context.fillRect(0, 0, flattened.width, flattened.height);
-			context.drawImage(source, 0, 0);
-			source = flattened;
-		}
-		const blob = await new Promise((resolve) => source.toBlob(resolve, selectedFormat.mime, 0.92));
+		diagnostics.record('export', 'source-composition-start', { operationId, region: Boolean(region) });
+		const source = region
+			? canvasManager.extractRegion(region)
+			: canvasManager.createCompositeCanvas();
+		diagnostics.record('export', 'source-composition-complete', { operationId, width: source.width, height: source.height });
+		diagnostics.mark(`${operationId}:encoding-start`, { width: source.width, height: source.height, mime: selectedFormat.mime });
+		const blob = await canvasManager.encodeSourceToBlob(source, selectedFormat.mime, 0.92, {
+			backgroundColor: format === 'jpeg' ? '#fff' : null,
+		});
+		diagnostics.mark(`${operationId}:encoding-end`, { blobSize: blob?.size || 0 });
+		diagnostics.measure(`${operationId}:encoding`, `${operationId}:encoding-start`, `${operationId}:encoding-end`, { mime: selectedFormat.mime });
 		if (!(blob instanceof Blob) || blob.type !== selectedFormat.mime) {
 			statusBar.flash(t('ui.exportFormatUnavailable'));
 			return false;
@@ -444,21 +469,27 @@ const saveImageAs = async (format, { region = null } = {}) => {
 			const link = document.createElement('a');
 			link.href = url;
 			link.download = `untitled${region ? '-selection' : ''}.${selectedFormat.extension}`;
+			diagnostics.record('export', 'download-click', { operationId, blobSize: blob.size });
 			link.click();
-			persistSession();
+			diagnostics.mark(`${operationId}:download-end`);
+			diagnostics.measure(`${operationId}:total`, `${operationId}:start`, `${operationId}:download-end`, { format });
 			const message = t('ui.exportedImage', { format: selectedFormat.extension.toUpperCase() });
+			diagnostics.record('export', 'success-message-ready', { operationId });
 			statusBar.flash(message);
+			diagnostics.record('export', 'status-flash-complete', { operationId });
 			showToast(message, true);
+			diagnostics.record('export', 'toast-created', { operationId });
 			return true;
 		} finally {
-			window.setTimeout(() => URL.revokeObjectURL(url), 0);
+			window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 		}
 	} catch (error) {
+		diagnostics.record('export', 'save-as-error', { operationId, error: String(error) });
 		console.warn('Image export failed:', error);
 		statusBar.flash(t('ui.exportFailed'));
 		return false;
 	}
-}
+};
 
 const showToast = (msg, success = true) => {
 	const toast = document.createElement('div');
@@ -469,7 +500,7 @@ const showToast = (msg, success = true) => {
 		toast.classList.add('hide');
 		setTimeout(() => toast.remove(), 300);
 	}, 3000);
-}
+};
 
 const crop = () => {
 	const sel = getSelection();
@@ -488,25 +519,24 @@ const crop = () => {
 	setSelection(null);
 	persistSession();
 	return true;
-}
+};
 
-  return Object.freeze({
-    fileInput,
-    persistSession,
-    // `fileHandle` is private to this closure; main.js clears it after a
-    // drop/import so the next Save does not reuse a stale picker handle.
-    resetFileHandle: () => { fileHandle = null; },
-    backgroundRemovalController,
-    selectAll,
-    deleteSelection,
-    newFile,
-    doNewFile,
-    getDefaultCanvasSize,
-    openFile,
-    importFile,
-    save,
-    saveImageAs,
-    showToast,
-    crop,
-  });
+return Object.freeze({
+	fileInput,
+	persistSession,
+	resetFileHandle: () => { fileHandle = null; },
+	backgroundRemovalController,
+	selectAll,
+	deleteSelection,
+	newFile,
+	doNewFile,
+	getDefaultCanvasSize,
+	openFile,
+	importFile,
+	save,
+	downloadPNG,
+	saveImageAs,
+	showToast,
+	crop,
+});
 };

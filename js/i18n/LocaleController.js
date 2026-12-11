@@ -12,6 +12,7 @@ import { createI18n, I18N_LOCALE_STORAGE_KEY, MESSAGE_CATALOGS, setDefaultLocale
 import { renderAnnotatedMessage } from './messageAnnotations.js';
 import { isRichTextMessage, renderRichText } from './richText.js';
 import { UI_TEXT_KEYS, UI_TEXT_PATTERNS } from './uiText.js';
+import { getDiagnosticsService } from '../services/DiagnosticsService.js';
 
 const STATUS_LABELS = Object.freeze({ ready: 'ready', planned: 'planned' });
 
@@ -183,6 +184,8 @@ export const createLocaleController = ({
 	};
 
 	const apply = (locale = i18n.getLocale(), { persist = true } = {}) => {
+		const diagnostics = getDiagnosticsService();
+		const startedAt = diagnostics.isEnabled() ? performance.now() : null;
 		const normalized = normalizeLocale(locale);
 		// A saved locale can outlive a catalog rollout. Keep the document and
 		// selector coherent by falling back to the reviewed default until the
@@ -204,6 +207,10 @@ export const createLocaleController = ({
 		updateStatus(metadata);
 		renderBrowserLanguage();
 		safeDispatch(root, activeLocale, metadata, resolveDirection(metadata));
+		if (startedAt !== null) diagnostics.record('locale', 'apply-complete', {
+			locale: activeLocale,
+			durationMs: performance.now() - startedAt,
+		});
 		return activeLocale;
 	};
 
@@ -216,9 +223,14 @@ export const createLocaleController = ({
 			observer?.disconnect?.();
 			observer = new globalThis.MutationObserver((records) => {
 				if (applying) return;
-			const additions = records.flatMap((record) => [record.target, ...record.addedNodes])
-				.filter((node) => node?.nodeType === 1);
-				if (additions.length === 0) return;
+				const additions = new Set();
+				records.forEach((record) => {
+					record.addedNodes.forEach((node) => {
+						if (node?.nodeType === 1) additions.add(node);
+						else if (node?.nodeType === 3 && record.target?.nodeType === 1) additions.add(record.target);
+					});
+				});
+				if (additions.size === 0) return;
 				applying = true;
 				try { additions.forEach((node) => applyTranslations(node, i18n, annotationLinks)); } finally { applying = false; }
 			});

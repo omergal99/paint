@@ -104,6 +104,7 @@ export const runLocalBrowserSuite = async ({
     });
     throwIfAborted(signal);
     chrome = await launchHeadlessChrome({
+      headless: config.headless,
       discoveryTimeoutMs: config.chromeDiscoveryTimeoutMs,
       timeoutMs: config.chromeStartupTimeoutMs,
       pollIntervalMs: config.pollIntervalMs,
@@ -187,6 +188,7 @@ export const runLocalBrowserSuite = async ({
       colorScheme: config.colorScheme,
       reducedMotion: config.reducedMotion,
       deviceScaleFactor: config.deviceScaleFactor,
+      headless: config.headless,
     }),
   });
 };

@@ -40,6 +40,7 @@ export const createBrowserSession = async ({ webSocketUrl, config = createTestCo
     closeTimeoutMs: config.browserCloseTimeoutMs,
   });
   const consoleErrors = [];
+  const debugMessages = [];
   const uncaughtExceptions = [];
   const browserLogErrors = [];
   const externalRequests = [];
@@ -57,9 +58,13 @@ export const createBrowserSession = async ({ webSocketUrl, config = createTestCo
     cdp.on('Runtime.exceptionThrown', ({ exceptionDetails }) => {
       uncaughtExceptions.push(describeException(exceptionDetails));
     });
-    cdp.on('Runtime.consoleAPICalled', ({ type, args = [] }) => {
-      if (type !== 'error') return;
-      consoleErrors.push(args.map((argument) => argument.value ?? argument.description ?? '').join(' '));
+    cdp.on('Runtime.consoleAPICalled', ({ type, args = [], timestamp }) => {
+      const message = args.map((argument) => argument.value ?? argument.description ?? '').join(' ');
+      if (type === 'error') consoleErrors.push(message);
+      else if (type === 'debug' && message.startsWith('[paint:')) {
+        debugMessages.push({ timestamp, message });
+        if (debugMessages.length > 200) debugMessages.shift();
+      }
     });
     cdp.on('Log.entryAdded', ({ entry }) => {
       if (entry.level === 'error') browserLogErrors.push(entry.text || 'Browser log error');
@@ -218,6 +223,13 @@ export const createBrowserSession = async ({ webSocketUrl, config = createTestCo
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
       await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
     };
+    const mouseDoubleClick = async ({ x, y } = {}) => {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+      for (const clickCount of [1, 2]) {
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount });
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount });
+      }
+    };
     const mouseDrag = async ({ fromX, fromY, toX, toY } = {}) => {
       await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: fromX, y: fromY });
       await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: fromX, y: fromY, button: 'left', buttons: 1, clickCount: 1 });
@@ -250,6 +262,7 @@ export const createBrowserSession = async ({ webSocketUrl, config = createTestCo
     };
     const diagnostics = () => Object.freeze({
       consoleErrors: [...new Set(consoleErrors)],
+      debugMessages: [...debugMessages],
       uncaughtExceptions: [...new Set(uncaughtExceptions)],
       browserLogErrors: [...new Set(browserLogErrors)],
       unexpectedNetworkRequests: [...new Set(externalRequests)],
@@ -270,11 +283,13 @@ export const createBrowserSession = async ({ webSocketUrl, config = createTestCo
       clearOrigin,
       clearSessionStorageBeforeNextNavigation,
       mouseClick,
+      mouseDoubleClick,
       mouseDrag,
       touchDrag,
       captureScreenshot,
       clearBrowserErrors: () => {
         consoleErrors.length = 0;
+        debugMessages.length = 0;
         uncaughtExceptions.length = 0;
         browserLogErrors.length = 0;
         externalRequests.length = 0;

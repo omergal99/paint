@@ -892,7 +892,6 @@ test('History auto-save toggle + export-all are wired and guarded', () => {
   assert.match(main, /shouldAutoSaveHistory,/);
   assert.match(main, /shouldAutoSaveOnClose\(\)/);
   assert.match(fileActions, /if \(shouldAutoSaveHistory\(\)\) await sidebar\.saveCurrentToHistory/);
-  assert.match(fileActions, /if \(shouldAutoSaveHistory\(\)\) sidebar\.saveCurrentToHistory/);
   assert.match(main, /if \(shouldAutoSaveOnClose\(\)\) sidebar\.saveCurrentToHistory/);
   assert.match(read('js/app/historyControls.js'), /exportAllHistory\(\)/);
 });

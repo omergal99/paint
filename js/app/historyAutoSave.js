@@ -4,6 +4,7 @@ import {
 	isValidAutoSaveActionsPerSave,
 	isValidAutoSaveIntervalSeconds,
 } from '../core/constants.js';
+import { getDiagnosticsService } from '../services/DiagnosticsService.js';
 
 const isChangeDrivenMode = (mode) => [
 	AUTOSAVE_MODES.all,
@@ -66,23 +67,33 @@ export const createHistoryAutoSaveController = ({
 	};
 
 	const persistPending = async () => {
-		if (!pending || saving) return false;
+		const diagnostics = getDiagnosticsService();
+		diagnostics.record('history-autosave', 'persist-start', { pending, saving });
+		if (!pending || saving) {
+			diagnostics.record('history-autosave', 'persist-skipped', { pending, saving });
+			return false;
+		}
 		const configuration = readConfiguration();
 		if (!configuration.enabled || !isChangeDrivenMode(configuration.mode)) {
 			pending = false;
+			diagnostics.record('history-autosave', 'persist-disabled', { mode: configuration.mode });
 			return false;
 		}
 		pending = false;
 		saving = true;
+		diagnostics.record('history-autosave', 'capture-start', {});
 		try {
 			const saved = await saveCurrentToHistory?.();
 			if (saved === true) lastSavedAt = now();
+			diagnostics.record('history-autosave', 'capture-end', { saved });
 			return saved === true;
 		} catch (error) {
 			console.warn('Unable to auto-save current document to history:', error);
+			diagnostics.record('history-autosave', 'capture-error', { error: String(error) });
 			return false;
 		} finally {
 			saving = false;
+			diagnostics.record('history-autosave', 'persist-end', { pending });
 			if (pending) schedulePending();
 		}
 	};
@@ -113,6 +124,7 @@ export const createHistoryAutoSaveController = ({
 	};
 
 	const onDocumentChanged = () => {
+		getDiagnosticsService().record('history-autosave', 'document-changed', { saving, pending, actionCount });
 		const configuration = readConfiguration();
 		if (!configuration.enabled) return;
 		if (configuration.mode === AUTOSAVE_MODES.all) {

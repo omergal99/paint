@@ -9,6 +9,7 @@ import { assessImageAdmission } from '../storage/ImageAdmission.js';
 import { EVENTS } from '../core/constants.js';
 import { LEGACY_WORKING_CANVAS_KEY } from '../storage.js';
 import { traceSelectionPath } from '../services/selection/selectionGeometry.js';
+import { getDiagnosticsService } from '../services/DiagnosticsService.js';
 
 // Memory guard for shape-layer measurement: reading more than this many pixels
 // in one getImageData call (16M px ≈ 64 MB RGBA) risks a failed allocation on
@@ -71,6 +72,8 @@ export class CanvasManager {
     this._cleanSignature = this._pixelsSignature();
 
     this.onSizeChange = null; // callback(width, height)
+
+    this._encoderWorker = null;
   }
 
   // True while the canvas still holds exactly the blank background it was
@@ -165,6 +168,11 @@ export class CanvasManager {
   }
 
   persistToStorage() {
+    const diagnostics = getDiagnosticsService();
+    const operationId = `document-change-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    diagnostics.mark(`${operationId}:start`, { width: this.width, height: this.height });
+    diagnostics.record('document', 'persist-request', { operationId, width: this.width, height: this.height });
+
     // IndexedDB owns working-document persistence. This method deliberately
     // remains the synchronous mutation boundary for old tools: it emits one
     // change signal and lets the serial Blob autosaver encode outside the
@@ -175,6 +183,8 @@ export class CanvasManager {
     if (target?.dispatchEvent && typeof CustomEvent !== 'undefined') {
       target.dispatchEvent(new CustomEvent('paint:changed', { detail }));
     }
+    diagnostics.mark(`${operationId}:end`, { width: this.width, height: this.height });
+    diagnostics.measure(`${operationId}:emit`, `${operationId}:start`, `${operationId}:end`, { width: this.width, height: this.height });
   }
 
   clearStoredState() {
@@ -586,6 +596,155 @@ export class CanvasManager {
 
   toBlob(type = 'image/png') {
     const source = this.createCompositeCanvas();
-    return new Promise((resolve) => source.toBlob(resolve, type));
+    return this.encodeSourceToBlob(source, type);
+  }
+
+  async encodeSourceToBlob(source, type = 'image/png', quality, { backgroundColor = null } = {}) {
+    const diagnostics = getDiagnosticsService();
+    const operationId = `canvas-blob-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    diagnostics.mark(`${operationId}:start`, { type, width: source.width, height: source.height });
+
+    const fallback = () => new Promise((resolve) => {
+      try {
+        let fallbackSource = source;
+        if (backgroundColor) {
+          fallbackSource = document.createElement('canvas');
+          fallbackSource.width = source.width;
+          fallbackSource.height = source.height;
+          const context = fallbackSource.getContext('2d');
+          if (!context) {
+            resolve(null);
+            return;
+          }
+          context.fillStyle = backgroundColor;
+          context.fillRect(0, 0, fallbackSource.width, fallbackSource.height);
+          context.drawImage(source, 0, 0);
+        }
+        fallbackSource.toBlob((blob) => {
+          diagnostics.mark(`${operationId}:fallback-end`, { blobSize: blob?.size || 0 });
+          resolve(blob || null);
+        }, type, quality);
+      } catch {
+        resolve(null);
+      }
+    });
+
+    if (typeof OffscreenCanvas === 'undefined') {
+      return fallback();
+    }
+
+    // Transferring an ImageBitmap created from a DOM canvas can synchronously
+    // stall some headed GPU/compositor combinations before the worker receives
+    // it. Keep app-owned canvases on the browser's async OffscreenCanvas
+    // encoder path; reserve the worker path for non-DOM canvas sources.
+    if (typeof HTMLCanvasElement === 'function' && source instanceof HTMLCanvasElement) {
+      try {
+        const offscreen = new OffscreenCanvas(source.width, source.height);
+        const context = offscreen.getContext('2d');
+        if (!context) return fallback();
+        if (backgroundColor) {
+          context.fillStyle = backgroundColor;
+          context.fillRect(0, 0, offscreen.width, offscreen.height);
+        }
+        context.drawImage(source, 0, 0);
+        diagnostics.record('canvas', 'offscreen-encoding-start', { operationId, type, width: source.width, height: source.height });
+        const blob = await offscreen.convertToBlob({
+          type,
+          quality: quality ?? (type === 'image/jpeg' || type === 'image/webp' ? 0.92 : undefined),
+        });
+        diagnostics.record('canvas', 'offscreen-encoding-complete', { operationId, type: blob.type, blobSize: blob.size });
+        return blob;
+      } catch (error) {
+        diagnostics.record('canvas', 'offscreen-encoding-error', { operationId, error: String(error?.message || error) });
+        return fallback();
+      }
+    }
+
+    if (typeof Worker === 'undefined' || typeof createImageBitmap !== 'function') return fallback();
+
+    return (async () => {
+      let bitmap = null;
+      diagnostics.record('canvas', 'bitmap-create-start', { operationId, width: source.width, height: source.height });
+      try {
+        bitmap = await createImageBitmap(source);
+        diagnostics.record('canvas', 'bitmap-create-complete', { operationId });
+      } catch (error) {
+        diagnostics.record('canvas', 'bitmap-create-error', { operationId, error: String(error?.message || error) });
+        return fallback();
+      }
+
+      let worker;
+      try {
+        worker = this._encoderWorker
+          || (this._encoderWorker = new Worker(new URL('../workers/canvasEncoder.worker.js', import.meta.url), { type: 'module' }));
+      } catch (error) {
+        diagnostics.record('canvas', 'worker-create-error', { operationId, error: String(error?.message || error) });
+        return fallback();
+      }
+      const requestId = operationId;
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const cleanup = () => {
+          clearTimeout(timeout);
+          worker.removeEventListener('message', handleMessage);
+          worker.removeEventListener('error', handleError);
+        };
+        const timeout = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          bitmap?.close?.();
+          diagnostics.record('canvas', 'worker-encoding-timeout', { operationId, timeoutMs: 10000 });
+          resolve(fallback());
+        }, 10000);
+        const handleMessage = (event) => {
+          if (event.data?.requestId !== requestId) return;
+          if (event.data.phase === 'received') {
+            diagnostics.record('canvas', 'worker-request-received', { operationId });
+            return;
+          }
+          if (settled) return;
+          settled = true;
+          cleanup();
+          bitmap?.close?.();
+          diagnostics.record('canvas', 'worker-response-received', { operationId, ok: event.data.ok === true });
+          if (event.data.ok && event.data.blob instanceof Blob) {
+            diagnostics.mark(`${operationId}:worker-end`, { blobSize: event.data.blob.size });
+            resolve(event.data.blob);
+          } else {
+            diagnostics.record('canvas', 'worker-encoding-error', { operationId, error: event.data.error });
+            resolve(fallback());
+          }
+        };
+        const handleError = (event) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          bitmap?.close?.();
+          diagnostics.record('canvas', 'worker-error', { operationId, error: String(event?.message || event) });
+          resolve(fallback());
+        };
+        worker.addEventListener('message', handleMessage);
+        worker.addEventListener('error', handleError);
+        diagnostics.record('canvas', 'worker-request-dispatched', { operationId, type, width: source.width, height: source.height });
+        try {
+          worker.postMessage({
+            requestId,
+            bitmap,
+            type,
+            quality: quality ?? (type === 'image/jpeg' || type === 'image/webp' ? 0.92 : undefined),
+            backgroundColor,
+          }, [bitmap]);
+          bitmap = null;
+        } catch (error) {
+          settled = true;
+          cleanup();
+          bitmap?.close?.();
+          diagnostics.record('canvas', 'worker-post-error', { operationId, error: String(error?.message || error) });
+          resolve(fallback());
+        }
+      });
+    })();
   }
 }

@@ -441,19 +441,51 @@ export class Sidebar {
 		});
 	}
 
+	// Wrap an async operation with a timeout so a hung canvas encode or reader
+	// cannot freeze the entire application forever.
+	async withTimeout(promise, ms, label) {
+		let timer;
+		const timeout = new Promise((_, reject) => {
+			timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+		});
+		try {
+			return await Promise.race([promise, timeout]);
+		} finally {
+			if (timer) clearTimeout(timer);
+		}
+	}
+
 	async saveCurrentToHistory() {
 		if (!this.globalHistory.historyEnabled || this.canvasManager.isCleanDocument?.() === true) return false;
 		if (!await this.ensureHistoryReady()) return false;
-		const blob = await this.canvasManager.toBlob('image/png');
+
+		const blob = await this.withTimeout(
+			this.canvasManager.toBlob('image/png'),
+			10000,
+			'canvas toBlob'
+		);
+		if (!blob) {
+			console.warn('History save: canvas toBlob returned no data.');
+			return false;
+		}
+
 		const width = Number(this.canvasManager.canvas.width);
 		const height = Number(this.canvasManager.canvas.height);
 
-		const dataUrl = await new Promise((resolve, reject) => {
-			const reader = new FileReader();
-			reader.onload = () => resolve(reader.result);
-			reader.onerror = () => reject(reader.error);
-			reader.readAsDataURL(blob);
-		});
+		const dataUrl = await this.withTimeout(
+			new Promise((resolve, reject) => {
+				const reader = new FileReader();
+				reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+				reader.onerror = () => reject(reader.error || new Error('FileReader failed'));
+				reader.readAsDataURL(blob);
+			}),
+			10000,
+			'FileReader readAsDataURL'
+		);
+		if (!dataUrl) {
+			console.warn('History save: FileReader returned no data.');
+			return false;
+		}
 
 		const saved = await this.saveDataUrlToHistory(dataUrl, width, height);
 		// beforeunload also places a synchronous fallback in localStorage. If the

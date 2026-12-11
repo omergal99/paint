@@ -40,9 +40,6 @@ const getSessionStorageSafely = () => {
   try { return globalThis.sessionStorage; } catch { return null; }
 }
 
-const canvasDataUrl = (canvasManager) => canvasManager.toDataURL?.('image/png')
-  || canvasManager.canvas?.toDataURL?.('image/png');
-
 const readDimension = (primary, fallback) => {
   const value = Number(primary);
   if (Number.isFinite(value)) return value;
@@ -348,22 +345,6 @@ export class HistoryManager {
       return entry;
     }
 
-    // Compatibility for tiny test doubles and older browser implementations
-    // without toBlob. This is intentionally the exception, never the normal
-    // browser history path.
-    try {
-      const dataUrl = canvasDataUrl(this.canvasManager);
-      if (!isInlineDataUrl(dataUrl)) throw new Error('Canvas snapshot unavailable');
-      entry.dataUrl = dataUrl;
-      entry._placeholderPreview = false;
-      entry.byteSize = estimateHistoryEntryBytes(entry);
-      entry.ready = Promise.resolve(entry);
-    } catch {
-      entry.failed = true;
-      entry.dataUrl = null;
-      entry._placeholderPreview = false;
-      entry.ready = Promise.resolve(null);
-    }
     return entry;
   }
 
@@ -813,7 +794,7 @@ export class HistoryManager {
   }
 
   // Release browser-owned object URLs when a document/tab owner goes away.
-  // Any previously persisted small sessionStorage backup is intentionally kept.
+  // Any previously persisted short-sessionStorage backup is intentionally kept.
   dispose() {
     if (this._disposed) return;
     this.eventTarget?.removeEventListener?.('pagehide', this._sessionLifecycleHandler);
@@ -941,6 +922,34 @@ export class HistoryManager {
     // Phase 2 step-04: publish undo/redo state so every surface (ribbon,
     // sidebar History tab, mirror actions) subscribes instead of polling.
     this.eventTarget?.dispatchEvent?.(new CustomEvent(EVENTS.historyChanged, { detail: { canUndo, canRedo } }));
+  }
+
+  /** Release all held resources: pending entries, object URLs, and queued operations. */
+  dispose() {
+    if (this._disposed) return;
+    this._disposed = true;
+
+    // Stop listening to lifecycle events.
+    this.eventTarget?.removeEventListener?.('pagehide', this._sessionLifecycleHandler);
+
+    // Release every managed entry (revokes object URLs, drops blobs).
+    this._releaseEntries([...this.undoStack, ...this.redoStack]);
+    this.undoStack.length = 0;
+    this.redoStack.length = 0;
+    if (this._currentEntry) {
+      this._releaseEntry(this._currentEntry);
+      this._currentEntry = null;
+      this._currentSignature = null;
+    }
+    if (this._transaction?.entry) {
+      this._releaseEntry(this._transaction.entry);
+      this._transaction.entry = null;
+    }
+    this._pendingEntries.clear();
+
+    // Reset the operation chain so no stale promise keeps resolving.
+    this._operationTail = Promise.resolve();
+    this._operationInFlight = false;
   }
 }
 

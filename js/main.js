@@ -54,6 +54,7 @@ import {
   releaseCanvasLoading,
 } from "./core/initAppLoadingService.js";
 import { markBoot } from "./app/bootTiming.js";
+import { getDiagnosticsService } from "./services/DiagnosticsService.js";
 import {
   createPencilTool,
   createBrushTool,
@@ -163,6 +164,7 @@ import { createPaintDocument } from "./core/DocumentContract.js";
 import { createSessionService } from "./session/SessionService.js";
 import { createActionDispatcher } from "./ui/ActionDispatcher.js";
 
+getDiagnosticsService();
 markBoot("boot:start");
 standardizeDialogFrames({ root: document });
 
@@ -2910,6 +2912,7 @@ const destroyEditor = () => {
   // makes a future document/tab host safe to dispose without retaining canvas
   // pointer handlers, geometry observers, history Blob URLs, or panel frames.
   historyManager.persistSession();
+  historyManager.dispose();
   historyControls.destroy();
   dataTagObserver?.disconnect();
   imageDropController.destroy();

@@ -5,6 +5,7 @@
 
 import { EVENTS, LIMITS, SCHEMA_VERSIONS } from './core/constants.js';
 import { assessImageAdmission } from './storage/ImageAdmission.js';
+import { getDiagnosticsService } from './services/DiagnosticsService.js';
 
 export const WORKSPACE_DATABASE_NAME = 'paint-workspace';
 export const WORKSPACE_STORE_NAME = 'documents';
@@ -136,7 +137,13 @@ export const openWorkspaceDatabase = ({ indexedDb = getIndexedDb() } = {}) => ne
 	request.onerror = () => reject(request.error || new Error('Unable to open IndexedDB'));
 	request.onsuccess = () => {
 		const database = request.result;
-		database.onversionchange = () => database.close();
+		database.onversionchange = () => {
+			getDiagnosticsService().record('indexeddb', 'working-versionchange', { database: WORKSPACE_DATABASE_NAME });
+			database.close();
+		};
+		database.onclose = () => {
+			getDiagnosticsService().record('indexeddb', 'working-close', { database: WORKSPACE_DATABASE_NAME });
+		};
 		resolve(database);
 	};
 });
@@ -160,6 +167,12 @@ const requestTransaction = async (mode, operation, { indexedDb } = {}) => {
 		};
 		try {
 			const transaction = database.transaction(WORKSPACE_STORE_NAME, mode);
+			getDiagnosticsService().trackTransaction(transaction, {
+				database: WORKSPACE_DATABASE_NAME,
+				store: WORKSPACE_STORE_NAME,
+				mode,
+				operation: operation.name || 'working-canvas-request',
+			});
 			const store = transaction.objectStore(WORKSPACE_STORE_NAME);
 			request = operation(store);
 			request.onsuccess = () => { requestResult = request.result; };
@@ -365,6 +378,9 @@ export const installCanvasAutosave = ({
 	};
 
 	const schedule = () => {
+		const diagnostics = getDiagnosticsService();
+		diagnostics.record('storage', 'schedule', { changed, database: WORKSPACE_DATABASE_NAME });
+		diagnostics.record('storage', 'schedule-timer', { changed, database: WORKSPACE_DATABASE_NAME });
 		if (disposed) return;
 		changed += 1;
 		if (timer !== null) clearTimer(timer);

@@ -17,6 +17,7 @@ export const DEFAULT_TEST_CONFIG = Object.freeze({
   artifactDirectory: 'output/test-artifacts',
   screenshotOnFailure: true,
   diagnosticScreenshots: false,
+  headless: true,
 });
 
 const ENV_KEYS = Object.freeze({
@@ -95,10 +96,11 @@ export const createTestConfig = ({
     if (raw === undefined || raw === '') continue;
     applyOverrides(config, { [key]: raw });
   }
-  for (const key of ['screenshotOnFailure', 'diagnosticScreenshots']) {
-    const envName = key === 'screenshotOnFailure'
-      ? 'LOCAL_BROWSER_SCREENSHOT_ON_FAILURE'
-      : 'LOCAL_BROWSER_DIAGNOSTIC_SCREENSHOTS';
+  for (const [key, envName] of Object.entries({
+    screenshotOnFailure: 'LOCAL_BROWSER_SCREENSHOT_ON_FAILURE',
+    diagnosticScreenshots: 'LOCAL_BROWSER_DIAGNOSTIC_SCREENSHOTS',
+    headless: 'LOCAL_BROWSER_HEADLESS',
+  })) {
     const raw = env[envName];
     if (raw === undefined || raw === '') continue;
     if (raw !== 'true' && raw !== 'false') {
@@ -134,5 +136,6 @@ export const configToEnvironment = (config) => Object.freeze({
   LOCAL_BROWSER_ARTIFACT_DIR: config.artifactDirectory,
   LOCAL_BROWSER_SCREENSHOT_ON_FAILURE: String(config.screenshotOnFailure),
   LOCAL_BROWSER_DIAGNOSTIC_SCREENSHOTS: String(config.diagnosticScreenshots),
+  LOCAL_BROWSER_HEADLESS: String(config.headless),
 });
 

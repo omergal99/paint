@@ -267,6 +267,7 @@ export const createTextSelectionOverlay = ({
 		select,
 		deleteSelected,
 		clear() {
+			if (selectedId === null && dragState === null) return;
 			selectedId = null;
 			dragState = null;
 			render(store?.getAll?.() || []);

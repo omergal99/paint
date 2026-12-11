@@ -25,13 +25,16 @@ export const createPaintAdapter = async ({ browser, baseUrl } = {}) => {
     height,
     mobile = false,
     deviceScaleFactor,
+    query = '',
   } = {}) => {
     const origin = new URL(baseUrl).origin;
+    const appUrl = new URL(baseUrl);
+    appUrl.search = query;
     await browser.clearOrigin(origin);
     await browser.setViewport({ width, height, mobile, deviceScaleFactor });
     const sessionResetScript = await browser.clearSessionStorageBeforeNextNavigation(origin);
     try {
-      await browser.navigate(baseUrl);
+      await browser.navigate(appUrl.href);
       await browser.waitForApplication(
         'window.__paintLocalTestReady === true && document.querySelector("#paint-canvas")?.width > 0'
           + ' && document.querySelector("#ribbon")?.classList.contains("ribbon-loading") === false',
