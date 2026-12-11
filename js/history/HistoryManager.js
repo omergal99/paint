@@ -36,6 +36,9 @@ const isBlobLike = (value) => value
 
 const isInlineDataUrl = (value) => typeof value === 'string' && value.startsWith('data:');
 
+const canvasDataUrl = (canvasManager) => canvasManager.toDataURL?.('image/png')
+  || canvasManager.canvas?.toDataURL?.('image/png');
+
 const getSessionStorageSafely = () => {
   try { return globalThis.sessionStorage; } catch { return null; }
 }
@@ -345,6 +348,20 @@ export class HistoryManager {
       return entry;
     }
 
+    // Keep legacy data-URL capture for test doubles and browsers without toBlob.
+    try {
+      const dataUrl = canvasDataUrl(this.canvasManager);
+      if (!isInlineDataUrl(dataUrl)) throw new Error('Canvas snapshot unavailable');
+      entry.dataUrl = dataUrl;
+      entry._placeholderPreview = false;
+      entry.byteSize = estimateHistoryEntryBytes(entry);
+      entry.ready = Promise.resolve(entry);
+    } catch {
+      entry.failed = true;
+      entry.dataUrl = null;
+      entry._placeholderPreview = false;
+      entry.ready = Promise.resolve(null);
+    }
     return entry;
   }
 
