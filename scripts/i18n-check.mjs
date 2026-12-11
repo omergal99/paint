@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 
 import {
 	EN_MESSAGES,
-	MESSAGE_CATALOGS,
 	ANNOTATED_MESSAGE_KEYS,
 	findInvalidAnnotatedMessages,
 	getMessageTemplate,
@@ -12,6 +11,7 @@ import {
 	listMessageKeys,
 	RICH_TEXT_MESSAGE_KEYS,
 } from '../js/i18n/messages.js';
+import { MESSAGE_CATALOGS } from '../js/i18n/catalogs/allCatalogs.js';
 import { inspectMessageAnnotations, isAnnotatedMessage } from '../js/i18n/messageAnnotations.js';
 import { validateRichTextTranslations } from '../js/i18n/richText.js';
 import { UI_TEXT_KEYS, UI_TEXT_PATTERNS } from '../js/i18n/uiText.js';

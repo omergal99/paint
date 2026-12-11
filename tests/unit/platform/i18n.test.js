@@ -11,13 +11,13 @@ import {
 	findInvalidAnnotatedMessages,
 	findMissingMessageKeys,
 	I18N_LOCALE_STORAGE_KEY,
-	MESSAGE_CATALOGS,
 	setDefaultLocale,
 	listMessageKeys,
 	REQUIRED_MESSAGE_KEYS,
 	t,
 	getMessageDefinition,
 } from '../../../js/i18n/messages.js';
+import { MESSAGE_CATALOGS } from '../../../js/i18n/catalogs/allCatalogs.js';
 import { ES_MESSAGES } from '../../../js/i18n/catalogs/es.js';
 import {
 	DEFAULT_LOCALE,
@@ -74,9 +74,9 @@ test('t interpolates text values, preserves an omitted placeholder, and has a st
 	assert.equal(t('status.imageOpened', { name: 'sunset.png' }), 'Opened sunset.png');
 	assert.equal(t('status.imageOpened'), 'Opened {name}');
 	assert.equal(t('missing.message'), '[missing:missing.message]');
-	setDefaultLocale('es');
+	setDefaultLocale('es', MESSAGE_CATALOGS.es);
 	assert.equal(t('common.actions.save'), 'Guardar');
-	setDefaultLocale('en');
+	setDefaultLocale('en', MESSAGE_CATALOGS.en);
 	const richI18n = createI18n({
 		locale: 'he',
 		catalogs: {
@@ -369,7 +369,7 @@ test('locale registry keeps language mapping, fallback, and RTL metadata explici
 	assert.deepEqual(Object.keys(LOCALE_METADATA), SUPPORTED_LOCALES);
 });
 
-test('locale controller renders every reviewed option and restores a saved locale', () => {
+test('locale controller renders every reviewed option and restores a saved locale', async () => {
 	const options = [];
 	const select = {
 		value: '',
@@ -387,6 +387,7 @@ test('locale controller renders every reviewed option and restores a saved local
 	const storage = memoryStorage({ [I18N_LOCALE_STORAGE_KEY]: 'ar' });
 	const controller = createLocaleController({ root, select, status, storage });
 	controller.bind();
+	await controller.ready;
 	assert.equal(controller.getLocale(), 'ar');
 	assert.equal(select.value, 'ar');
 	assert.equal(root.lang, 'ar');
@@ -400,7 +401,7 @@ test('locale controller renders every reviewed option and restores a saved local
 	assert.equal(root.dir, 'rtl');
 });
 
-test('locale controller renders Rich Text labels as DOM nodes without losing spaces', () => {
+test('locale controller renders Rich Text labels as DOM nodes without losing spaces', async () => {
 	class Node {
 		constructor(type, value = '') {
 			this.type = type;
@@ -433,12 +434,82 @@ test('locale controller renders Rich Text labels as DOM nodes without losing spa
 	};
 	const controller = createLocaleController({ root, storage: memoryStorage() });
 	controller.bind();
+	await controller.ready;
 	assert.equal(label.children.length, 1);
 	assert.equal(label.children[0].type, 'fragment');
 	assert.deepEqual(
 		label.children[0].children.map((node) => node.type === 'text' ? node.value : `<${node.type}>${node.children[0].value}</${node.type}>`),
 		['Show ', '<strong>selection</strong>', ' size'],
 	);
+});
+
+test('locale changes load only the selected catalog and yield while translating the document', async () => {
+	const handlers = new Map();
+	const createElement = (initial = {}) => ({
+		...initial,
+		getAttribute(name) { return this[name] ?? null; },
+		setAttribute(name, value) { this[name] = value; },
+		hasAttribute(name) { return this[name] !== undefined; },
+	});
+	const labels = Array.from({ length: 250 }, () => ({
+		...createElement({ 'data-i18n': 'common.actions.save' }),
+		nodeType: 1,
+		tagName: 'SPAN',
+		children: [],
+		childNodes: [],
+		textContent: '',
+	}));
+	const root = {
+		...createElement(),
+		nodeType: 1,
+		tagName: 'HTML',
+		dataset: {},
+		children: labels,
+		childNodes: [],
+		ownerDocument: { createElement: () => ({ dataset: {} }) },
+		querySelectorAll: () => labels,
+		dispatchEvent: () => true,
+	};
+	const select = {
+		value: '',
+		replaceChildren: () => {},
+		append: () => {},
+		addEventListener: (name, handler) => handlers.set(name, handler),
+	};
+	const loaded = [];
+	let resolveSpanish;
+	let yielded = 0;
+	const controller = createLocaleController({
+		root,
+		select,
+		storage: memoryStorage({ [I18N_LOCALE_STORAGE_KEY]: 'en' }),
+		loadCatalog: async (locale) => {
+			loaded.push(locale);
+			if (locale === 'es') {
+				return new Promise((resolve) => { resolveSpanish = resolve; });
+			}
+			return { common: { actions: { save: 'Enregistrer' } } };
+		},
+		yieldToMainTask: async () => {
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			yielded += 1;
+		},
+	});
+	controller.bind();
+	await controller.ready;
+	assert.deepEqual(loaded, [], 'English startup must not load other locale catalogs');
+
+	select.value = 'es';
+	const staleSelection = handlers.get('change')();
+	select.value = 'fr';
+	await handlers.get('change')();
+	resolveSpanish({ common: { actions: { save: 'Guardar' } } });
+	await staleSelection;
+	assert.deepEqual(loaded, ['es', 'fr']);
+	assert.equal(controller.getLocale(), 'fr', 'a late catalog cannot override the latest selection');
+	assert.equal(select.value, 'fr');
+	assert.ok(yielded >= 2, 'large translations yield between bounded batches');
+	assert.ok(labels.every((label) => label.textContent === 'Enregistrer'));
 });
 
 test('Spanish catalog is complete before the locale is marked ready', () => {

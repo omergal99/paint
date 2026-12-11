@@ -12,14 +12,7 @@ import {
 	isAnnotatedMessage,
 } from './messageAnnotations.js';
 import { getRichTextPlainText, isRichTextMessage } from './richText.js';
-import { ES_MESSAGES } from './catalogs/es.js';
 import { UI_TEXT_KEYS } from './uiText.js';
-import { PT_BR_MESSAGES, initializePtBr } from './catalogs/pt-br.js';
-import { FR_MESSAGES, initializeFr } from './catalogs/fr.js';
-import { DE_MESSAGES, initializeDe } from './catalogs/de.js';
-import { AR_MESSAGES, initializeAr } from './catalogs/ar.js';
-import { JA_MESSAGES, initializeJa } from './catalogs/ja.js';
-import { HE_MESSAGES, initializeHe } from './catalogs/he.js';
 
 export { DEFAULT_LOCALE, normalizeLocale } from './localeRegistry.js';
 export { interpolateMessage };
@@ -428,24 +421,6 @@ export const EN_MESSAGES = deepFreeze({
 	},
 });
 
-initializePtBr(EN_MESSAGES);
-initializeFr(EN_MESSAGES);
-initializeDe(EN_MESSAGES);
-initializeAr(EN_MESSAGES);
-initializeJa(EN_MESSAGES);
-initializeHe(EN_MESSAGES);
-
-export const MESSAGE_CATALOGS = deepFreeze({
-	[DEFAULT_LOCALE]: EN_MESSAGES,
-	es: ES_MESSAGES,
-	'pt-br': PT_BR_MESSAGES,
-	fr: FR_MESSAGES,
-	de: DE_MESSAGES,
-	ar: AR_MESSAGES,
-	ja: JA_MESSAGES,
-	he: HE_MESSAGES,
-});
-
 // This is the current markup/module usage contract. New data-i18n attributes
 // or `t()` calls should add their key here until the future source scanner is
 // introduced, so a missing English fallback cannot silently reach users.
@@ -567,7 +542,7 @@ const writeStoredLocale = (storage, storageKey, locale) => {
 
 export const createI18n = ({
 	locale,
-	catalogs = MESSAGE_CATALOGS,
+	catalogs = {},
 	storage = null,
 	storageKey = I18N_LOCALE_STORAGE_KEY,
 } = {}) => {
@@ -599,6 +574,16 @@ export const createI18n = ({
 			return getMessageValue(EN_MESSAGES, key);
 		},
 		getLocale: () => activeLocale,
+		hasCatalog: (locale = activeLocale) => localeCandidates(locale)
+			.some((candidate) => Boolean(availableCatalogs[candidate])),
+		setCatalog: (locale, catalog) => {
+			const normalized = normalizeLocale(locale);
+			if (!catalog || typeof catalog !== 'object') {
+				throw new TypeError(`Invalid message catalog for locale "${normalized}"`);
+			}
+			availableCatalogs[normalized] = catalog;
+			return catalog;
+		},
 		setLocale: (nextLocale, { persist = true } = {}) => {
 			activeLocale = normalizeLocale(nextLocale);
 			if (persist) writeStoredLocale(storage, storageKey, activeLocale);
@@ -618,4 +603,7 @@ export const createI18n = ({
 // sink without passing the controller through every constructor.
 const defaultI18n = createI18n({ locale: DEFAULT_LOCALE });
 export const t = (key, variables = {}) => defaultI18n.t(key, variables);
-export const setDefaultLocale = (locale) => defaultI18n.setLocale(locale, { persist: false });
+export const setDefaultLocale = (locale, catalog = null) => {
+	if (catalog) defaultI18n.setCatalog(locale, catalog);
+	return defaultI18n.setLocale(locale, { persist: false });
+};

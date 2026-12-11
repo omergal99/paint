@@ -8,7 +8,8 @@ import {
 	normalizeLocale,
 	resolveLocale,
 } from './localeRegistry.js';
-import { createI18n, I18N_LOCALE_STORAGE_KEY, MESSAGE_CATALOGS, setDefaultLocale } from './messages.js';
+import { createI18n, EN_MESSAGES, I18N_LOCALE_STORAGE_KEY, setDefaultLocale } from './messages.js';
+import { loadLocaleCatalog } from './catalogLoader.js';
 import { renderAnnotatedMessage } from './messageAnnotations.js';
 import { isRichTextMessage, renderRichText } from './richText.js';
 import { UI_TEXT_KEYS, UI_TEXT_PATTERNS } from './uiText.js';
@@ -25,6 +26,9 @@ const safeDispatch = (root, locale, metadata, direction = metadata.direction) =>
 
 const TEXT_ATTRIBUTES = Object.freeze(['title', 'aria-label', 'placeholder']);
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'SVG']);
+const RENDERED_MESSAGE_KEY = 'data-i18n-rendered-message';
+const TRANSLATION_BATCH_SIZE = 120;
+const yieldToMain = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const trimText = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
 
@@ -48,6 +52,8 @@ const translateLeaf = (element, i18n, annotationLinks = {}, richTextLinks = {}) 
 	const runtimeSource = element.getAttribute?.('data-i18n-runtime-source') || trimText(element.textContent);
 	const resolved = resolveText(runtimeSource);
 	if (richTextKey) {
+		const renderedKey = `${i18n.getLocale()}:${richTextKey}`;
+		if (element.getAttribute(RENDERED_MESSAGE_KEY) === renderedKey) return;
 		const message = i18n.getMessage(richTextKey);
 		if (message === undefined) throw new Error(`Missing Rich Text message "${richTextKey}"`);
 		if (!isRichTextMessage(message)) {
@@ -59,10 +65,13 @@ const translateLeaf = (element, i18n, annotationLinks = {}, richTextLinks = {}) 
 			links: richTextLinks,
 		});
 		element.replaceChildren(fragment);
+		element.setAttribute(RENDERED_MESSAGE_KEY, renderedKey);
 		return;
 	}
 	const key = explicitKey || runtimeKey || resolved?.key;
 	if (annotatedKey) {
+		const renderedKey = `${i18n.getLocale()}:${annotatedKey}`;
+		if (element.getAttribute(RENDERED_MESSAGE_KEY) === renderedKey) return;
 		const message = i18n.getMessage(annotatedKey);
 		if (message === undefined) return;
 		const fragment = renderAnnotatedMessage({
@@ -71,6 +80,7 @@ const translateLeaf = (element, i18n, annotationLinks = {}, richTextLinks = {}) 
 			links: annotationLinks,
 		});
 		element.replaceChildren(fragment);
+		element.setAttribute(RENDERED_MESSAGE_KEY, renderedKey);
 		return;
 	}
 	if (!key) return;
@@ -119,15 +129,27 @@ const translateAttributes = (element, i18n) => {
 	});
 };
 
-const applyTranslations = (root, i18n, annotationLinks = {}, richTextLinks = {}) => {
-	if (!root?.querySelectorAll) return;
+const applyTranslations = async (
+	root,
+	i18n,
+	annotationLinks = {},
+	richTextLinks = {},
+	{ isCurrent = () => true, yieldToMainTask = yieldToMain } = {},
+) => {
+	if (!root?.querySelectorAll) return true;
 	const elements = [root, ...root.querySelectorAll('*')];
-	elements.forEach((element) => {
-		if (element.nodeType !== 1) return;
+	for (let index = 0; index < elements.length; index += 1) {
+		if (!isCurrent()) return false;
+		const element = elements[index];
+		if (element.nodeType !== 1) continue;
 		translateLeaf(element, i18n, annotationLinks, richTextLinks);
 		translateDirectTextNodes(element, i18n);
 		translateAttributes(element, i18n);
-	});
+		if ((index + 1) % TRANSLATION_BATCH_SIZE === 0 && index + 1 < elements.length) {
+			await yieldToMainTask();
+		}
+	}
+	return isCurrent();
 };
 
 export const createLocaleController = ({
@@ -136,13 +158,23 @@ export const createLocaleController = ({
 	browserLanguageStatus = null,
 	status = null,
 	storage = globalThis.localStorage,
-	catalogs = MESSAGE_CATALOGS,
+	catalogs = {},
+	loadCatalog = loadLocaleCatalog,
+	yieldToMainTask = yieldToMain,
 	storageKey = I18N_LOCALE_STORAGE_KEY,
 	i18n = createI18n({ storage, catalogs, storageKey }),
 	annotationLinks = {},
 	richTextLinks = {},
 } = {}) => {
-	let applying = false;
+	const initialLocale = i18n.getLocale();
+	i18n.setLocale(DEFAULT_LOCALE, { persist: false });
+	setDefaultLocale(DEFAULT_LOCALE, EN_MESSAGES);
+	let appliedLocale = DEFAULT_LOCALE;
+	let applyGeneration = 0;
+	let activeTranslations = 0;
+	let drainingAddedNodes = false;
+	let initialApply = Promise.resolve(DEFAULT_LOCALE);
+	const pendingAddedNodes = new Set();
 	let observer = null;
 	let directionOverride = null;
 	const resolveDirection = (metadata) => directionOverride || metadata.direction;
@@ -183,7 +215,41 @@ export const createLocaleController = ({
 		browserLanguageStatus.textContent = i18n.t('settings.browserLanguage', { language });
 	};
 
-	const apply = (locale = i18n.getLocale(), { persist = true } = {}) => {
+	const reportAsyncError = (message, error) => {
+		globalThis.console?.error?.(message, error);
+	};
+
+	const drainAddedNodes = async () => {
+		if (activeTranslations > 0 || drainingAddedNodes || pendingAddedNodes.size === 0) return;
+		const generation = applyGeneration;
+		drainingAddedNodes = true;
+		try {
+			while (pendingAddedNodes.size > 0) {
+				const nodes = [...pendingAddedNodes];
+				pendingAddedNodes.clear();
+				activeTranslations += 1;
+				try {
+					for (const node of nodes) {
+						if (node?.nodeType !== 1) continue;
+						await applyTranslations(node, i18n, annotationLinks, richTextLinks, {
+							isCurrent: () => generation === applyGeneration,
+							yieldToMainTask,
+						});
+					}
+				} finally {
+					activeTranslations -= 1;
+				}
+			}
+		} catch (error) {
+			reportAsyncError('Failed to translate newly added interface content.', error);
+		} finally {
+			drainingAddedNodes = false;
+			if (activeTranslations === 0 && pendingAddedNodes.size > 0) void drainAddedNodes();
+		}
+	};
+
+	const apply = async (locale = i18n.getLocale(), { persist = true } = {}) => {
+		const generation = ++applyGeneration;
 		const diagnostics = getDiagnosticsService();
 		const startedAt = diagnostics.isEnabled() ? performance.now() : null;
 		const normalized = normalizeLocale(locale);
@@ -191,18 +257,30 @@ export const createLocaleController = ({
 		// selector coherent by falling back to the reviewed default until the
 		// requested language is actually ready.
 		const safeLocale = isLocaleReady(normalized) ? resolveLocale(normalized) : DEFAULT_LOCALE;
+		const catalog = catalogs[safeLocale]
+			|| (i18n.hasCatalog(safeLocale) ? i18n.getCatalog(safeLocale) : await loadCatalog(safeLocale));
+		if (generation !== applyGeneration) return i18n.getLocale();
+		i18n.setCatalog(safeLocale, catalog);
 		const activeLocale = i18n.setLocale(safeLocale, { persist });
-		setDefaultLocale(activeLocale);
+		setDefaultLocale(activeLocale, catalog);
+		appliedLocale = activeLocale;
 		const metadata = getLocaleMetadata(activeLocale);
 		if (root) {
 			root.lang = activeLocale;
 			applyDirection(metadata);
 			root.dataset.locale = activeLocale;
-			if (!applying) {
-				applying = true;
-				try { applyTranslations(root, i18n, annotationLinks, richTextLinks); } finally { applying = false; }
+			activeTranslations += 1;
+			try {
+				await applyTranslations(root, i18n, annotationLinks, richTextLinks, {
+					isCurrent: () => generation === applyGeneration,
+					yieldToMainTask,
+				});
+			} finally {
+				activeTranslations -= 1;
+				if (activeTranslations === 0) void drainAddedNodes();
 			}
 		}
+		if (generation !== applyGeneration) return i18n.getLocale();
 		if (select) select.value = activeLocale;
 		updateStatus(metadata);
 		renderBrowserLanguage();
@@ -217,12 +295,30 @@ export const createLocaleController = ({
 	const bind = () => {
 		renderOptions();
 		renderBrowserLanguage();
-		apply();
-		select?.addEventListener('change', () => apply(select.value));
+		select?.addEventListener('change', () => {
+			const pendingApply = apply(select.value);
+			const generation = applyGeneration;
+			return pendingApply.catch((error) => {
+				if (generation !== applyGeneration) return i18n.getLocale();
+				if (select) select.value = appliedLocale;
+				i18n.setLocale(appliedLocale, { persist: false });
+				setDefaultLocale(appliedLocale, i18n.getCatalog(appliedLocale));
+				reportAsyncError('Failed to load the selected language catalog.', error);
+			});
+		});
+		const pendingInitialApply = apply(initialLocale, { persist: false });
+		const initialGeneration = applyGeneration;
+		initialApply = pendingInitialApply.catch((error) => {
+			if (initialGeneration !== applyGeneration) return i18n.getLocale();
+			if (select) select.value = appliedLocale;
+			i18n.setLocale(appliedLocale, { persist: false });
+			setDefaultLocale(appliedLocale, i18n.getCatalog(appliedLocale));
+			reportAsyncError('Failed to restore the saved language catalog.', error);
+			return appliedLocale;
+		});
 		if (root && globalThis.MutationObserver && typeof root.querySelectorAll === 'function') {
 			observer?.disconnect?.();
 			observer = new globalThis.MutationObserver((records) => {
-				if (applying) return;
 				const additions = new Set();
 				records.forEach((record) => {
 					record.addedNodes.forEach((node) => {
@@ -231,8 +327,8 @@ export const createLocaleController = ({
 					});
 				});
 				if (additions.size === 0) return;
-				applying = true;
-				try { additions.forEach((node) => applyTranslations(node, i18n, annotationLinks)); } finally { applying = false; }
+				additions.forEach((node) => pendingAddedNodes.add(node));
+				void drainAddedNodes();
 			});
 			observer.observe(root, { childList: true, subtree: true });
 		}
@@ -255,6 +351,7 @@ export const createLocaleController = ({
 		getLocale: () => i18n.getLocale(),
 		getMetadata: () => getLocaleMetadata(i18n.getLocale()),
 		i18n,
+		get ready() { return initialApply; },
 	});
 	return controller;
 };

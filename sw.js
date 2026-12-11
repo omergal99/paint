@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paint-shell-v1-9-2-f1faf196';
+const CACHE_NAME = 'paint-shell-v1-9-2-7e98fb9e';
 const CACHE_PREFIX = 'paint-shell-';
 const SHELL = [
   './index.html',
@@ -160,6 +160,7 @@ const SHELL = [
   './js/ui/PopupPositioner.js',
   './js/app/historyAutoSave.js',
   './js/services/DiagnosticsService.js',
+  './js/i18n/catalogLoader.js',
   './css/assets/icon.svg',
   './css/assets/icon-192.png',
   './css/assets/icon-512.png',
