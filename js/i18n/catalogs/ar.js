@@ -31,6 +31,7 @@ export const initializeAr = (english) => {
     "ribbon.file.newDocument": "جديد",
     "ribbon.file.openImage": "فتح صورة",
     "ribbon.file.importImage": "استيراد صورة",
+    "ribbon.file.moreActions": "المزيد من إجراءات الملف",
     "ribbon.file.saveImage": "حفظ",
     "ribbon.image.cropToSelection": "اقتصاص التحديد",
     "ribbon.image.resize": "تغيير الحجم",

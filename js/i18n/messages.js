@@ -66,6 +66,7 @@ export const EN_MESSAGES = deepFreeze({
 			newDocument: 'New',
 			openImage: 'Open image',
 			importImage: 'Import image',
+			moreActions: 'More file actions',
 			saveImage: 'Save',
 		},
 		image: {

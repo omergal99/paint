@@ -31,6 +31,7 @@ export const initializeFr = (english) => {
     "ribbon.file.newDocument": "Nouveau",
     "ribbon.file.openImage": "Ouvrir une image",
     "ribbon.file.importImage": "Importer une image",
+    "ribbon.file.moreActions": "Plus d’actions sur les fichiers",
     "ribbon.file.saveImage": "Enregistrer",
     "ribbon.image.cropToSelection": "Rogner la sélection",
     "ribbon.image.resize": "Redimensionner",

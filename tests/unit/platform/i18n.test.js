@@ -512,6 +512,51 @@ test('locale changes load only the selected catalog and yield while translating 
 	assert.ok(labels.every((label) => label.textContent === 'Enregistrer'));
 });
 
+test('File More label and title update on every locale change', async () => {
+	const createElement = (attributes = {}) => ({
+		...attributes,
+		nodeType: 1,
+		tagName: 'SPAN',
+		children: [],
+		childNodes: [],
+		textContent: '',
+		getAttribute(name) { return this[name] ?? null; },
+		setAttribute(name, value) { this[name] = value; },
+		hasAttribute(name) { return this[name] !== undefined; },
+	});
+	const label = createElement({ 'data-i18n': 'ribbon.annotations.more' });
+	const button = {
+		...createElement({
+			'data-i18n-attr': 'title:ribbon.file.moreActions',
+			title: 'More file actions',
+		}),
+		id: 'btn-file-more',
+		textContent: 'More',
+		children: [label],
+		childNodes: [label],
+	};
+	const root = {
+		...createElement(),
+		tagName: 'HTML',
+		dataset: {},
+		ownerDocument: {},
+		querySelectorAll: () => [button, label],
+		dispatchEvent: () => true,
+	};
+	const controller = createLocaleController({
+		root,
+		storage: memoryStorage(),
+		catalogs: MESSAGE_CATALOGS,
+	});
+
+	await controller.apply('es', { persist: false });
+	assert.equal(label.textContent, 'Más');
+	assert.equal(button.title, 'Más acciones de archivo');
+	await controller.apply('fr', { persist: false });
+	assert.equal(label.textContent, 'Plus');
+	assert.equal(button.title, 'Plus d’actions sur les fichiers');
+});
+
 test('Spanish catalog is complete before the locale is marked ready', () => {
 	assert.deepEqual(findMissingMessageKeys(listMessageKeys(EN_MESSAGES), ES_MESSAGES), []);
 	assert.deepEqual(findMissingMessageKeys(Object.values(UI_TEXT_KEYS), ES_MESSAGES), []);

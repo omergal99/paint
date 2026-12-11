@@ -31,6 +31,7 @@ export const initializePtBr = (english) => {
     "ribbon.file.newDocument": "Novo",
     "ribbon.file.openImage": "Abrir imagem",
     "ribbon.file.importImage": "Importar imagem",
+    "ribbon.file.moreActions": "Mais ações de arquivo",
     "ribbon.file.saveImage": "Salvar",
     "ribbon.image.cropToSelection": "Recortar seleção",
     "ribbon.image.resize": "Redimensionar",

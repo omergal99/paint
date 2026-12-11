@@ -42,6 +42,7 @@ export const ES_MESSAGES = Object.freeze({
       newDocument: "Nuevo",
       openImage: "Abrir imagen",
       importImage: "Importar imagen",
+      moreActions: "Más acciones de archivo",
       saveImage: "Guardar",
     },
     image: {

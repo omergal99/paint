@@ -31,6 +31,7 @@ export const initializeJa = (english) => {
     "ribbon.file.newDocument": "新規",
     "ribbon.file.openImage": "画像を開く",
     "ribbon.file.importImage": "画像を読み込む",
+    "ribbon.file.moreActions": "その他のファイル操作",
     "ribbon.file.saveImage": "保存",
     "ribbon.image.cropToSelection": "選択範囲をトリミング",
     "ribbon.image.resize": "サイズ変更",

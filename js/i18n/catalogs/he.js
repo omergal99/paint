@@ -34,6 +34,7 @@ export const initializeHe = (english) => {
     "ribbon.file.newDocument": "חדש",
     "ribbon.file.openImage": "פתיחת תמונה",
     "ribbon.file.importImage": "ייבוא תמונה",
+    "ribbon.file.moreActions": "פעולות קובץ נוספות",
     "ribbon.file.saveImage": "שמירה",
     "ribbon.image.cropToSelection": "חיתוך לפי בחירה",
     "ribbon.image.moreActions": "פעולות תמונה נוספות",
